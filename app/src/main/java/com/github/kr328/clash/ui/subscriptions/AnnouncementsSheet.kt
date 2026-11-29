@@ -61,7 +61,8 @@ import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.service.model.Profile
-import com.github.kr328.clash.ui.components.BrandAvatar
+import com.github.kr328.clash.ui.components.leadingEmoji
+import com.github.kr328.clash.ui.components.logoModel
 import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import com.github.kr328.clash.ui.components.LocalFloatingSheet
 import com.github.kr328.clash.ui.theme.AirSheetGroupShape
@@ -305,12 +306,16 @@ private fun GroupHeader(profile: Profile, favorite: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BrandAvatar(profile.brandLogo, Modifier.size(32.dp))
+        // As the subscription's card: the provider's logo, the name's emoji or its first letter, not our duck.
+        val emoji = if (LocalAirPalette.current == null) null else remember(profile.shownName, profile.brandLogo) {
+            leadingEmoji(profile.shownName)?.takeIf { logoModel(profile.brandLogo) == null }
+        }
+        ActiveSubscriptionAvatar(profile.shownName, profile.brandLogo, emoji?.first, 32.dp)
 
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = profile.shownName.asName(),
+                    text = (emoji?.second ?: profile.shownName).asName(),
                     style = MaterialTheme.typography.titleSmall.named(),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,

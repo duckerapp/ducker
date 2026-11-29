@@ -717,8 +717,10 @@ private fun ActiveCard(
 
 private val ActiveAvatarSize = 48.dp
 
+/** The provider's logo, else the name's leading [emoji], else its first letter; also over its announcements. */
 @Composable
-private fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?) {
+internal fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?, size: Dp = ActiveAvatarSize) {
+    val scale = size / ActiveAvatarSize
     val dark = LocalThemeDark.current
     val fill = when {
         !dark -> Color(0xFFF0F0F0)
@@ -729,14 +731,14 @@ private fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?
     var failed by remember(model) { mutableStateOf(false) }
 
     Box(
-        modifier = Modifier.size(ActiveAvatarSize).clip(CircleShape).background(fill),
+        modifier = Modifier.size(size).clip(CircleShape).background(fill),
         contentAlignment = Alignment.Center,
     ) {
         if ((model == null || failed) && emoji != null) {
             Text(
                 text = emoji,
                 modifier = Modifier.clearAndSetSemantics {},
-                fontSize = 22.sp,
+                fontSize = (22 * scale).sp,
                 maxLines = 1,
                 style = MaterialTheme.typography.titleMedium.copy(
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -748,7 +750,7 @@ private fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?
                 text = initial,
                 modifier = Modifier.clearAndSetSemantics {},
                 color = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646),
-                fontSize = 20.sp,
+                fontSize = (20 * scale).sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 style = MaterialTheme.typography.titleMedium.copy(
