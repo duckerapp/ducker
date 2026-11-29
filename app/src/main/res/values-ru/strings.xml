@@ -636,6 +636,9 @@
     <string name="widget_nodes_off">Узлы появятся после подключения</string>
     <string name="external_control">Управление из других приложений</string>
     <string name="external_control_hint">Другие приложения, например Tasker, смогут включать и выключать VPN. Виджеты, плитка и ярлыки ducker работают и без этого</string>
+    <string name="settings_help_always_on">Включает VPN сразу при запуске телефона, раньше автозапуска. Включается в настройках VPN Android: ⚙ у ducker.</string>
+    <string name="settings_help_disguise">На рабочем столе ducker будет «Калькулятором». При переключении приложение может закрыться.</string>
+    <string name="settings_help_external">Tasker и другие приложения смогут включать и выключать VPN. Виджетам и плитке ducker это не нужно.</string>
     <string name="external_control_denied">Управление из других приложений выключено — включите его в настройках ducker</string>
 
     <!-- Settings sections and project support. -->

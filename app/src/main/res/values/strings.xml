@@ -640,6 +640,9 @@
     <string name="widget_nodes_off">Nodes appear once you connect</string>
     <string name="external_control">Control from other apps</string>
     <string name="external_control_hint">Lets other apps, such as Tasker, turn the VPN on and off. ducker’s widgets, tile and shortcuts work without it</string>
+    <string name="settings_help_always_on">Starts the VPN as the phone boots, before Autostart. Turn it on in Android’s VPN settings: ⚙ next to ducker.</string>
+    <string name="settings_help_disguise">Shows ducker as “Calculator” on the home screen. The app may close when you switch it.</string>
+    <string name="settings_help_external">Lets Tasker and other apps turn the VPN on and off. ducker’s widgets and tile don’t need it.</string>
     <string name="external_control_denied">Control from other apps is off — turn it on in ducker settings</string>
 
     <!-- Settings sections and project support. -->

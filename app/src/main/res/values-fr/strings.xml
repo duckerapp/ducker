@@ -610,6 +610,9 @@
     <string name="widget_nodes_off">Les serveurs apparaissent après la connexion</string>
     <string name="external_control">Contrôle par d’autres applications</string>
     <string name="external_control_hint">Permet à d’autres applications, comme Tasker, d’activer et de désactiver le VPN. Les widgets, le bouton des réglages rapides et les raccourcis de ducker fonctionnent sans cette autorisation</string>
+    <string name="settings_help_always_on">Lance le VPN dès le démarrage du téléphone, avant le « Démarrage automatique ». À activer dans les paramètres VPN d’Android : ⚙ à côté de ducker.</string>
+    <string name="settings_help_disguise">ducker apparaît comme « Calculatrice » sur l’écran d’accueil. L’application peut se fermer au changement.</string>
+    <string name="settings_help_external">Permet à Tasker et à d’autres applications d’activer et de désactiver le VPN. Les widgets et le bouton de ducker n’en ont pas besoin.</string>
     <string name="external_control_denied">Le contrôle par d’autres applications est désactivé. Activez-le dans les paramètres de ducker</string>
 
     <!-- Settings sections and project support. -->

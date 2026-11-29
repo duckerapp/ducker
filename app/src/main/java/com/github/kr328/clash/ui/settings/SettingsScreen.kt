@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -1877,15 +1878,40 @@ private fun SettingsFooter(@StringRes text: Int, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(SettingsIconGap),
     ) {
         Box(Modifier.width(SettingsIconSize).height(with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
-            Icon(Symbols.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = secondary)
+            // Air: a little right of the rows' icon line, closer to its text (the owner, 29.11).
+            Icon(
+                Symbols.Info, contentDescription = null, tint = secondary,
+                modifier = Modifier.offset(x = if (airSettings()) FOOTER_ICON_SHIFT else 0.dp).size(16.dp),
+            )
         }
         Text(stringResource(text), Modifier.weight(1f), style = style, color = secondary)
     }
 }
 
+private val FOOTER_ICON_SHIFT = 4.dp
+
 @Composable
 private fun SettingsDetailsSheet(page: SettingsPage, open: Boolean, onDismiss: () -> Unit, onClosed: () -> Unit) {
     val connection = page == SettingsPage.Connection
+    if (airSettings()) {
+        AirSettingsHelp(
+            open = open,
+            title = stringResource(if (connection) R.string.settings_connection_help_title else R.string.settings_privacy_help),
+            items = if (connection) listOf(
+                HelpItem(Symbols.RestartAlt, R.string.auto_restart, R.string.auto_restart_hint),
+                HelpItem(Symbols.VpnLock, R.string.always_on, R.string.settings_help_always_on),
+            ) else listOf(
+                HelpItem(Symbols.Lock, R.string.lock_sensitive, R.string.lock_sensitive_hint),
+                HelpItem(Symbols.VisibilityOff, R.string.hide_recents, R.string.hide_recents_hint),
+                HelpItem(Symbols.Calculate, R.string.settings_disguise_title, R.string.settings_help_disguise),
+                HelpItem(Symbols.SmartToy, R.string.settings_external_title, R.string.settings_help_external),
+                HelpItem(Symbols.Fingerprint, R.string.settings_hwid_title, R.string.hwid_explained),
+            ),
+            onDismiss = onDismiss,
+            onClosed = onClosed,
+        )
+        return
+    }
     DuckerSheet(
         open = open,
         title = stringResource(if (connection) R.string.settings_connection_help_title else R.string.settings_privacy_help),

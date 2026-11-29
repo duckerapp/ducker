@@ -604,6 +604,9 @@
     <string name="widget_nodes_off">Bağlandığınızda sunucular görünür</string>
     <string name="external_control">Diğer uygulamalardan kontrol</string>
     <string name="external_control_hint">Tasker gibi diğer uygulamaların VPN bağlantısını açıp kapatmasına izin verir. ducker widget’ları, Hızlı Ayarlar düğmesi ve kısayolları bu seçenek kapalıyken de çalışır</string>
+    <string name="settings_help_always_on">VPN’i telefon açılır açılmaz, “Otomatik başlat”tan önce başlatır. Android VPN ayarlarından açın: ducker yanındaki ⚙.</string>
+    <string name="settings_help_disguise">ducker ana ekranda “Hesap Makinesi” olarak görünür. Değiştirirken uygulama kapanabilir.</string>
+    <string name="settings_help_external">Tasker ve diğer uygulamalar VPN’i açıp kapatabilir. ducker widget’ları ve düğmesi için gerekmez.</string>
     <string name="external_control_denied">Diğer uygulamalardan kontrol kapalı; ducker ayarlarından açın</string>
 
     <!-- Settings sections and project support. -->

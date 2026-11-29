@@ -599,6 +599,9 @@
     <string name="widget_nodes_off">Máy chủ xuất hiện sau khi kết nối</string>
     <string name="external_control">Điều khiển từ ứng dụng khác</string>
     <string name="external_control_hint">Cho phép ứng dụng khác như Tasker bật và tắt VPN. Tiện ích, nút Cài đặt nhanh và lối tắt của ducker vẫn hoạt động khi tắt tùy chọn này</string>
+    <string name="settings_help_always_on">Bật VPN ngay khi điện thoại khởi động, trước “Tự khởi động”. Bật trong cài đặt VPN của Android: ⚙ cạnh ducker.</string>
+    <string name="settings_help_disguise">ducker hiển thị là “Máy tính” trên màn hình chính. Ứng dụng có thể đóng khi đổi.</string>
+    <string name="settings_help_external">Cho phép Tasker và ứng dụng khác bật, tắt VPN. Tiện ích và nút của ducker không cần tùy chọn này.</string>
     <string name="external_control_denied">Điều khiển từ ứng dụng khác đang tắt; hãy bật trong cài đặt ducker</string>
 
     <!-- Settings sections and project support. -->

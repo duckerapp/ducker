@@ -599,6 +599,9 @@
     <string name="widget_nodes_off">Server muncul setelah terhubung</string>
     <string name="external_control">Kontrol dari aplikasi lain</string>
     <string name="external_control_hint">Mengizinkan aplikasi lain seperti Tasker mengaktifkan dan menonaktifkan VPN. Widget, tombol Setelan Cepat, dan pintasan ducker tetap berfungsi tanpa opsi ini</string>
+    <string name="settings_help_always_on">Memulai VPN begitu ponsel menyala, sebelum “Mulai otomatis”. Aktifkan di pengaturan VPN Android: ⚙ di samping ducker.</string>
+    <string name="settings_help_disguise">ducker tampil sebagai “Kalkulator” di layar utama. Aplikasi mungkin tertutup saat diubah.</string>
+    <string name="settings_help_external">Mengizinkan Tasker dan aplikasi lain menyalakan dan mematikan VPN. Widget dan tombol ducker tidak memerlukannya.</string>
     <string name="external_control_denied">Kontrol dari aplikasi lain nonaktif. Aktifkan di pengaturan ducker</string>
 
     <!-- Settings sections and project support. -->

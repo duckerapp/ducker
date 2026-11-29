@@ -624,6 +624,9 @@
     <string name="widget_nodes_off">تظهر الخوادم بعد الاتصال</string>
     <string name="external_control">التحكم من تطبيقات أخرى</string>
     <string name="external_control_hint">يسمح لتطبيقات أخرى، مثل Tasker، بتشغيل VPN وقطعه. تعمل تطبيقات ducker المصغّرة وزر الإعدادات السريعة والاختصارات دون هذا الإذن</string>
+    <string name="settings_help_always_on">يشغّل VPN فور بدء تشغيل الهاتف، قبل «التشغيل التلقائي». فعّله من إعدادات VPN في Android: ⚙ بجانب ducker.</string>
+    <string name="settings_help_disguise">يظهر ducker باسم «الآلة الحاسبة» على الشاشة الرئيسية. قد يُغلق التطبيق عند التبديل.</string>
+    <string name="settings_help_external">يسمح لـ Tasker وتطبيقات أخرى بتشغيل VPN وقطعه. لا تحتاج إليه تطبيقات ducker المصغّرة وزر الإعدادات السريعة.</string>
     <string name="external_control_denied">التحكم من تطبيقات أخرى معطّل؛ فعّله في إعدادات ducker</string>
 
     <!-- Settings sections and project support. -->

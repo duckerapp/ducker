@@ -605,6 +605,9 @@
     <string name="widget_nodes_off">سرورها پس از اتصال نمایش داده می‌شوند</string>
     <string name="external_control">کنترل از برنامه‌های دیگر</string>
     <string name="external_control_hint">به برنامه‌های دیگر مانند Tasker اجازه می‌دهد VPN را روشن و خاموش کنند. ویجت‌ها، کاشی و میان‌برهای ducker بدون این گزینه هم کار می‌کنند</string>
+    <string name="settings_help_always_on">VPN را همان لحظه روشن شدن گوشی، پیش از «اجرای خودکار»، راه‌اندازی می‌کند. در تنظیمات VPN اندروید روشنش کنید: ⚙ کنار ducker.</string>
+    <string name="settings_help_disguise">ducker در صفحه اصلی «ماشین‌حساب» دیده می‌شود. هنگام تغییر ممکن است برنامه بسته شود.</string>
+    <string name="settings_help_external">Tasker و برنامه‌های دیگر می‌توانند VPN را روشن و خاموش کنند. ویجت‌ها و کاشی ducker به آن نیازی ندارند.</string>
     <string name="external_control_denied">کنترل از برنامه‌های دیگر خاموش است — آن را در تنظیمات ducker روشن کنید</string>
 
     <!-- Settings sections and project support. -->
