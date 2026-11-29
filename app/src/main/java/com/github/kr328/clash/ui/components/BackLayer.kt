@@ -374,7 +374,7 @@ fun BackLayer(
                     val m = morph?.progress?.value ?: 1f
                     if (morph != null && !card() && m < 1f) {
                         // Soft all the way: from the pill's round ends to the display's own corners (the owner, 29.11).
-                        shape = MorphShape(morph.rect(m), morph.corner(m, screenCorner))
+                        shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, screenCorner, m))
                         clip = true
                         // Lifted off Home while it flies; the pill's own shadow lies under it at the ends.
                         shadowElevation = MorphLift.toPx() * PillMorph.lift(m)
@@ -467,14 +467,11 @@ fun BackLayer(
                         // The gesture's card shows its screen whole.
                         if (card()) return@graphicsLayer
                         val p = morph.progress.value
-                        val r = morph.rect(p)
-                        val scale = morph.contentScale(r)
+                        val scale = morph.value(PillMorph.Track.Scale, p)
                         alpha = morph.value(PillMorph.Track.Alpha, p)
                         scaleX = scale
                         scaleY = scale
-                        // Rides the container: its top at the container's, its middle at the container's.
-                        translationX = r.center.x - size.width / 2f
-                        translationY = r.top
+                        translationY = MorphRise.toPx() * morph.value(PillMorph.Track.Rise, p)
                         transformOrigin = MorphContentOrigin
                     },
                 ) { body() }

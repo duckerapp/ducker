@@ -80,34 +80,26 @@ class PillMorph(open: Float) {
         return v
     }
 
-    /**
-     * The container in the screen's layer at [p]: the pill at 0, the whole layer at 1. It widens ahead of growing tall,
-     * so it never passes through a thick square on its way out of the pill.
-     */
+    /** The container in the screen's layer at [p]: the pill at 0, the whole layer at 1. */
     fun rect(p: Float): Rect {
         val f = from.translate(-origin)
-        val w = WidthEasing.transform((p * 1.15f).coerceAtMost(1f))
-        val h = HeightEasing.transform(p)
-        return Rect(lerp(f.left, 0f, w), lerp(f.top, 0f, h), lerp(f.right, area.width, w), lerp(f.bottom, area.height, h))
+        return Rect(lerp(f.left, 0f, p), lerp(f.top, 0f, p), lerp(f.right, area.width, p), lerp(f.bottom, area.height, p))
     }
 
-    /** The corners: the pill's round ends kept until late, then the display's own ([end]). */
-    fun corner(p: Float, end: Float): Float = lerp(end, from.height / 2f, 1f - p * p)
-
-    /** The screen rides the container's top, scaled to its width, so neither its header nor its sides are cut. */
-    fun contentScale(r: Rect): Float = if (area.width > 0f) (r.width / area.width).coerceIn(0.82f, 1f) else 1f
-
     /** What the transform moves besides the container. */
-    enum class Track { Alpha, Face }
+    enum class Track { Alpha, Scale, Rise, Face }
 
     companion object {
         /**
-         * Opening, the screen fades in once the container is nearly as wide as the screen; closing, it fades over half
-         * the way, so the shrinking container is never an empty plate. The pill's label goes and comes at the small end.
+         * Opening, the screen fades in once the container is nearly as wide as the screen and comes up out of the depth
+         * (scale and a rise of [MorphRise]); closing, it sinks and fades at once. The pill's label goes and comes at
+         * the small end.
          */
         fun window(track: Track, open: Boolean, p: Float): Float = when (track) {
-            Track.Alpha -> if (open) ramp(p, 0.35f, 0.85f) else ramp(p, 0.50f, 1f)
-            Track.Face -> 1f - if (open) ramp(p, 0f, 0.28f) else ramp(p, 0f, 0.40f)
+            Track.Alpha -> if (open) ramp(p, 0.35f, 0.85f) else ramp(p, 0.72f, 1f)
+            Track.Scale -> if (open) lerp(0.92f, 1f, ramp(p, 0.30f, 1f)) else lerp(0.94f, 1f, ramp(p, 0.72f, 1f))
+            Track.Rise -> if (open) 1f - ramp(p, 0.30f, 1f) else 0f
+            Track.Face -> 1f - if (open) ramp(p, 0f, 0.28f) else ramp(p, 0f, 0.32f)
         }
 
         /** The flying container's shadow, 0 to 1: highest halfway, none at either end. */
@@ -129,17 +121,16 @@ internal data class MorphShape(val rect: Rect, val radius: Float) : Shape {
 internal val LocalPillMorph = staticCompositionLocalOf<PillMorph?> { null }
 
 private val MorphEasing = CubicBezierEasing(0.18f, 0.95f, 0.26f, 1f)
-// The specification's alternative: FastOutSlowInEasing over 1.15 × progress lags the height until 0.3 of the way.
-private val WidthEasing = CubicBezierEasing(0.15f, 0.95f, 0.25f, 1f)
-private val HeightEasing = CubicBezierEasing(0.32f, 0f, 0.15f, 1f)
 /** Half as long again as the specification's 380 and 330 ms (the owner, 29.11). */
 internal val MorphOpen = tween<Float>(570, easing = MorphEasing)
 internal val MorphClose = tween<Float>(495, easing = MorphEasing)
 /** Home coming back to stand as under any screen when the system's Back takes over. */
 internal val MorphHandOff = tween<Float>(200)
 
-/** The screen scales about its top centre, which rides the container's top. */
-internal val MorphContentOrigin = TransformOrigin(0.5f, 0f)
+/** The screen's content rises into place as it comes up. */
+internal val MorphRise = 16.dp
+/** The screen comes up from a third of the way down, under its header. */
+internal val MorphContentOrigin = TransformOrigin(0.5f, 0.35f)
 /** The flying container's highest shadow. */
 internal val MorphLift = 16.dp
 /** The dock's drop while it fades. */
