@@ -157,13 +157,24 @@ fun BackLayer(
     // Карточка уже уезжает — второй жест поверх неё не ловим.
     var leaving by remember { mutableStateOf(false) }
 
+    // The system's Back on the morph's screen: the card as everywhere, Home as under any screen.
+    val handOff = {
+        if (morph != null && !morph.gesture) {
+            morph.gesture = true
+            scope.launch { morph.held.animateTo(0f, MorphHandOff) }
+        }
+    }
+
     PredictiveBackHandler(enabled = visible && enabled && !leaving) { events ->
         var start = Float.NaN
         var fromLeft = true
 
         try {
             events.collect {
-                if (start.isNaN()) start = it.touchX
+                if (start.isNaN()) {
+                    start = it.touchX
+                    handOff()
+                }
 
                 fromLeft = it.swipeEdge == BackEventCompat.EDGE_LEFT
 
@@ -174,11 +185,7 @@ fun BackLayer(
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.animateTo(target, BackFollow) }
             }
 
-            // A press of Back, not a swipe (no progress came): the screen goes back into its pill.
-            if (morph != null && start.isNaN()) {
-                onBack()
-                return@PredictiveBackHandler
-            }
+            handOff()
 
             // Отпустил — карточка уезжает за край туда, куда её тянули, и только потом
             // экран закрывается: гаснуть ему уже некому, он за краем.
@@ -209,6 +216,10 @@ fun BackLayer(
         } catch (e: CancellationException) {
             scope.launch { progress.animateTo(0f, tween(CANCEL_MS)) }
             scope.launch { offset.animateTo(0f, tween(CANCEL_MS)) }
+            if (morph != null) {
+                morph.gesture = false
+                scope.launch { morph.held.animateTo(1f, tween(CANCEL_MS)) }
+            }
 
             throw e
         }
@@ -250,7 +261,16 @@ fun BackLayer(
     // Before the effect below clears [leaving]: a run after the gesture's flight starts from the windows, not from it.
     if (morph != null) {
         LaunchedEffect(visible) {
-            morph.start(visible, fresh = leaving)
+            // Gone by the system's Back: its card has flown, nothing goes back into the pill.
+            if (!visible && morph.gesture) {
+                morph.progress.snapTo(0f)
+                return@LaunchedEffect
+            }
+            morph.start(visible, fresh = leaving || morph.gesture)
+            if (visible) {
+                morph.gesture = false
+                morph.held.snapTo(1f)
+            }
             morph.progress.animateTo(if (visible) 1f else 0f, if (visible) MorphOpen else MorphClose)
         }
     }
@@ -323,8 +343,8 @@ fun BackLayer(
                 // Затемнение тает по мере того, как карточка уходит с экрана.
                 val gone = if (width > 0f) (abs(shift()) / width).coerceIn(0f, 1f) else 0f
                 val dim = maxOf(SCRIM * eased(pull()), SLIDE_SCRIM * (covered?.value ?: 0f))
-                // Home under the morph dims with its run, the gesture's flight or not.
-                val morphDim = if (morph != null) morphScrim * morph.progress.value else 0f
+                // Home under the morph dims with its run.
+                val morphDim = if (morph != null) morphScrim * morph.depth() else 0f
 
                 drawRect(Color.Black, alpha = maxOf(dim * (1f - gone), morphDim))
             },
@@ -348,8 +368,9 @@ fun BackLayer(
                 .graphicsLayer {
                     // The morph's container: the screen stays measured at full size, only its clip moves.
                     val m = morph?.progress?.value ?: 1f
-                    if (morph != null && !leaving && m < 1f) {
-                        shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, 0f, m))
+                    if (morph != null && !leaving && !morph.gesture && m < 1f) {
+                        // Soft all the way: from the pill's round ends to the display's own corners (the owner, 29.11).
+                        shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, screenCorner, m))
                         clip = true
                         return@graphicsLayer
                     }
@@ -399,7 +420,7 @@ fun BackLayer(
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (shown) continue
                             event.changes.forEach { it.consume() }
-                            if (event.type == PointerEventType.Press && !leaving &&
+                            if (event.type == PointerEventType.Press && !leaving && !morph.gesture &&
                                 event.changes.any { morph.rect(morph.progress.value).contains(it.position) }
                             ) morph.onPill()
                         }
@@ -438,7 +459,7 @@ fun BackLayer(
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         // The gesture's card shows its screen whole.
-                        if (leaving) return@graphicsLayer
+                        if (leaving || morph.gesture) return@graphicsLayer
                         val a = morph.content(morph.progress.value)
                         morph.contentShown = a
                         alpha = a
@@ -450,7 +471,7 @@ fun BackLayer(
                 Box(
                     Modifier.align(AbsoluteAlignment.TopLeft).clearAndSetSemantics {}.graphicsLayer {
                         val p = morph.progress.value
-                        val a = if (leaving) 0f else morph.face(p)
+                        val a = if (leaving || morph.gesture) 0f else morph.face(p)
                         morph.faceShown = a
                         alpha = a
                         if (a > 0f) {

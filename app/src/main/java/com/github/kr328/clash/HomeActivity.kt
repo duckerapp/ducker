@@ -1262,7 +1262,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         // Home steps back a little under «Возможности» growing from its pill.
                         .then(
                             if (pillMorph != null) Modifier.graphicsLayer {
-                                val scale = 1f - MorphHomeShrink * pillMorph.progress.value
+                                val scale = 1f - MorphHomeShrink * pillMorph.depth()
                                 scaleX = scale
                                 scaleY = scale
                             } else Modifier,

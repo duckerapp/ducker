@@ -3498,7 +3498,8 @@ private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
                                 if (bounds != morph.from) morph.from = bounds
                             }
                         }
-                        .graphicsLayer { alpha = if (morph.progress.value > 0f) 0f else 1f }
+                        // Under the system Back's card Home stands as under any screen, the pill shown.
+                        .graphicsLayer { alpha = if (morph.progress.value > 0f && !morph.gesture) 0f else 1f }
                 } else Modifier,
             )
             .clip(CircleShape)

@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -25,6 +28,16 @@ import androidx.compose.ui.util.lerp
 @Stable
 class PillMorph(open: Float) {
     val progress = Animatable(open)
+
+    /**
+     * The system's Back (a gesture or a press) leaves as every screen does, by its card: Home stands as under any
+     * screen at once ([held] to 0), and the pill shows under the card.
+     */
+    var gesture by mutableStateOf(false)
+    val held = Animatable(1f)
+
+    /** How far Home has stepped back and dimmed. */
+    fun depth(): Float = progress.value * held.value
 
     /** The pill in the root, taken while Home stands still (progress 0): Home is scaled under the open screen. */
     var from = Rect.Zero
@@ -96,8 +109,11 @@ internal data class MorphShape(val rect: Rect, val radius: Float) : Shape {
 internal val LocalPillMorph = staticCompositionLocalOf<PillMorph?> { null }
 
 private val MorphEasing = CubicBezierEasing(0.18f, 0.95f, 0.26f, 1f)
-internal val MorphOpen = tween<Float>(380, easing = MorphEasing)
-internal val MorphClose = tween<Float>(330, easing = MorphEasing)
+/** Half as long again as the specification's 380 and 330 ms (the owner, 29.11). */
+internal val MorphOpen = tween<Float>(570, easing = MorphEasing)
+internal val MorphClose = tween<Float>(495, easing = MorphEasing)
+/** Home coming back to stand as under any screen when the system's Back takes over. */
+internal val MorphHandOff = tween<Float>(200)
 
 /** The screen's content rises into place as it fades in. */
 internal val MorphRise = 14.dp
