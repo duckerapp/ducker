@@ -61,6 +61,7 @@ ICONS = [
     ("Flag", "flag", False, False),
     ("FlashOff", "flash_off", False, False),
     ("FlashOn", "flash_on", False, False),
+    ("FormatListNumbered", "format_list_numbered", False, False),
     ("Forum", "forum", False, False),
     ("Fullscreen", "fullscreen", False, False),
     ("Home", "home", False, False),
