@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.github.kr328.clash.ui.components.FitLabel
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.indication
+import androidx.compose.material3.ripple
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.ui.components.DuckerSwitch
@@ -274,15 +277,22 @@ private fun HowToConnect(locked: Boolean) {
     val scheme = MaterialTheme.colorScheme
     var open by rememberSaveable { mutableStateOf(false) }
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(220), label = "How chevron")
+    // The press as a group's header on «Прокси» shows it: a neat oval inset from the card's edges, not the whole plate.
+    val press = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth().featureCard()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { open = !open }.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Symbols.Info, null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
-            Text(stringResource(R.string.share_how_title), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = scheme.onSurface)
-            Icon(Symbols.KeyboardArrowDown, null, Modifier.size(14.dp).graphicsLayer { rotationZ = turn }, tint = scheme.onSurfaceVariant)
+        Box {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .clickable(interactionSource = press, indication = null, role = Role.Button) { open = !open }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Symbols.Info, null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.share_how_title), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                Icon(Symbols.KeyboardArrowDown, null, Modifier.size(14.dp).graphicsLayer { rotationZ = turn }, tint = scheme.onSurfaceVariant)
+            }
+            Box(Modifier.matchParentSize().padding(horizontal = 6.dp, vertical = 4.dp).clip(CircleShape).indication(press, ripple()))
         }
         AnimatedVisibility(
             visible = open,
