@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,9 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +37,7 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.ui.components.AlertSeverity
 import com.github.kr328.clash.ui.components.DuckerAlertCard
+import com.github.kr328.clash.ui.components.DuckerSwitch
 import com.github.kr328.clash.ui.components.Icon
 import com.github.kr328.clash.ui.components.PillSegments
 import com.github.kr328.clash.ui.components.ScreenHeader
@@ -48,15 +45,14 @@ import com.github.kr328.clash.ui.components.SearchField
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.TabHeaderGap
 import com.github.kr328.clash.ui.components.TvLazyColumn
-import com.github.kr328.clash.ui.components.drawAirSegmentPill
 import com.github.kr328.clash.ui.components.navigationRoom
-import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.features.featureCardPart
+import com.github.kr328.clash.ui.settings.ScrollFade
+import com.github.kr328.clash.ui.settings.settingsHeadingStyle
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.airHairline
-import com.github.kr328.clash.ui.theme.segments
 
 /**
  * Air's «Приложения» (the owner, 30.11): the mode on the page's track with its rule under it, the provider's choice as
@@ -79,16 +75,17 @@ internal fun AirAppsScreen(
     val list = rememberLazyListState()
     val mode = state.mode
 
+    // The header stays at the top and the page scrolls under it, fading there, as Settings' pages (the owner, 30.11).
+    // The cards' soft shadows need the list's full width, so its side margins are inside it.
+    Column(modifier.fillMaxSize().screenInsets()) {
+    ScreenHeader(stringResource(R.string.access_control), Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp), onBack = onBack)
+    Box(Modifier.weight(1f)) {
     TvLazyColumn(
         state = list,
-        overscrollEffect = overscrollFor(list),
-        modifier = modifier.fillMaxSize().screenInsets().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 16.dp + navigationRoom()),
+        overscrollEffect = null,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = TabHeaderGap, bottom = 16.dp + navigationRoom()),
     ) {
-        item {
-            ScreenHeader(stringResource(R.string.access_control), onBack = onBack, modifier = Modifier.padding(bottom = TabHeaderGap))
-        }
-
         // The switch waits for the stored mode, or its pill would ride from the first segment as the screen opens (D-326).
         if (mode == null) return@TvLazyColumn
 
@@ -131,28 +128,29 @@ internal fun AirAppsScreen(
             )
         }
 
+        // One quiet line over the card, as Settings' group headings: the count, and the bulk action as words.
         item {
             val marked = state.apps.any { !it.locked && !it.provider && it.packageName in state.selected }
-            CountBesidePills(
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 4.dp),
-                count = {
-                    Text(
-                        stringResource(R.string.apps_selected, state.selected.size, state.apps.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                },
-                pills = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SystemToggle(state.showSystem) { onShowSystem(!state.showSystem) }
-                        TextAction(
-                            stringResource(if (marked) R.string.apps_select_none else R.string.apps_select_all),
-                            enabled = state.apps.isNotEmpty(),
-                            onClick = if (marked) onSelectNone else onSelectAll,
-                        )
-                    }
-                },
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.apps_selected, state.selected.size, state.apps.size),
+                    style = settingsHeadingStyle(), color = scheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                TextAction(
+                    stringResource(if (marked) R.string.apps_select_none else R.string.apps_select_all),
+                    enabled = state.apps.isNotEmpty(),
+                    onClick = if (marked) onSelectNone else onSelectAll,
+                )
+            }
+        }
+
+        // «Системные» heads the card as a row with Air's switch: a filter of this list, not a button beside it.
+        item {
+            SystemRow(state.showSystem, last = state.apps.isEmpty()) { onShowSystem(!state.showSystem) }
         }
 
         if (state.loading) item {
@@ -161,7 +159,7 @@ internal fun AirAppsScreen(
             Text(
                 stringResource(R.string.proxy_search_empty),
                 style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
             )
         }
 
@@ -171,11 +169,14 @@ internal fun AirAppsScreen(
                 // A config row's mark tells where it goes, in the mode's sense (D-471).
                 checked = if (app.provider) app.inTunnel == (mode == AccessControlMode.AcceptSelected)
                 else app.packageName in state.selected,
-                first = index == 0,
+                first = false,
                 last = index == state.apps.lastIndex,
                 onToggle = { onToggle(app.packageName) },
             )
         }
+    }
+    ScrollFade(list)
+    }
     }
 }
 
@@ -233,33 +234,28 @@ private fun AppLine(app: AppRow, checked: Boolean, first: Boolean, last: Boolean
     }
 }
 
-/** «Системные»: on the page's gray track while off, the white button with a check while on, as Air's choices. */
+/** «Системные» at the head of the apps card: a tile in the icons' column, the name, Air's switch. */
 @Composable
-private fun SystemToggle(on: Boolean, onClick: () -> Unit) {
-    val air = LocalAirPalette.current ?: return
-    val dark = LocalThemeDark.current
-    val colors = air.segments(dark, onPage = true)
+private fun SystemRow(on: Boolean, last: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.minimumInteractiveComponentSize()
-            .drawBehind {
-                if (on) drawAirSegmentPill(colors, dark, Offset.Zero, size)
-                else drawRoundRect(colors.track, cornerRadius = CornerRadius(size.height / 2))
-            }
-            .clip(CircleShape)
+        Modifier.fillMaxWidth().featureCardPart(first = true, last = last)
             .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
-            .heightIn(min = 34.dp)
-            .padding(start = if (on) 10.dp else 14.dp, end = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (on) Icon(Symbols.Check, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Symbols.Settings, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
         Text(
-            stringResource(R.string.apps_system_short),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-            color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
-            maxLines = 1,
+            stringResource(R.string.apps_system_short), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
+        DuckerSwitch(on)
     }
 }
 
@@ -268,13 +264,13 @@ private fun SystemToggle(on: Boolean, onClick: () -> Unit) {
 private fun TextAction(text: String, enabled: Boolean, onClick: () -> Unit) {
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
+        style = settingsHeadingStyle(),
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }

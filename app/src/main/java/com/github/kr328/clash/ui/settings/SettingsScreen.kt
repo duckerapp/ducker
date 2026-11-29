@@ -1872,7 +1872,7 @@ private const val DISABLED_ROW_ALPHA = 0.38f
 
 /** Under a pinned header: the page fades into the background as it scrolls under it, with no line. */
 @Composable
-private fun BoxScope.ScrollFade(list: LazyListState) {
+internal fun BoxScope.ScrollFade(list: LazyListState) {
     val color = MaterialTheme.colorScheme.background
     val scrolled by remember(list) { derivedStateOf { list.canScrollBackward } }
     val shown by animateFloatAsState(if (scrolled) 1f else 0f, tween(SCROLL_FADE_MS), label = "scroll fade")
