@@ -298,7 +298,7 @@
     <string name="mobile_help_title">Как работает переключение</string>
     <string name="mobile_help_manual">Ваш выбор</string>
     <string name="mobile_help_timing">Когда срабатывает</string>
-    <string name="mobile_pick_nodes_first">%1$s · отмеченные пойдут первыми</string>
+    <string name="mobile_help_order">Отмеченные узлы</string>
     <string name="mobile_nodes_default">По умолчанию из подписки</string>
     <string name="connections_filter_all">Все</string>
     <string name="connection_protocol">Протокол</string>
@@ -787,7 +787,9 @@
     <string name="mobile_node_missing">Нет в подписке</string>
     <string name="mobile_rule_pick">Выбрали узел или подписку сами — ваш выбор останется до следующей смены сети</string>
     <string name="mobile_rule_time">Без спешки: сеть должна продержаться около минуты. Включили экран — через несколько секунд</string>
+    <string name="mobile_rule_order">На мобильной сети включится первый по номеру, который отвечает. Перестанет отвечать — ducker перейдёт к следующему. Ничего не отмечено — по умолчанию из подписки</string>
     <string name="mobile_pick_nodes">Узлы для мобильной сети</string>
+    <string name="mobile_pick_nodes_title">Выбрать узлы</string>
     <string name="mobile_pick_nodes_hint">%1$s · отмеченные встанут в конец списка</string>
     <string name="mobile_pick_nodes_empty">В этой подписке не нашлось узлов</string>
     <string name="mobile_no_profiles">Сначала добавьте подписку</string>

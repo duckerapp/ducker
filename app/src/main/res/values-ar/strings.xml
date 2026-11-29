@@ -284,7 +284,7 @@
     <string name="mobile_help_title">كيف يعمل التبديل</string>
     <string name="mobile_help_manual">اختيارك</string>
     <string name="mobile_help_timing">متى يتم التبديل</string>
-    <string name="mobile_pick_nodes_first">%1$s · الخوادم المحددة تأتي أولًا</string>
+    <string name="mobile_help_order">الخوادم المحددة</string>
     <string name="mobile_nodes_default">الافتراضي من الاشتراك</string>
     <string name="connections_filter_all">الكل</string>
     <string name="connection_protocol">البروتوكول</string>
@@ -781,7 +781,9 @@
     <string name="mobile_node_missing">غير موجود في الاشتراك</string>
     <string name="mobile_rule_pick">إذا اخترت خادمًا أو اشتراكًا بنفسك فسيبقى حتى التغيير التالي للشبكة</string>
     <string name="mobile_rule_time">دون عجلة: يجب أن تستقر الشبكة نحو دقيقة، أو بضع ثوانٍ والشاشة مضاءة</string>
+    <string name="mobile_rule_order">على شبكة الجوال يُستخدم أول خادم محدد يستجيب حسب ترتيب الأرقام. إذا توقف عن الاستجابة ينتقل ducker إلى التالي. إن لم تحدد شيئًا فالافتراضي من الاشتراك</string>
     <string name="mobile_pick_nodes">خوادم لشبكة الجوال</string>
+    <string name="mobile_pick_nodes_title">اختيار الخوادم</string>
     <string name="mobile_pick_nodes_hint">%1$s · ما تحدده يُضاف إلى نهاية القائمة</string>
     <string name="mobile_pick_nodes_empty">لم يُعثر على خوادم في هذا الاشتراك</string>
     <string name="mobile_no_profiles">أضف اشتراكًا أولًا</string>

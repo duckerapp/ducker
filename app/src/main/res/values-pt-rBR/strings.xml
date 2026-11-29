@@ -281,7 +281,7 @@
     <string name="mobile_help_title">Como funciona a troca</string>
     <string name="mobile_help_manual">Sua escolha</string>
     <string name="mobile_help_timing">Quando troca</string>
-    <string name="mobile_pick_nodes_first">%1$s · os marcados vêm primeiro</string>
+    <string name="mobile_help_order">Servidores marcados</string>
     <string name="mobile_nodes_default">Padrão da assinatura</string>
     <string name="connections_filter_all">Todas</string>
     <string name="connection_protocol">Protocolo</string>
@@ -758,7 +758,9 @@
     <string name="mobile_node_missing">Não está na assinatura</string>
     <string name="mobile_rule_pick">Se você escolher um servidor ou uma assinatura, a escolha fica até a próxima troca de rede</string>
     <string name="mobile_rule_time">Sem pressa: a rede precisa se manter por cerca de um minuto, ou alguns segundos com a tela ligada</string>
+    <string name="mobile_rule_order">Na rede móvel, o primeiro servidor marcado que responder é usado, na ordem dos números. Se parar de responder, o ducker passa para o próximo. Nada marcado: o padrão da assinatura</string>
     <string name="mobile_pick_nodes">Servidores para a rede móvel</string>
+    <string name="mobile_pick_nodes_title">Escolher servidores</string>
     <string name="mobile_pick_nodes_hint">%1$s · os marcados vão para o fim da lista</string>
     <string name="mobile_pick_nodes_empty">Nenhum servidor encontrado nesta assinatura</string>
     <string name="mobile_no_profiles">Adicione uma assinatura primeiro</string>

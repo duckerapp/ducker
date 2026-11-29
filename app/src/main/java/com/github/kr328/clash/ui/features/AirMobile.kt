@@ -192,6 +192,7 @@ internal fun AirMobileScreen(
         items = listOf(
             HelpItem(Symbols.Checklist, R.string.mobile_help_manual, R.string.mobile_rule_pick),
             HelpItem(Symbols.Update, R.string.mobile_help_timing, R.string.mobile_rule_time),
+            HelpItem(Symbols.FormatListNumbered, R.string.mobile_help_order, R.string.mobile_rule_order),
         ),
         onDismiss = { helpOpen = false },
         onClosed = { helpShown = false },
@@ -372,17 +373,18 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
 
     DuckerSheet(
         open = open,
-        title = stringResource(R.string.mobile_pick_nodes),
+        title = stringResource(R.string.mobile_pick_nodes_title),
+        // The subscription's name alone; how the ticks work is in the page's «?» (the owner, 30.11).
         hint = when {
             members == null -> null
             members.isEmpty() -> stringResource(R.string.mobile_pick_nodes_empty)
-            else -> stringResource(R.string.mobile_pick_nodes_first, state.profileName.orEmpty().asName())
+            else -> state.profileName.orEmpty().asName()
         },
         busy = false,
         onDismiss = done,
         onClosed = onClosed,
         scrollable = false,
-        compact = true,
+        // The subscription sheet's insets and gaps (20 and 16 dp), not the Home picker's 12 and 8 (the owner, 30.11).
         maxHeightFraction = 0.78f,
         floating = true,
         floatingShadow = true,

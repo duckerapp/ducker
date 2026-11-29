@@ -227,7 +227,8 @@ internal fun DuckerSheet(
     val tv = LocalTv.current
     val air = LocalAirPalette.current
     val floatingHeightLimit = maxHeightFraction?.takeIf { floating }
-    val compactFloating = floating && (heightFraction != null || floatingHeightLimit != null)
+    // A capped floating sheet takes the 12 dp insets only when it asks to be compact, as Home's node picker does.
+    val compactFloating = floating && (heightFraction != null || (floatingHeightLimit != null && compact))
     val airSheetFill = air?.scheme?.let { if (LocalThemeDark.current) it.surfaceContainerHigh else it.surfaceContainer }
     var glassVisible by remember { mutableStateOf(open) }
     val sheetShape = remember(tv, air != null) {

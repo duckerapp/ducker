@@ -279,7 +279,7 @@
     <string name="mobile_help_title">Cách chuyển đổi hoạt động</string>
     <string name="mobile_help_manual">Lựa chọn của bạn</string>
     <string name="mobile_help_timing">Khi nào chuyển</string>
-    <string name="mobile_pick_nodes_first">%1$s · mục đã chọn được ưu tiên</string>
+    <string name="mobile_help_order">Máy chủ đã chọn</string>
     <string name="mobile_nodes_default">Mặc định của gói đăng ký</string>
     <string name="connections_filter_all">Tất cả</string>
     <string name="connection_protocol">Giao thức</string>
@@ -741,7 +741,9 @@
     <string name="mobile_node_missing">Không có trong gói đăng ký</string>
     <string name="mobile_rule_pick">Nếu bạn tự chọn máy chủ hoặc gói đăng ký, lựa chọn đó giữ nguyên đến lần đổi mạng tiếp theo</string>
     <string name="mobile_rule_time">Không vội: mạng cần ổn định khoảng một phút, hoặc vài giây khi màn hình bật</string>
+    <string name="mobile_rule_order">Trên mạng di động, máy chủ đã chọn đầu tiên phản hồi sẽ được dùng theo thứ tự số. Nếu nó ngừng phản hồi, ducker chuyển sang máy chủ tiếp theo. Không chọn gì: mặc định của gói đăng ký</string>
     <string name="mobile_pick_nodes">Máy chủ cho mạng di động</string>
+    <string name="mobile_pick_nodes_title">Chọn máy chủ</string>
     <string name="mobile_pick_nodes_hint">%1$s · mục đã chọn sẽ thêm vào cuối danh sách</string>
     <string name="mobile_pick_nodes_empty">Không tìm thấy máy chủ trong gói đăng ký này</string>
     <string name="mobile_no_profiles">Hãy thêm gói đăng ký trước</string>

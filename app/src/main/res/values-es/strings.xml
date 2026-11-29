@@ -281,7 +281,7 @@
     <string name="mobile_help_title">Cómo funciona el cambio</string>
     <string name="mobile_help_manual">Tu elección</string>
     <string name="mobile_help_timing">Cuándo cambia</string>
-    <string name="mobile_pick_nodes_first">%1$s · los marcados van primero</string>
+    <string name="mobile_help_order">Servidores marcados</string>
     <string name="mobile_nodes_default">Predeterminado de la suscripción</string>
     <string name="connections_filter_all">Todas</string>
     <string name="connection_protocol">Protocolo</string>
@@ -757,7 +757,9 @@
     <string name="mobile_node_missing">No está en la suscripción</string>
     <string name="mobile_rule_pick">Si eliges un servidor o una suscripción tú mismo, se mantiene hasta el próximo cambio de red</string>
     <string name="mobile_rule_time">Sin prisa: la red debe mantenerse cerca de un minuto, o unos segundos con la pantalla encendida</string>
+    <string name="mobile_rule_order">En la red móvil se usa el primer servidor marcado que responde, en el orden de los números. Si deja de responder, ducker pasa al siguiente. Nada marcado: el predeterminado de la suscripción</string>
     <string name="mobile_pick_nodes">Servidores para la red móvil</string>
+    <string name="mobile_pick_nodes_title">Elegir servidores</string>
     <string name="mobile_pick_nodes_hint">%1$s · los marcados van al final de la lista</string>
     <string name="mobile_pick_nodes_empty">No se encontraron servidores en esta suscripción</string>
     <string name="mobile_no_profiles">Primero añade una suscripción</string>

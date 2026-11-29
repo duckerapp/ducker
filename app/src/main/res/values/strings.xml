@@ -307,7 +307,7 @@
     <string name="mobile_help_title">How switching works</string>
     <string name="mobile_help_manual">Your choice</string>
     <string name="mobile_help_timing">When it switches</string>
-    <string name="mobile_pick_nodes_first">%1$s · ticked nodes go first</string>
+    <string name="mobile_help_order">Ticked servers</string>
     <string name="mobile_nodes_default">Subscription default</string>
     <string name="connections_filter_all">All</string>
     <string name="connection_protocol">Protocol</string>
@@ -787,7 +787,9 @@
     <string name="mobile_node_missing">Not in the subscription</string>
     <string name="mobile_rule_pick">If you pick a server or subscription yourself, it stays until the network changes again</string>
     <string name="mobile_rule_time">No rush: the network has to hold for about a minute, or a few seconds with the screen on</string>
+    <string name="mobile_rule_order">On mobile data the first ticked server that answers is used, in number order. If it stops answering, ducker moves to the next. Nothing ticked: the subscription’s default</string>
     <string name="mobile_pick_nodes">Servers for mobile network</string>
+    <string name="mobile_pick_nodes_title">Choose servers</string>
     <string name="mobile_pick_nodes_hint">%1$s · ticked ones go to the end of the list</string>
     <string name="mobile_pick_nodes_empty">No servers found in this subscription</string>
     <string name="mobile_no_profiles">Add a subscription first</string>

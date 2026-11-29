@@ -279,7 +279,7 @@
     <string name="mobile_help_title">Cara kerja peralihan</string>
     <string name="mobile_help_manual">Pilihan Anda</string>
     <string name="mobile_help_timing">Kapan beralih</string>
-    <string name="mobile_pick_nodes_first">%1$s · yang dicentang didahulukan</string>
+    <string name="mobile_help_order">Server yang dicentang</string>
     <string name="mobile_nodes_default">Bawaan langganan</string>
     <string name="connections_filter_all">Semua</string>
     <string name="connection_protocol">Protokol</string>
@@ -741,7 +741,9 @@
     <string name="mobile_node_missing">Tidak ada di langganan</string>
     <string name="mobile_rule_pick">Jika Anda memilih server atau langganan sendiri, pilihan itu bertahan sampai jaringan berganti lagi</string>
     <string name="mobile_rule_time">Tanpa terburu-buru: jaringan harus bertahan sekitar satu menit, atau beberapa detik saat layar menyala</string>
+    <string name="mobile_rule_order">Di jaringan seluler, server tercentang pertama yang merespons dipakai sesuai urutan nomor. Jika berhenti merespons, ducker pindah ke berikutnya. Tidak ada yang dicentang: bawaan langganan</string>
     <string name="mobile_pick_nodes">Server untuk jaringan seluler</string>
+    <string name="mobile_pick_nodes_title">Pilih server</string>
     <string name="mobile_pick_nodes_hint">%1$s · yang dicentang masuk ke akhir daftar</string>
     <string name="mobile_pick_nodes_empty">Tidak ada server di langganan ini</string>
     <string name="mobile_no_profiles">Tambahkan langganan dulu</string>

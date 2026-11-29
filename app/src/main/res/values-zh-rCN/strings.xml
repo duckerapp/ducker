@@ -279,7 +279,7 @@
     <string name="mobile_help_title">切换如何工作</string>
     <string name="mobile_help_manual">您的选择</string>
     <string name="mobile_help_timing">何时切换</string>
-    <string name="mobile_pick_nodes_first">%1$s · 勾选的节点优先</string>
+    <string name="mobile_help_order">勾选的节点</string>
     <string name="mobile_nodes_default">订阅默认</string>
     <string name="connections_filter_all">全部</string>
     <string name="connection_protocol">协议</string>
@@ -741,7 +741,9 @@
     <string name="mobile_node_missing">订阅中没有此节点</string>
     <string name="mobile_rule_pick">手动选择的节点或订阅会保持到下次网络切换</string>
     <string name="mobile_rule_time">不着急：网络需稳定约一分钟，亮屏时只需几秒</string>
+    <string name="mobile_rule_order">在移动网络上，按编号使用第一个有响应的勾选节点。它不再响应时，ducker 会换到下一个。未勾选时使用订阅的默认节点</string>
     <string name="mobile_pick_nodes">移动网络使用的节点</string>
+    <string name="mobile_pick_nodes_title">选择节点</string>
     <string name="mobile_pick_nodes_hint">%1$s · 勾选的节点会加到列表末尾</string>
     <string name="mobile_pick_nodes_empty">此订阅中未找到节点</string>
     <string name="mobile_no_profiles">请先添加订阅</string>
