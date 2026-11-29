@@ -1,6 +1,37 @@
 package com.github.kr328.clash.ui.update
 
 import com.github.kr328.clash.ui.components.DuckerConfirmSheet
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.github.kr328.clash.ui.components.AlertSeverity
+import com.github.kr328.clash.ui.components.DuckerAlertCard
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.Icon
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.components.Symbols
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.github.kr328.clash.ui.features.StatusBadge
+import com.github.kr328.clash.ui.theme.AirShapes
+import com.github.kr328.clash.ui.theme.AirTypography
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.airPalette
 import com.github.kr328.clash.ui.components.sheetSurface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.BackHandler
@@ -65,6 +96,11 @@ fun UpdateSheet(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
+    if (!LocalTv.current) {
+        AirUpdateSheet(open, release, state, vpn, permitted, onInstall, onSystemInstall, onAuto, onDismiss, onClosed)
+        return
+    }
+
     // Asked once, with the first update the person opens (D-287).
     val ask = state.auto == null
     // Android refused ducker's own install (MIUI, F-630): the main button hands the file to Android's installer.
@@ -174,6 +210,209 @@ fun UpdateSheet(
         }
     }
 }
+
+/**
+ * The phone's update sheet in Air (every style draws it in Air, as [DuckerConfirmSheet] does): «×» in the title row
+ * instead of «Не сейчас», the size and «Через VPN» as badges, «Что нового» scrolling inside its card with soft edges,
+ * Android's refusal as an alert card with its details folded, and one filling button. The download goes on when the
+ * sheet is closed, as before.
+ */
+@Composable
+private fun AirUpdateSheet(
+    open: Boolean,
+    release: Release,
+    state: UpdateState,
+    vpn: Boolean,
+    permitted: Boolean,
+    onInstall: () -> Unit,
+    onSystemInstall: () -> Unit,
+    onAuto: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onClosed: () -> Unit,
+) {
+    val ask = state.auto == null
+    val refused = !ask && state.error == UpdateError.Install && !state.busy
+    val dark = LocalThemeDark.current
+    val oled = dark && MaterialTheme.colorScheme.background == Color.Black
+    val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled, wallpaper = null) }
+
+    MaterialTheme(colorScheme = air.scheme, typography = AirTypography, shapes = AirShapes) {
+        CompositionLocalProvider(LocalAirPalette provides air) {
+            DuckerFloatingSheet(
+                open = open,
+                title = stringResource(R.string.app_update_title, release.version),
+                busy = false,
+                onDismiss = onDismiss,
+                onClosed = onClosed,
+                titleStyle = MaterialTheme.typography.titleLarge,
+                // As the language sheet's (D-606).
+                titleAction = {
+                    Box(
+                        Modifier.minimumInteractiveComponentSize().size(34.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(role = Role.Button, onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Symbols.Close,
+                            stringResource(R.string.config_result_close),
+                            Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusBadge(formatBytes(release.apk.size))
+                    // The file comes through the node, out of the subscription's traffic.
+                    if (vpn) StatusBadge(stringResource(R.string.app_update_via_vpn))
+                }
+
+                AirNotes(release.notes)
+
+                if (!permitted && !state.busy) {
+                    Text(
+                        text = stringResource(R.string.app_update_permission),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                if (state.error != null) {
+                    DuckerAlertCard(
+                        severity = AlertSeverity.Error,
+                        title = stringResource(
+                            when (state.error) {
+                                UpdateError.Download -> R.string.app_update_error_download
+                                UpdateError.Foreign -> R.string.app_update_error_foreign
+                                UpdateError.Install -> R.string.app_update_error_install
+                            },
+                        ),
+                        text = if (refused) stringResource(R.string.app_update_refused_hint) else null,
+                        // What Android said, folded: little to the person, everything to support.
+                        detail = state.errorDetail.takeIf { it.isNotBlank() },
+                    )
+                }
+
+                if (ask) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(text = stringResource(R.string.app_update_auto_question), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = stringResource(R.string.app_update_auto_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                // The gap to the button is the note's own, smaller than the sheet's: the note belongs to the button.
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Android closes the app to replace it and does not let it reopen itself.
+                    Text(
+                        text = stringResource(R.string.app_update_closes),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    SheetButton(
+                        text = stringResource(
+                            when {
+                                ask -> R.string.app_update_auto_yes
+                                refused -> R.string.app_update_system_install
+                                state.error == UpdateError.Download && !state.busy -> R.string.retry
+                                else -> R.string.update
+                            },
+                        ),
+                        busyText = stringResource(if (state.installing) R.string.app_update_installing else R.string.app_update_downloading),
+                        busy = state.busy,
+                        enabled = true,
+                        progress = if (state.installing) 1f else state.progress,
+                        onClick = when {
+                            ask -> ({ onAuto(true) })
+                            refused -> onSystemInstall
+                            else -> onInstall
+                        },
+                    )
+                    if (ask) {
+                        SheetButton(
+                            text = stringResource(R.string.app_update_auto_no),
+                            busyText = "",
+                            busy = false,
+                            enabled = !state.busy,
+                            onClick = { onAuto(false) },
+                            tonal = true,
+                            tonalColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** «Что нового» in its card: at most [NOTES_HEIGHT] tall, scrolling, its edges fading where there is more. */
+@Composable
+private fun AirNotes(notes: Map<String, String>) {
+    val language = LocalConfiguration.current.locales[0].language
+    val text = (notes[language] ?: notes["en"].orEmpty()).trim()
+    if (text.isBlank()) return
+
+    val scroll = rememberScrollState()
+    val scheme = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = stringResource(R.string.app_update_whats_new), style = MaterialTheme.typography.titleSmall)
+        Box(Modifier.fillMaxWidth().sheetSurface(RoundedCornerShape(20.dp))) {
+            Column(
+                modifier = Modifier.heightIn(max = NOTES_HEIGHT)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        val fade = 24.dp.toPx()
+                        if (scroll.value > 0) {
+                            drawRect(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = fade),
+                                size = Size(size.width, fade),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        if (scroll.value < scroll.maxValue) {
+                            drawRect(
+                                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
+                                topLeft = Offset(0f, size.height - fade),
+                                size = Size(size.width, fade),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    }
+                    .verticalScroll(scroll)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // A line that opens with «-», «•» or «*» is a point of a list: a dot of its own, the text hung beside it.
+                text.lines().filter { it.isNotBlank() }.forEach { line ->
+                    val point = BULLET.find(line)
+                    if (point == null) {
+                        Text(line.trim(), style = style)
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                Modifier.padding(top = 8.dp).size(4.dp)
+                                    .background(scheme.onSurfaceVariant, CircleShape),
+                            )
+                            Text(line.substring(point.range.last + 1).trim(), style = style)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val BULLET = Regex("""^\s*[-•*]\s+""")
+
+private val NOTES_HEIGHT = 280.dp
 
 /**
  * What the version the app has just updated itself to brought. Opened from the “updated” card on

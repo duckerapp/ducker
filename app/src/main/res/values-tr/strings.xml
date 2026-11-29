@@ -426,6 +426,8 @@
     <string name="deleting">Siliniyor…</string>
     <string name="updated">Güncellendi</string>
     <string name="updated_ago">%s güncellendi</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="app_update_via_vpn">VPN üzerinden</string>
     <string name="update_failed_short">Başarısız</string>
     <string name="renew">Yenile</string>
     <string name="provider_site">Web sitesi</string>

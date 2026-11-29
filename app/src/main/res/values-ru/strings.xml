@@ -451,6 +451,8 @@
     <string name="deleting">Удаляю…</string>
     <string name="updated">Обновлено</string>
     <string name="updated_ago">Обновлено %s</string>
+    <string name="retry">Повторить</string>
+    <string name="app_update_via_vpn">Через VPN</string>
     <string name="update_failed_short">Не удалось</string>
     <string name="renew">Продлить</string>
     <string name="provider_site">Сайт</string>

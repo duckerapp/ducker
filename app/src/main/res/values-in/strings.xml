@@ -424,6 +424,8 @@
     <string name="deleting">Menghapus…</string>
     <string name="updated">Diperbarui</string>
     <string name="updated_ago">Diperbarui %s</string>
+    <string name="retry">Coba lagi</string>
+    <string name="app_update_via_vpn">Lewat VPN</string>
     <string name="update_failed_short">Gagal</string>
     <string name="renew">Perpanjang</string>
     <string name="provider_site">Situs web</string>

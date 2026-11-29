@@ -461,6 +461,8 @@
     <string name="deleting">Deleting…</string>
     <string name="updated">Updated</string>
     <string name="updated_ago">Updated %s</string>
+    <string name="retry">Try again</string>
+    <string name="app_update_via_vpn">Via VPN</string>
     <string name="update_failed_short">Failed</string>
     <string name="renew">Renew</string>
     <string name="provider_site">Website</string>

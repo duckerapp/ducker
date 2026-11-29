@@ -434,6 +434,8 @@
     <string name="deleting">جارٍ الحذف…</string>
     <string name="updated">تم التحديث</string>
     <string name="updated_ago">تم التحديث %s</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="app_update_via_vpn">عبر VPN</string>
     <string name="update_failed_short">فشل التحديث</string>
     <string name="renew">تجديد</string>
     <string name="provider_site">الموقع الإلكتروني</string>
