@@ -978,8 +978,9 @@ private fun GroupHeader(
                 val icon = remember(group.icon) { logoModel(group.icon) }
 
                 if (icon != null && !failed) {
+                    // Air: 30 dp keeps the picture's top level with the name's capitals (the owner, 30.11).
                     AsyncImage(model = icon, contentDescription = null,
-                        modifier = Modifier.size(34.dp), onError = { failed = true })
+                        modifier = Modifier.size(if (air != null) 30.dp else 34.dp), onError = { failed = true })
                 } else {
                     Icon(Symbols.Language, contentDescription = null,
                         modifier = Modifier.size(28.dp), tint = air?.graphite ?: MaterialTheme.colorScheme.primary)
