@@ -29,10 +29,10 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import kotlin.math.abs
 
 /**
- * The stroke every Air symbol is drawn with, whatever its size (D-611): a little heavier than the bell and the sort
- * arrows (1.83 dp). At one weight a symbol's stroke grows with its size, 1.1 dp at 16 dp and 1.7 dp at 24 dp.
+ * The stroke every Air symbol is drawn with, whatever its size (D-611): the owner chose 1.8 dp after trying 1.9.
+ * At one weight a symbol's stroke grows with its size, 1.1 dp at 16 dp and 1.7 dp at 24 dp.
  */
-internal val AirIconStroke = 1.9.dp
+internal val AirIconStroke = 1.8.dp
 
 /** Settings keep their lighter symbols at weight 500 (D-611); the screen provides `true`. */
 val LocalPlainIcons = staticCompositionLocalOf { false }

@@ -136,7 +136,7 @@ private val PingGlyph = controlGlyph("Proxy pulse") {
 private fun controlGlyph(name: String, nodes: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, GlyphSize, GlyphSize, 24f, 24f).path(
         stroke = SolidColor(Color.Black),
-        // Air's one icon stroke (D-611): 1.9 dp at the glyph's size, was 1.5 dp.
+        // Air's one icon stroke (D-611) at the glyph's size, was 1.5 dp.
         strokeLineWidth = AirIconStroke.value * 24f / GlyphSize.value,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
