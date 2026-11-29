@@ -62,6 +62,12 @@ import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
+import kotlin.math.PI
+import kotlin.math.sin
+import androidx.compose.foundation.Canvas
+import com.github.kr328.clash.ui.theme.AirPalette
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.switches
 import kotlin.math.roundToInt
 import androidx.compose.ui.composed
 import com.github.kr328.clash.ui.theme.AirTravelSpring
@@ -85,9 +91,51 @@ internal fun DuckerSwitch(
 ) {
     val glass = LocalGlassBackdrop.current != null || LocalFrosted.current
     val lens = remember(glass) { if (glass) lensShader() else null }
-    if (lens == null) Switch(checked = checked, onCheckedChange = null, modifier = modifier, enabled = enabled)
+    val air = LocalAirPalette.current
+    if (lens == null && air != null) AirSwitch(checked, air, modifier, enabled)
+    else if (lens == null) Switch(checked = checked, onCheckedChange = null, modifier = modifier, enabled = enabled)
     else GlassToggle(checked, lens, modifier.alpha(if (enabled) 1f else DISABLED_ALPHA), onDrag.takeIf { enabled }, pressed, enabled)
 }
+
+/**
+ * Air's switch: it only shows [checked], as Material's did, and the row takes the taps. A white or grey thumb on a
+ * borderless pill; on its way across the thumb stretches a little and settles with a slight spring.
+ */
+@Composable
+private fun AirSwitch(checked: Boolean, air: AirPalette, modifier: Modifier, enabled: Boolean) {
+    val colors = air.switches(LocalThemeDark.current)
+    val haptics = LocalHapticFeedback.current
+    val position by animateFloatAsState(if (checked) 1f else 0f, AIR_SWITCH_SPRING, label = "switch")
+    val shown = remember { mutableStateOf(checked) }
+    LaunchedEffect(checked) {
+        if (shown.value != checked) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        shown.value = checked
+    }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    Canvas(modifier.size(AIR_TRACK_WIDTH, AIR_TRACK_HEIGHT).alpha(if (enabled) 1f else DISABLED_ALPHA)) {
+        val lit = position.coerceIn(0f, 1f)
+        drawRoundRect(lerp(colors.trackOff, colors.trackOn, lit), cornerRadius = CornerRadius(size.height / 2))
+        val pad = AIR_THUMB_PAD.toPx()
+        val thumb = size.height - 2 * pad
+        val width = thumb + AIR_THUMB_STRETCH.toPx() * sin(PI * lit).toFloat()
+        // The spring's overshoot moves the centre a little past the end; the thumb stays inside the pill.
+        val centre = pad + thumb / 2 + position * (size.width - 2 * pad - thumb)
+        val left = (centre - width / 2).coerceIn(pad, size.width - pad - width)
+        drawRoundRect(
+            lerp(colors.thumbOff, colors.thumbOn, lit),
+            topLeft = Offset(if (rtl) size.width - left - width else left, pad),
+            size = Size(width, thumb),
+            cornerRadius = CornerRadius(thumb / 2),
+        )
+    }
+}
+
+private val AIR_TRACK_WIDTH = 46.dp
+private val AIR_TRACK_HEIGHT = 26.dp
+private val AIR_THUMB_PAD = 3.dp
+private val AIR_THUMB_STRETCH = 6.dp
+private val AIR_SWITCH_SPRING = spring<Float>(dampingRatio = 0.68f, stiffness = 700f)
 
 @Composable
 private fun GlassToggle(checked: Boolean, lens: GlassLens, modifier: Modifier, onDrag: ((Boolean) -> Unit)?, pressed: InteractionSource?, enabled: Boolean) {

@@ -321,6 +321,23 @@ internal fun AirPalette.proxyTiles(dark: Boolean): AirProxyTileColors = when {
     else -> LightProxyTile
 }
 
+/** Air's switch: a borderless pill, on in the graphite of Air's accents. */
+@Immutable
+internal data class AirSwitchColors(val trackOff: Color, val thumbOff: Color, val trackOn: Color, val thumbOn: Color)
+
+private val LightSwitch = AirSwitchColors(Color(0xFFE4E4E4), Color.White, Color(0xFF383838), Color.White)
+private val DarkSwitch = AirSwitchColors(Color(0xFF2C2C2C), Color(0xFF9A9A9A), Color(0xFFE6E6E6), Color(0xFF171717))
+private val OledSwitch = DarkSwitch.copy(trackOff = Color(0xFF262626), thumbOff = Color(0xFF8E8E8E))
+
+internal fun AirPalette.switches(dark: Boolean): AirSwitchColors = when {
+    oled -> OledSwitch
+    dark -> DarkSwitch
+    else -> LightSwitch
+}
+
+/** The line between the rows of a card. */
+internal fun airHairline(dark: Boolean): Color = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
+
 
 @Immutable
 internal data class AirFieldNoticeColors(val fill: Color, val ink: Color)

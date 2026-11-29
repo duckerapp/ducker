@@ -788,7 +788,7 @@ internal fun DuckerSheet(
                                             Text(
                                                 text = title,
                                                 modifier = Modifier.weight(1f),
-                                                style = MaterialTheme.typography.headlineSmall,
+                                                style = titleStyle ?: MaterialTheme.typography.headlineSmall,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                             Box(

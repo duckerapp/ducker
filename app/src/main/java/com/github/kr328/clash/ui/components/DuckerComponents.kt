@@ -858,8 +858,29 @@ internal fun PaneHeaderButton(icon: ImageVector, description: String, onClick: (
 
 /** The back arrow of a header, see [PaneHeaderButton]. */
 @Composable
-internal fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) =
-    PaneHeaderButton(Symbols.ArrowBack, stringResource(R.string.back), onClick, modifier)
+internal fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val air = LocalAirPalette.current
+    if (air == null) {
+        PaneHeaderButton(Symbols.ArrowBack, stringResource(R.string.back), onClick, modifier)
+        return
+    }
+    // Air: a 40 dp circle in the cards' fill, with their soft shadow on the light theme and their edge on OLED.
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier.size(48.dp).clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(40.dp).duckerSoftShadow(CircleShape).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .then(if (air.oled) Modifier.border(1.dp, AirOledEdge, CircleShape) else Modifier)
+                .indication(interaction, LocalIndication.current),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Symbols.ArrowBack, stringResource(R.string.back), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
 
 /**
  * Шапка экрана, одна на всё приложение (D-92): стрелка назад у экранов поверх вкладок,
@@ -876,6 +897,7 @@ fun ScreenHeader(
 ) = BackdropTone {
     val enlarged = LocalDensity.current.fontScale > 1f
     val glassBack = onBack != null && glassPanesOn()
+    val air = LocalAirPalette.current != null
 
     // The actions go under the title when an enlarged system font leaves the title no room for its full size:
     // on a narrow phone «Прокси» shrank to a few pixels beside «Rules» and «По порядку». At the normal size the
@@ -902,8 +924,8 @@ fun ScreenHeader(
         modifier = modifier.fillMaxWidth().then(
             // A glass circle stays out of it, lined up with the cards: the list's edge cut it.
             if (onBack != null && !glassBack) Modifier.layout { measurable, constraints ->
-                // Let the 48dp touch target enter the gutter; the arrow aligns with section labels.
-                val gutter = 12.dp.roundToPx()
+                // Let the 48dp touch target enter the gutter; the arrow aligns with section labels, Air's circle with the cards.
+                val gutter = (if (air) 4.dp else 12.dp).roundToPx()
                 val placeable = measurable.measure(constraints.offset(horizontal = gutter))
                 layout(placeable.width - gutter, placeable.height) {
                     placeable.placeRelative(-gutter, 0)

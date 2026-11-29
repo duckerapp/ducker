@@ -143,6 +143,20 @@ import com.github.kr328.clash.ui.components.ScreenFrame
 import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.components.DuckerCard as Card
+import com.github.kr328.clash.ui.components.TabHeaderGap
+import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.theme.AirCardCorner
+import com.github.kr328.clash.ui.theme.AirOledEdge
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.airHairline
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 
 data class SettingsState(
     val theme: String = SettingsStore.THEME_SYSTEM,
@@ -305,18 +319,26 @@ fun SettingsScreen(
         pages.SaveableStateProvider(page.name) {
             val list = rememberLazyListState()
             val compact = !tv
+            // Air: the header stays at the top and the page scrolls under it, fading into the background there. The
+            // cards' soft shadows need the list's full width, so its side margins are inside it.
+            val pinned = LocalAirPalette.current != null
+            Column(if (pinned) modifier.fillMaxSize().screenInsets() else Modifier.fillMaxSize()) {
+            if (pinned) ScreenHeader(stringResource(page.title), Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp), onBack = back)
+            Box(Modifier.weight(1f)) {
             TvLazyColumn(
                 state = list,
                 overscrollEffect = null,
-                modifier = modifier.fillMaxSize().screenInsets().padding(horizontal = 16.dp)
+                modifier = (if (pinned) Modifier.fillMaxSize() else modifier.fillMaxSize().screenInsets().padding(horizontal = 16.dp))
                     .then(if (LocalTv.current) Modifier.focusRestorer() else Modifier),
                 verticalArrangement = Arrangement.spacedBy(if (compact) SettingsGroupGap else 12.dp),
                 contentPadding = PaddingValues(
-                    top = (if (compact) 10.dp else 16.dp) + tvEdge(),
+                    start = if (pinned) 16.dp else 0.dp,
+                    end = if (pinned) 16.dp else 0.dp,
+                    top = (if (pinned) TabHeaderGap else if (compact) 10.dp else 16.dp) + tvEdge(),
                     bottom = SettingsGroupGap + tvEdge() + navigationRoom(),
                 ),
             ) {
-                item(key = "header") {
+                if (!pinned) item(key = "header") {
                     ScreenHeader(stringResource(page.title), onBack = back)
                 }
                 when (page) {
@@ -726,6 +748,9 @@ fun SettingsScreen(
                         aboutItems(state.appVersion, state.coreVersion, compact = compact, onLink = onLink, onSupport = openSupport)
                     }
                 }
+            }
+            if (pinned) ScrollFade(list)
+            }
             }
         }
     }
@@ -1551,16 +1576,28 @@ private fun SettingsIcon(icon: ImageVector) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
 }
 
-internal val SettingsGroupShape = RoundedCornerShape(16.dp)
+/** Air: a phone's settings in the app's own cards; the glass style and the TV keep their own geometry. */
+@Composable
+@ReadOnlyComposable
+private fun airSettings(): Boolean = LocalAirPalette.current != null
+
+internal val SettingsGroupShape: Shape
+    @Composable @ReadOnlyComposable get() = if (airSettings()) AirCardShape else GlassGroupShape
+private val AirCardShape = RoundedCornerShape(AirCardCorner)
+private val GlassGroupShape = RoundedCornerShape(16.dp)
 internal val SettingsGroupGap = 16.dp
-internal val SettingsRowInset = 14.dp
+internal val SettingsRowInset: Dp
+    @Composable @ReadOnlyComposable get() = if (airSettings()) 16.dp else 14.dp
 internal val SettingsBodyInset = 12.dp
 internal val SettingsTextGap = 2.dp
 internal val SettingsMinTouch = 48.dp
 // A size up from 19 dp, the labels' line kept; grey kept too, darker was tried and the grey liked more (the owner, 24.11).
 internal val SettingsIconSize = 20.dp
-internal val SettingsIconGap = 10.dp
-internal val SettingsLabelInset = SettingsRowInset + SettingsIconSize + SettingsIconGap
+internal val SettingsIconGap: Dp
+    @Composable @ReadOnlyComposable get() = if (airSettings()) 16.dp else 10.dp
+/** Where a row's text starts, and the line under it: 52 dp on Air. */
+internal val SettingsLabelInset: Dp
+    @Composable @ReadOnlyComposable get() = SettingsRowInset + SettingsIconSize + SettingsIconGap
 /** A phone row's least height, its touch target with room. */
 internal val SettingsRowHeight = 50.dp
 
@@ -1601,7 +1638,11 @@ private fun LazyListScope.settingsRows(
 internal fun SettingsSectionHeading(title: String, compact: Boolean) {
     Text(
         title,
-        modifier = Modifier.padding(start = if (compact) SettingsRowInset else 4.dp, top = if (compact) 2.dp else 4.dp)
+        modifier = Modifier.padding(start = when {
+            !compact -> 4.dp
+            airSettings() -> 18.dp
+            else -> SettingsRowInset
+        }, top = if (compact) 2.dp else 4.dp)
             .semantics { heading() },
         style = if (compact) settingsSupportingStyle().copy(fontWeight = FontWeight.Medium) else MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1617,7 +1658,7 @@ internal fun SettingsNavigationGroup(
     if (title == null) {
         SettingsSurface(compact, content)
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (compact && !airSettings()) 6.dp else 8.dp)) {
             SettingsSectionHeading(title, compact)
             SettingsSurface(compact, content)
         }
@@ -1627,7 +1668,15 @@ internal fun SettingsNavigationGroup(
 @Composable
 internal fun SettingsSurface(compact: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val shape = if (compact) SettingsGroupShape else MaterialTheme.shapes.large
-    if (compact && !glassPanesOn()) {
+    val air = LocalAirPalette.current
+    if (compact && air != null) {
+        // As Home's and Subscriptions' cards: a soft shadow on the light theme, none on the dark, an edge on OLED.
+        Column(
+            Modifier.fillMaxWidth().duckerSoftShadow(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+                .then(if (air.oled) Modifier.border(1.dp, AirOledEdge, shape) else Modifier),
+            content = content,
+        )
+    } else if (compact && !glassPanesOn()) {
         Surface(
             modifier = Modifier.fillMaxWidth(), shape = shape, color = MaterialTheme.colorScheme.surface,
             border = airEdge(),
@@ -1645,7 +1694,8 @@ internal fun SettingsNavigationDivider(compact: Boolean = false, reserveIcon: Bo
     val inset = if (compact) SettingsRowInset else 16.dp
     HorizontalDivider(
         Modifier.padding(start = if (compact && reserveIcon) SettingsLabelInset else inset, end = inset),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (compact) 0.75f else 0.45f),
+        color = if (compact && airSettings()) airHairline(LocalThemeDark.current)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (compact) 0.75f else 0.45f),
     )
 }
 
@@ -1771,7 +1821,10 @@ internal fun SettingsSwitchRow(
 
 @Composable
 private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit, press: MutableInteractionSource, compact: Boolean, enabled: Boolean = true) {
-    if (compact && !glassPanesOn()) {
+    if (compact && airSettings()) {
+        // Air's switch is drawn at its own size; the row handles input.
+        DuckerSwitch(checked, enabled = enabled)
+    } else if (compact && !glassPanesOn()) {
         // The row handles input. Scale just the visible track.
         Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
             DuckerSwitch(checked, modifier = Modifier.requiredWidth(52.dp).graphicsLayer {
@@ -1785,6 +1838,19 @@ private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit, press:
 }
 
 private const val DISABLED_ROW_ALPHA = 0.38f
+
+/** Under a pinned header: the page fades into the background as it scrolls under it, with no line. */
+@Composable
+private fun BoxScope.ScrollFade(list: LazyListState) {
+    val color = MaterialTheme.colorScheme.background
+    val scrolled by remember(list) { derivedStateOf { list.canScrollBackward } }
+    val shown by animateFloatAsState(if (scrolled) 1f else 0f, tween(SCROLL_FADE_MS), label = "scroll fade")
+    val fade = remember(color) { Brush.verticalGradient(listOf(color, color.copy(alpha = 0f))) }
+    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(SCROLL_FADE).graphicsLayer { alpha = shown }.background(fade))
+}
+
+private val SCROLL_FADE = 24.dp
+private const val SCROLL_FADE_MS = 160
 
 /**
  * A group's footer that opens the longer explanation: its icon on the rows' icon line and its text on their labels'
@@ -1894,6 +1960,10 @@ private fun SettingsLanguageSheet(
     val compact = !LocalTv.current
     val systemLocale = android.content.res.Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
     val systemName = systemLocale.getDisplayLanguage(systemLocale)
+    if (airSettings()) {
+        AirLanguageSheet(open, selected, options.filter { it.first.isNotEmpty() }, systemName, onSelect, onDismiss, onClosed)
+        return
+    }
     DuckerSheet(
         open = open, title = stringResource(R.string.language), busy = false,
         heightFraction = 0.78f, onDismiss = onDismiss, onClosed = onClosed,
