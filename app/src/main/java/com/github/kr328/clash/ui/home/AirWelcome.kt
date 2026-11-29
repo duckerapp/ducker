@@ -1,10 +1,7 @@
 package com.github.kr328.clash.ui.home
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.ParagraphStyle
@@ -25,7 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -85,8 +83,6 @@ class WelcomeActions(
     val onPaste: () -> Unit,
     val onScan: () -> Unit,
     val onFile: () -> Unit,
-    /** The add or language sheet is up: the actions at the bottom fade out from under it. */
-    val sheetOpen: Boolean = false,
 )
 
 /**
@@ -105,11 +101,14 @@ internal fun AirWelcome(
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // The bar's height as the floating sheets read it: the scaffold has already consumed it for its own children, and
+    // `navigationBarsPadding` then gave nothing, leaving the button 16 dp below a sheet's bottom edge. Measured from the
+    // same bar, the button's 20 dp stays inside the sheets' 12 dp gap, so an open sheet covers the actions.
+    val bar = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     Column(
         modifier.fillMaxSize()
-            // The dock is hidden here, so only the status bar's room from the scaffold; the bottom is the system's.
-            .padding(top = contentPadding.calculateTopPadding())
-            .navigationBarsPadding()
+            // The dock is hidden here, so only the status bar's room from the scaffold.
+            .padding(top = contentPadding.calculateTopPadding(), bottom = bar)
             .screenInsets()
             .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 20.dp),
     ) {
@@ -137,9 +136,7 @@ internal fun AirWelcome(
             )
         }
 
-        // The floating sheets stand 12 dp above the bar; the button, 20 dp, would still peek out under them.
-        val shown by animateFloatAsState(if (actions.sheetOpen) 0f else 1f, tween(160), label = "welcomeActions")
-        Column(Modifier.graphicsLayer { alpha = shown }) {
+        Column {
             Text(
                 stringResource(R.string.welcome_air_hint),
                 modifier = Modifier.padding(horizontal = 4.dp),
