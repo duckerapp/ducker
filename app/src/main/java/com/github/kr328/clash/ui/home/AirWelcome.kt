@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -124,9 +126,10 @@ internal fun AirWelcome(
         }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            // Large text or a short window give the room to the actions; the duck shrinks, then leaves.
-            val size = min(COOKIE_SIZE, maxHeight - 24.dp)
-            if (size >= 72.dp) WelcomeCookie(size)
+            // Large text or a short window give the room to the actions; the duck shrinks, then leaves. Lifted to the
+            // optical centre, so it does not sink towards the add button; the room above keeps the lift clear.
+            val size = min(COOKIE_SIZE, maxHeight - COOKIE_LIFT * 2 - 24.dp)
+            if (size >= 72.dp) WelcomeCookie(size, Modifier.offset(y = -COOKIE_LIFT))
         }
 
         if (outOfSpace) {
@@ -199,7 +202,7 @@ private fun LanguagePill(onClick: () -> Unit) {
 
 /** The duck stays upright on a Cookie-7 that turns once in 18 s; the turn follows the system's animation scale. */
 @Composable
-private fun WelcomeCookie(size: Dp) {
+private fun WelcomeCookie(size: Dp, modifier: Modifier = Modifier) {
     val air = LocalAirPalette.current
     val scheme = MaterialTheme.colorScheme
     // Light keeps the white cookie and its shadow; on the dark pages a lighter fill and a faint edge carry the lobes.
@@ -211,7 +214,7 @@ private fun WelcomeCookie(size: Dp) {
     val angle = connectionRotation(COOKIE_PERIOD_MS)
     val duck = themedDuck(size * DUCK_SHARE)
 
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
         // The soft shadow as the cookie's mean circle: Android before 11 casts no shadow for a concave outline, and
         // at this depth the difference does not show.
         Box(Modifier.padding(size * COOKIE_DEPTH).fillMaxSize().duckerSoftShadow(CircleShape))
@@ -228,7 +231,8 @@ private fun WelcomeCookie(size: Dp) {
                     }
                 },
         )
-        Image(duck, contentDescription = null, modifier = Modifier.size(size * DUCK_SHARE))
+        // Its canvas is wider than the cookie; only the transparent margin passes the cookie's bounds.
+        Image(duck, contentDescription = null, modifier = Modifier.requiredSize(size * DUCK_SHARE))
     }
 }
 
@@ -325,13 +329,14 @@ private fun AddButton(onClick: () -> Unit, modifier: Modifier) {
 }
 
 private const val BRAND = "DUCKER"
-private val COOKIE_SIZE = 136.dp
+private val COOKIE_SIZE = 180.dp
+private val COOKIE_LIFT = 12.dp
 private const val COOKIE_DEPTH = 0.055f
 private const val COOKIE_POINTS = 96
 private const val COOKIE_PERIOD_MS = 18_000
 
-/** The splash duck fills 43 % of its canvas; at this share it is about 56 dp wide on the 136 dp cookie. */
-private const val DUCK_SHARE = 0.94f
+/** The splash duck fills 43 % of its canvas; at this share it is 82 dp wide on the 180 dp cookie. */
+private const val DUCK_SHARE = 82f / 180f / 0.43f
 private val CHIP_EDGE = 12.dp
 
 private val HeadlineStyle = TextStyle(
