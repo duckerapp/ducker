@@ -429,7 +429,7 @@
     <string name="vpn_sheet_text">Android will warn that a VPN can monitor your traffic. It says this about every VPN, and the VPN can\'t start without your permission. Your traffic goes only to your subscription\'s servers; ducker itself collects and sends nothing. Allow the connection in that window.</string>
     <string name="vpn_sheet_continue">Continue</string>
     <string name="background_vendor_title">One more step: %1$s</string>
-    <string name="background_vendor_step">Android no longer puts ducker to sleep, but the phone\'s own system still closes apps.</string>
+    <string name="background_vendor_step">Android no longer puts ducker to sleep, but the phone\'s shell can still close it on its own.</string>
     <string name="background_restricted_card">Android may put ducker to sleep, and the VPN will drop when the screen is off.</string>
     <string name="not_now">Not now</string>
     <string name="done">Done</string>

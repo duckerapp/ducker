@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.R
@@ -54,6 +55,26 @@ enum class Vendor(@StringRes val names: Int, private vararg val keys: String) {
         Samsung -> if (sdk >= 31) R.string.background_steps_samsung else R.string.background_steps_samsung_old
         Transsion -> if (sdk >= 31) R.string.background_steps_transsion else R.string.background_steps_transsion_old
     }
+
+    /**
+     * [steps] as short numbered steps for the Air sheet, with `**menu names**` (D-604). Written for English and
+     * Russian; other translated languages turn `background_steps_written` off and split [steps] into sentences.
+     */
+    @get:ArrayRes
+    val stepList: Int
+        get() = when (steps) {
+            R.string.background_steps_xiaomi -> R.array.background_steps_xiaomi_list
+            R.string.background_steps_huawei -> R.array.background_steps_huawei_list
+            R.string.background_steps_vivo -> R.array.background_steps_vivo_list
+            R.string.background_steps_vivo_old -> R.array.background_steps_vivo_old_list
+            R.string.background_steps_coloros -> R.array.background_steps_coloros_list
+            R.string.background_steps_oxygenos_old -> R.array.background_steps_oxygenos_old_list
+            R.string.background_steps_coloros_old -> R.array.background_steps_coloros_old_list
+            R.string.background_steps_samsung -> R.array.background_steps_samsung_list
+            R.string.background_steps_samsung_old -> R.array.background_steps_samsung_old_list
+            R.string.background_steps_transsion -> R.array.background_steps_transsion_list
+            else -> R.array.background_steps_transsion_old_list
+        }
 
     companion object {
         private val brands = listOf(Build.MANUFACTURER, Build.BRAND).map { it.orEmpty().lowercase(Locale.ROOT) }

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Нажмите **Автозапуск MIUI** ниже и включите ducker в списке.</item>
+        <item>В **Батарея: без ограничений** выберите **Нет ограничений**.</item>
+        <item>**Закрепите ducker** в недавних приложениях (потяните карточку вниз или нажмите на замок).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>Откройте **Диспетчер телефона → Запуск приложений** (на Huawei — Настройки → Батарея → Запуск приложений).</item>
+        <item>Найдите ducker, выключите автоматическое управление и включите **все три переключателя**.</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>Откройте **Батарея** в настройках ducker и разрешите работу в фоне без ограничений.</item>
+        <item>Включите ducker в **Приложения → Автозапуск**.</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>В **Настройки → Батарея → Потребление энергии в фоне** разрешите ducker работать в фоне.</item>
+        <item>Включите ducker в **Приложения → Автозапуск** (на старых версиях — i Manager → Автозапуск).</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>Откройте **Использование батареи** в настройках ducker.</item>
+        <item>Выберите **Разрешить фоновую активность** (на старых версиях также включите **Автозапуск**).</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>Откройте **Использование батареи** или **Энергосбережение** в настройках ducker.</item>
+        <item>Разрешите работу в фоне и автозапуск.</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>В **Настройки → Батарея → Оптимизация батареи** выберите для ducker **Не оптимизировать**.</item>
+        <item>Там же в дополнительных настройках выключите **Расширенную оптимизацию**.</item>
+        <item>**Закрепите ducker** в недавних приложениях (OnePlus иногда сам возвращает оптимизацию).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>Откройте **Батарея** в настройках ducker и выберите **Без ограничений** (уже сделано, если вы разрешили это в окне ducker).</item>
+        <item>В **Батарея → Ограничения использования в фоне** проверьте, что ducker нет среди спящих приложений.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>Откройте **Батарея** в настройках ducker и выключите оптимизацию расхода и спящий режим.</item>
+        <item>В **Обслуживание устройства → Батарея** уберите ducker из спящих приложений.</item>
+        <item>Там же выключите перевод неиспользуемых приложений в спящий режим.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>Откройте **Батарея** в настройках ducker, включите **Разрешить работу в фоне** и выберите режим без ограничений.</item>
+        <item>Включите ducker в **Управление приложениями → Автозапуск**.</item>
+        <item>**Закрепите ducker** в недавних приложениях (смахивание на этих телефонах останавливает VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>Откройте **Phone Master → Автозапуск** и разрешите ducker.</item>
+        <item>В **Настройки → Батарея** отключите энергосбережение для приложений.</item>
+        <item>**Закрепите ducker** в недавних приложениях (иконка замка).</item>
+    </string-array>
+</resources>

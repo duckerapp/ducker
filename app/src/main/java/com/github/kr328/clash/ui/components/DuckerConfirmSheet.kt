@@ -72,6 +72,8 @@ internal fun DuckerConfirmSheet(
     cancelWhileBusy: Boolean = false,
     /** Back can dismiss without selecting a visible answer, for example the update preference. */
     onDismiss: () -> Unit = onCancel,
+    /** The confirm button's share of the row against the cancel button's 1. */
+    confirmWeight: Float = 1f,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val dark = LocalThemeDark.current
@@ -130,15 +132,17 @@ internal fun DuckerConfirmSheet(
                     val labels = listOf(cancelLabel, confirmLabel, busyLabel)
                     val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
                     val widths = labelWeights(labels, style, 12.dp)
-                    val widest = with(LocalDensity.current) {
+                    val density = LocalDensity.current
+                    val (cancelWidth, confirmWidth) = with(density) {
                         val workingWidth = if (busy || busyLabel != confirmLabel) widths[2] + 32.dp.toPx() else 0f
-                        maxOf(widths[0], widths[1], workingWidth).toDp()
+                        widths[0].toDp() to maxOf(widths[1], workingWidth).toDp()
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        if (widest <= (maxWidth - gap) / 2) {
+                        val share = (maxWidth - gap) / (1f + confirmWeight)
+                        if (cancelWidth <= share && confirmWidth <= share * confirmWeight) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 cancel(Modifier.weight(1f))
-                                confirm(Modifier.weight(1f))
+                                confirm(Modifier.weight(confirmWeight))
                             }
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(gap)) {

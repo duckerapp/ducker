@@ -420,7 +420,7 @@
     <string name="vpn_sheet_text">Android предупредит, что через VPN можно следить за трафиком. Так он пишет про любой VPN, и без разрешения VPN не включится. Трафик идёт только на серверы вашей подписки, а сам ducker ничего не собирает и не отправляет. Разрешите подключение в этом окне.</string>
     <string name="vpn_sheet_continue">Продолжить</string>
     <string name="background_vendor_title">Ещё один шаг: %1$s</string>
-    <string name="background_vendor_step">Android больше не усыпляет ducker, но оболочка телефона закрывает приложения сама.</string>
+    <string name="background_vendor_step">Android больше не усыпляет ducker, но оболочка всё ещё может закрывать его сама.</string>
     <string name="background_restricted_card">Android может усыплять ducker, и VPN будет отключаться при выключенном экране.</string>
     <string name="not_now">Не сейчас</string>
     <string name="done">Готово</string>
