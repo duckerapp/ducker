@@ -216,7 +216,10 @@ fun DuckerScaffold(
     // whole height. At the bottom it took 93 of 360 dp of a phone on its side.
     val rail = lowWindow()
     val compactAirDock = !rail && LocalAirPalette.current != null
-    val showDock = dockShown && (!compactAirDock || (LocalFloatingSheetCount.current?.intValue ?: 0) == 0)
+    // Read whatever [dockShown] is: read only past `&&`, the call came and went with the dock and Compose built the
+    // whole screen anew, tabs and the screens over them, on every opening and closing of one (the owner, 29.11).
+    val floatingSheets = LocalFloatingSheetCount.current?.intValue ?: 0
+    val showDock = dockShown && (!compactAirDock || floatingSheets == 0)
     // Air's «Возможности» growing from Home's pill: the dock leaves and returns with it, not by its own timing.
     val morph = LocalPillMorph.current
 
