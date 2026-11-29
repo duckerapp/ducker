@@ -460,6 +460,7 @@
     <string name="all_nodes">All nodes</string>
     <string name="deleting">Deleting…</string>
     <string name="updated">Updated</string>
+    <string name="updated_ago">Updated %s</string>
     <string name="update_failed_short">Failed</string>
     <string name="renew">Renew</string>
     <string name="provider_site">Website</string>

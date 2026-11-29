@@ -1294,10 +1294,11 @@ fun ThinBar(
     fraction: Float,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    height: Dp = 6.dp,
 ) {
     LinearProgressIndicator(
         progress = { fraction },
-        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+        modifier = Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 2)),
         color = color,
         trackColor = trackColor,
         drawStopIndicator = {},
@@ -1395,7 +1396,7 @@ fun rememberUpdateShown(updating: Boolean, failed: Boolean): UpdateShown {
 
 /** Подпись кнопки «Обновить»: значок и слово сменяются растворением. «Не удалось» — красным. */
 @Composable
-fun UpdateLabel(shown: UpdateShown, style: TextStyle, iconSize: Dp) {
+fun UpdateLabel(shown: UpdateShown, style: TextStyle, iconSize: Dp, icons: Boolean = true) {
     AnimatedContent(
         targetState = shown,
         transitionSpec = { fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(100)) },
@@ -1405,7 +1406,7 @@ fun UpdateLabel(shown: UpdateShown, style: TextStyle, iconSize: Dp) {
             val color = if (state == UpdateShown.Failed) MaterialTheme.colorScheme.error else LocalContentColor.current
             val icon = Modifier.size(iconSize)
 
-            when (state) {
+            if (icons) when (state) {
                 UpdateShown.Busy -> CircularProgressIndicator(icon.padding(1.dp), strokeWidth = 2.dp, color = color)
                 UpdateShown.Done -> Icon(Symbols.Check, contentDescription = null, modifier = icon)
                 UpdateShown.Failed -> Icon(Symbols.ErrorOutline, contentDescription = null, tint = color, modifier = icon)
@@ -1423,7 +1424,7 @@ fun UpdateLabel(shown: UpdateShown, style: TextStyle, iconSize: Dp) {
                 ),
                 style = style,
                 color = color,
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = if (icons) Modifier.padding(start = 6.dp) else Modifier,
             )
         }
     }

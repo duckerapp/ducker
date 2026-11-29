@@ -433,6 +433,7 @@
     <string name="all_nodes">كل الخوادم</string>
     <string name="deleting">جارٍ الحذف…</string>
     <string name="updated">تم التحديث</string>
+    <string name="updated_ago">تم التحديث %s</string>
     <string name="update_failed_short">فشل التحديث</string>
     <string name="renew">تجديد</string>
     <string name="provider_site">الموقع الإلكتروني</string>

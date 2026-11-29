@@ -172,6 +172,13 @@ import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.UpdateLabel
 import com.github.kr328.clash.ui.components.UpdateShown
 import com.github.kr328.clash.ui.components.rememberUpdateShown
+import com.github.kr328.clash.ui.features.StatusBadge
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
+import kotlinx.coroutines.delay
 import com.github.kr328.clash.common.util.firstProviderLink
 import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.log.LogScrubber
@@ -554,7 +561,7 @@ private fun ActiveCard(
     val scheme = MaterialTheme.colorScheme
     val tv = LocalTv.current
     val air = LocalAirPalette.current
-    // «Активна» is no longer written on the card (Q-83): its place and fill say it; TalkBack still hears it.
+    // «Активна» is written only on Air's card, as a green badge (Q-83 elsewhere: its place and fill say it); TalkBack hears the state.
     val activeText = stringResource(R.string.ducker_active)
 
     // The glass style keeps the card in the theme's own glass, light on light and dark on dark (the owner, 17.11): an
@@ -606,7 +613,7 @@ private fun ActiveCard(
             label = "activeCard",
         ) { shown ->
             val cardPadding = if (air != null) {
-                PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 16.dp)
+                PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 12.dp)
             } else PaddingValues(14.dp)
             Column(
                 modifier = Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)).padding(cardPadding),
@@ -644,16 +651,23 @@ private fun ActiveCard(
                                 fontWeight = if (air != null) FontWeight.SemiBold else FontWeight.Medium,
                             )
                             if (air != null) {
-                                ActiveStatusPill(
-                                    template = template,
-                                    onTemplate = { onTemplate(shown) },
-                                    rules = rules,
-                                    onRules = { onRules(shown) },
-                                    backups = backups,
-                                    onAddresses = { onAddresses(shown) },
-                                    fill = controlFill,
-                                    ink = air.graphite,
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    // The card's state already tells TalkBack.
+                                    StatusBadge(activeText, Modifier.clearAndSetSemantics {}, on = true)
+                                    ActiveStatusPill(
+                                        template = template,
+                                        onTemplate = { onTemplate(shown) },
+                                        rules = rules,
+                                        onRules = { onRules(shown) },
+                                        backups = backups,
+                                        onAddresses = { onAddresses(shown) },
+                                        fill = controlFill,
+                                        ink = air.graphite,
+                                    )
+                                }
                             } else {
                                 if (showHwidWarning) {
                                     ActiveHwidWarning(shown, LocalContentColor.current.copy(alpha = 0.7f))
@@ -670,29 +684,17 @@ private fun ActiveCard(
                         }
 
                         if (air != null) {
-                            Row(
-                                modifier = Modifier.padding(start = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                val editFocus = focus.takeIf { shown.local && shown.uuid == profile.uuid }
-                                ActiveCardIconButton(
-                                    icon = Symbols.Edit,
-                                    description = stringResource(R.string.edit),
-                                    ink = air.graphite,
-                                    onClick = { onEdit(shown) },
-                                    modifier = (editFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
-                                        .size(34.dp).background(controlFill, CircleShape),
-                                    iconSize = 16.dp,
-                                )
-                                ActiveCardIconButton(
-                                    icon = ActiveCardMenuGlyph,
-                                    description = stringResource(R.string.more_actions),
-                                    ink = air.graphite,
-                                    onClick = { onMenu(shown) },
-                                    modifier = Modifier.size(34.dp).background(controlFill, CircleShape),
-                                    iconSize = 18.dp,
-                                )
-                            }
+                            // Edit lives in «⋯»; a config of one's own has no «Обновить», so its focus lands here.
+                            val menuFocus = focus.takeIf { shown.local && shown.uuid == profile.uuid }
+                            ActiveCardIconButton(
+                                icon = ActiveCardMenuGlyph,
+                                description = stringResource(R.string.more_actions),
+                                ink = air.graphite,
+                                onClick = { onMenu(shown) },
+                                modifier = (menuFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                                    .padding(start = 8.dp).size(40.dp).background(controlFill, CircleShape),
+                                iconSize = 18.dp,
+                            )
                         }
                     }
                     if (air != null && showHwidWarning) {
@@ -1201,7 +1203,8 @@ private fun ActiveDetails(
     val scheme = MaterialTheme.colorScheme
     val air = LocalAirPalette.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(if (air != null) 16.dp else 12.dp)) {
+    // Air: the update line sits close under the bar (the owner, 30.11: «слишком много пустоты»).
+    Column(verticalArrangement = Arrangement.spacedBy(if (air != null) 10.dp else 12.dp)) {
         // Подписка, которая ни разу не загрузилась, лежит в списке наравне с рабочими,
         // и раньше отличалась от них только нулевым трафиком (D-83). Говорим прямо:
         // цифр у неё нет и не будет, пока не починят ссылку.
@@ -1280,21 +1283,23 @@ private fun ActiveDetails(
                         fraction = (used.toFloat() / profile.total).coerceIn(0f, 1f),
                         color = air?.graphite ?: LocalContentColor.current,
                         trackColor = (air?.graphite ?: LocalContentColor.current).copy(alpha = 0.15f),
+                        height = if (air != null) AirBarHeight else 6.dp,
                     )
                 }
             }
         }
-        if (air != null && profile.local) return@Column
+        if (air != null) {
+            if (!profile.local) AirUpdateRow(profile.updatedAt.takeIf { loaded }, updating, failed, focus, onUpdate)
+            return@Column
+        }
 
         // Кнопки залиты (D-102): прозрачные с тонкой обводкой сливались с чёрной
         // карточкой — белые (в тёмной теме — чёрные).
         val action = when {
-            air != null -> scheme.surfaceContainerHigh
             profile.hwidBlocked -> scheme.surface
             else -> scheme.onPrimaryContainer
         }
         val onAction = when {
-            air != null -> air.graphite
             profile.hwidBlocked -> scheme.onSurface
             else -> scheme.primaryContainer
         }
@@ -1304,7 +1309,7 @@ private fun ActiveDetails(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().then(if (air == null) Modifier.padding(top = 6.dp, bottom = 7.dp) else Modifier),
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 7.dp),
         ) {
             // Своему конфигу обновляться неоткуда: «Обновить» шло по пустой ссылке с ошибкой.
             // Итог — в самой кнопке, как на главной (D-119): «Обновлено» или «Не удалось».
@@ -1319,8 +1324,6 @@ private fun ActiveDetails(
                     UpdateLabel(shown, LocalTextStyle.current, 18.dp)
                 }
             }
-
-            if (air != null) return@Row
 
             // «Обновить» alone is wide and the pencil is round, as «⋯» (glass, the phone's Air): a labelled middle button stood off the
             // card's centre and read as shifted (the owner, 17.11). A config of one's own has no «Обновить».
@@ -1348,6 +1351,65 @@ private fun ActiveDetails(
                 )
             }
         }
+    }
+}
+
+private val AirBarHeight = 7.dp
+
+/** Air: when the subscription was last fetched on the left, «Обновить» as a plain label on the right. */
+@Composable
+private fun AirUpdateRow(updatedAt: Long?, updating: Boolean, failed: Boolean, focus: FocusRequester?, onUpdate: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (updatedAt != null && updatedAt > 0) stringResource(R.string.updated_ago, updatedAgo(updatedAt)) else "",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = scheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val shown = rememberUpdateShown(updating, failed)
+        val active = !updating && shown != UpdateShown.Busy
+        // The touch reaches into the card's padding so the word itself lines up with the «⋯» above.
+        Row(
+            modifier = (focus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .offset(x = 8.dp)
+                .clip(CircleShape)
+                // С пульта на время обновления кнопка держит фокус (D-158).
+                .clickable(enabled = keepFocus(active), role = Role.Button) { if (active) onUpdate() }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides (LocalAirPalette.current?.graphite ?: scheme.onSurface)) {
+                UpdateLabel(shown, MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), 18.dp, icons = false)
+            }
+        }
+    }
+}
+
+/** «2 ч назад» in the app's language, refreshed every minute. */
+@Composable
+private fun updatedAgo(at: Long): String {
+    val now by produceState(System.currentTimeMillis(), at) {
+        while (true) {
+            delay(60_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) {
+        RelativeDateTimeFormatter.getInstance(
+            ULocale.forLocale(locale), null, RelativeDateTimeFormatter.Style.SHORT, DisplayContext.CAPITALIZATION_NONE,
+        )
+    }
+    val minutes = ((now - at) / 60_000).coerceAtLeast(0)
+    return when {
+        minutes < 1 -> format.format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+        minutes < 60 -> format.format(minutes.toDouble(), RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.RelativeUnit.MINUTES)
+        minutes < 24 * 60 -> format.format((minutes / 60).toDouble(), RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.RelativeUnit.HOURS)
+        else -> format.format((minutes / (24 * 60)).toDouble(), RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.RelativeUnit.DAYS)
     }
 }
 
@@ -1529,27 +1591,22 @@ private fun CardAction(
         return
     }
 
-    val air = LocalAirPalette.current
-    // Air has room for expanded touches within the card's padding and between controls.
-    val interactiveSize = if (air != null) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides interactiveSize) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = if (air != null) CircleShape else ButtonDefaults.shape,
-            modifier = modifier.heightIn(min = if (LocalTv.current) 48.dp else 40.dp),
-            contentPadding = if (air != null) PaddingValues(horizontal = 8.dp, vertical = 0.dp) else PaddingValues(horizontal = 8.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = container,
-                contentColor = content,
-                // Выключается только «Обновить» на время обновления — и не сереет, как на главной:
-                // кольцо и так говорит, что идёт.
-                disabledContainerColor = container,
-                disabledContentColor = content,
-            ),
-            content = label,
-        )
-    }
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        // On the phone 40 dp, as the glass ones, the touch still 48 dp; 48 read heavy (the owner, 23.11).
+        modifier = modifier.heightIn(min = if (LocalTv.current) 48.dp else 40.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            // Выключается только «Обновить» на время обновления — и не сереет, как на главной:
+            // кольцо и так говорит, что идёт.
+            disabledContainerColor = container,
+            disabledContentColor = content,
+        ),
+        content = label,
+    )
 }
 
 /**

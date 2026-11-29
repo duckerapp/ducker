@@ -426,6 +426,7 @@
     <string name="all_nodes">همه سرورها</string>
     <string name="deleting">در حال حذف…</string>
     <string name="updated">به‌روز شد</string>
+    <string name="updated_ago">به‌روز شد %s</string>
     <string name="update_failed_short">ناموفق</string>
     <string name="renew">تمدید</string>
     <string name="provider_site">وب‌سایت</string>

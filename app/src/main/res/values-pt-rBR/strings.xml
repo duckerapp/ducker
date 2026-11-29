@@ -428,6 +428,7 @@
     <string name="all_nodes">Todos os servidores</string>
     <string name="deleting">Excluindo…</string>
     <string name="updated">Atualizada</string>
+    <string name="updated_ago">Atualizada %s</string>
     <string name="update_failed_short">Falhou</string>
     <string name="renew">Renovar</string>
     <string name="provider_site">Site</string>

@@ -428,6 +428,7 @@
     <string name="all_nodes">Tous les serveurs</string>
     <string name="deleting">Suppression…</string>
     <string name="updated">Mis à jour</string>
+    <string name="updated_ago">Mis à jour %s</string>
     <string name="update_failed_short">Échec</string>
     <string name="renew">Renouveler</string>
     <string name="provider_site">Site web</string>

@@ -423,6 +423,7 @@
     <string name="all_nodes">Tất cả máy chủ</string>
     <string name="deleting">Đang xóa…</string>
     <string name="updated">Đã cập nhật</string>
+    <string name="updated_ago">Đã cập nhật %s</string>
     <string name="update_failed_short">Thất bại</string>
     <string name="renew">Gia hạn</string>
     <string name="provider_site">Trang web</string>

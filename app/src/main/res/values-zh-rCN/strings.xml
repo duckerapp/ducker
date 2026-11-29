@@ -423,6 +423,7 @@
     <string name="all_nodes">所有节点</string>
     <string name="deleting">正在删除…</string>
     <string name="updated">已更新</string>
+    <string name="updated_ago">%s更新</string>
     <string name="update_failed_short">失败</string>
     <string name="renew">续费</string>
     <string name="provider_site">官网</string>

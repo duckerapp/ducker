@@ -450,6 +450,7 @@
     <string name="all_nodes">Все узлы</string>
     <string name="deleting">Удаляю…</string>
     <string name="updated">Обновлено</string>
+    <string name="updated_ago">Обновлено %s</string>
     <string name="update_failed_short">Не удалось</string>
     <string name="renew">Продлить</string>
     <string name="provider_site">Сайт</string>

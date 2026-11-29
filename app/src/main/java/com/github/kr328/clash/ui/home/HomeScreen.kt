@@ -3406,6 +3406,8 @@ private fun SubscriptionCard(
                         ThinBar(
                             fraction = (used.toFloat() / profile.total).coerceIn(0f, 1f),
                             color = air?.graphite ?: scheme.primary,
+                            // Air: firmer, as on «Подписки» (the owner, 30.11).
+                            height = if (air != null) 7.dp else 6.dp,
                         )
                     }
 

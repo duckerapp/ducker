@@ -425,6 +425,7 @@
     <string name="all_nodes">Tüm sunucular</string>
     <string name="deleting">Siliniyor…</string>
     <string name="updated">Güncellendi</string>
+    <string name="updated_ago">%s güncellendi</string>
     <string name="update_failed_short">Başarısız</string>
     <string name="renew">Yenile</string>
     <string name="provider_site">Web sitesi</string>
