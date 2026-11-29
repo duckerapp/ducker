@@ -376,6 +376,8 @@ fun BackLayer(
                         // Soft all the way: from the pill's round ends to the display's own corners (the owner, 29.11).
                         shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, screenCorner, m))
                         clip = true
+                        // Lifted off Home while it flies; the pill's own shadow lies under it at the ends.
+                        shadowElevation = MorphLift.toPx() * PillMorph.lift(m)
                         return@graphicsLayer
                     }
 
@@ -464,24 +466,26 @@ fun BackLayer(
                     Modifier.fillMaxSize().graphicsLayer {
                         // The gesture's card shows its screen whole.
                         if (card()) return@graphicsLayer
-                        val a = morph.content(morph.progress.value)
-                        morph.contentShown = a
-                        alpha = a
-                        translationY = MorphRise.toPx() * (1f - a)
+                        val p = morph.progress.value
+                        val scale = morph.value(PillMorph.Track.Scale, p)
+                        alpha = morph.value(PillMorph.Track.Alpha, p)
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = MorphRise.toPx() * morph.value(PillMorph.Track.Rise, p)
+                        transformOrigin = MorphContentOrigin
                     },
                 ) { body() }
 
-                // The pill's label at the container's top, unstretched, while the container is small.
+                // The pill's label at the container's centre, unstretched, while the container is small.
                 Box(
                     Modifier.align(AbsoluteAlignment.TopLeft).clearAndSetSemantics {}.graphicsLayer {
                         val p = morph.progress.value
-                        val a = if (card()) 0f else morph.face(p)
-                        morph.faceShown = a
+                        val a = if (card()) 0f else morph.value(PillMorph.Track.Face, p)
                         alpha = a
                         if (a > 0f) {
                             val r = morph.rect(p)
                             translationX = r.left + (r.width - size.width) / 2f
-                            translationY = r.top + (morph.from.height - size.height) / 2f
+                            translationY = r.top + (r.height - size.height) / 2f
                         }
                     },
                 ) { morphFace() }

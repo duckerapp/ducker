@@ -651,6 +651,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                 // Air's hub shows the open connections live: the reading runs while the hub is up and the VPN on.
                 val hubCounts = showFeatures && state.running && !tv && !glassOn
+                // The hub's count as last shown: closing, the screen keeps it while it shrinks into the pill instead of
+                // dropping to 0 as the reading stops (the owner, 29.11). A new opening starts from its own reading.
+                val hubLive = connectionsState.count.takeIf { hubCounts && connectionsState.loaded }
+                val hubLast = remember { mutableStateOf<Int?>(null) }
+                SideEffect { if (showFeatures) hubLast.value = hubLive }
                 LaunchedEffect(hubCounts, showConnections) {
                     if (hubCounts) connectionsViewModel.start(this@HomeActivity)
                     else if (!showConnections) connectionsViewModel.stop()
@@ -1777,7 +1782,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         FeaturesScreen(
                             share = shareState,
                             mobile = mobileState,
-                            connections = connectionsState.count.takeIf { hubCounts && connectionsState.loaded },
+                            connections = if (showFeatures) hubLive else hubLast.value,
                             onMobile = {
                                 showMobile = true
 

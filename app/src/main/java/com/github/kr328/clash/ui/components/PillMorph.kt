@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -46,15 +47,13 @@ class PillMorph(open: Float) {
     var origin = Offset.Zero
     var area = Size.Zero
 
-    /** The direction of the current run, for its fade windows. */
+    /** The direction of the current run, for its windows. */
     var opening = true
 
-    /** What the last frame showed, so a reversal continues from it instead of jumping to the other run's windows. */
-    var contentShown = 0f
-    var faceShown = 1f
-    private var startAt = 0f
-    private var contentStart = 0f
-    private var faceStart = 1f
+    /** What the last frame showed per [Track], so a reversal continues from it instead of jumping to the other run's windows. */
+    private val shown = FloatArray(Track.entries.size) { window(Track.entries[it], true, open) }
+    private val begun = shown.copyOf()
+    private var startAt = open
 
     /** The pill's own tap: a tap on the shrinking container reopens it as one on the pill would. */
     var onPill: () -> Unit = {}
@@ -63,23 +62,22 @@ class PillMorph(open: Float) {
     fun start(open: Boolean, fresh: Boolean) {
         opening = open
         startAt = progress.value
-        contentStart = if (fresh) contentWindow(open, startAt) else contentShown
-        faceStart = if (fresh) faceWindow(open, startAt) else faceShown
+        for (track in Track.entries) {
+            begun[track.ordinal] = if (fresh) window(track, open, startAt) else shown[track.ordinal]
+        }
     }
 
-    fun content(p: Float): Float = blend(p, contentWindow(opening, p), contentStart, contentWindow(opening, startAt))
-
-    fun face(p: Float): Float = blend(p, faceWindow(opening, p), faceStart, faceWindow(opening, startAt))
-
-    /**
-     * The window's value, offset at the run's start to what was shown and the offset gone by the run's end: without a
-     * reversal the offset is zero and the windows are exact.
-     */
-    private fun blend(p: Float, window: Float, shown: Float, windowAtStart: Float): Float {
+    /** The [track]'s value at [p] in this run; also kept as what was shown. */
+    fun value(track: Track, p: Float): Float {
+        val i = track.ordinal
         val target = if (opening) 1f else 0f
         val way = target - startAt
         val left = if (way == 0f) 0f else 1f - ((p - startAt) / way).coerceIn(0f, 1f)
-        return (window + (shown - windowAtStart) * left).coerceIn(0f, 1f)
+        // The window, offset at the run's start to what was shown, the offset gone by the run's end: without a reversal
+        // the offset is zero and the windows are exact.
+        val v = window(track, opening, p) + (begun[i] - window(track, opening, startAt)) * left
+        shown[i] = v
+        return v
     }
 
     /** The container in the screen's layer at [p]: the pill at 0, the whole layer at 1. */
@@ -88,10 +86,24 @@ class PillMorph(open: Float) {
         return Rect(lerp(f.left, 0f, p), lerp(f.top, 0f, p), lerp(f.right, area.width, p), lerp(f.bottom, area.height, p))
     }
 
-    companion object {
-        fun contentWindow(open: Boolean, p: Float) = if (open) ramp(p, 0.22f, 0.72f) else ramp(p, 0.65f, 1f)
+    /** What the transform moves besides the container. */
+    enum class Track { Alpha, Scale, Rise, Face }
 
-        fun faceWindow(open: Boolean, p: Float) = 1f - if (open) ramp(p, 0f, 0.24f) else ramp(p, 0f, 0.28f)
+    companion object {
+        /**
+         * Opening, the screen fades in once the container is nearly as wide as the screen and comes up out of the depth
+         * (scale and a rise of [MorphRise]); closing, it sinks and fades at once. The pill's label goes and comes at
+         * the small end.
+         */
+        fun window(track: Track, open: Boolean, p: Float): Float = when (track) {
+            Track.Alpha -> if (open) ramp(p, 0.35f, 0.85f) else ramp(p, 0.72f, 1f)
+            Track.Scale -> if (open) lerp(0.92f, 1f, ramp(p, 0.30f, 1f)) else lerp(0.94f, 1f, ramp(p, 0.72f, 1f))
+            Track.Rise -> if (open) 1f - ramp(p, 0.30f, 1f) else 0f
+            Track.Face -> 1f - if (open) ramp(p, 0f, 0.28f) else ramp(p, 0f, 0.32f)
+        }
+
+        /** The flying container's shadow, 0 to 1: highest halfway, none at either end. */
+        fun lift(p: Float) = 4f * p * (1f - p)
 
         /** How far the dock has gone, 0 to 1: it leaves by 0.55 of the way. */
         fun dockAway(p: Float) = ramp(p, 0f, 0.55f)
@@ -115,13 +127,17 @@ internal val MorphClose = tween<Float>(495, easing = MorphEasing)
 /** Home coming back to stand as under any screen when the system's Back takes over. */
 internal val MorphHandOff = tween<Float>(200)
 
-/** The screen's content rises into place as it fades in. */
-internal val MorphRise = 14.dp
+/** The screen's content rises into place as it comes up. */
+internal val MorphRise = 16.dp
+/** The screen comes up from a third of the way down, under its header. */
+internal val MorphContentOrigin = TransformOrigin(0.5f, 0.35f)
+/** The flying container's highest shadow. */
+internal val MorphLift = 16.dp
 /** The dock's drop while it fades. */
 internal val MorphDockDrop = 80.dp
 /** Home's shrink under the open screen. */
-internal const val MorphHomeShrink = 0.03f
-internal const val MorphScrimLight = 0.12f
-internal const val MorphScrimDark = 0.28f
+internal const val MorphHomeShrink = 0.08f
+internal const val MorphScrimLight = 0.16f
+internal const val MorphScrimDark = 0.40f
 /** The container's colour goes from the pill's to the screen's by this part of the way. */
 internal const val MorphColorBy = 0.55f
