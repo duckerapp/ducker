@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.alpha
+import com.github.kr328.clash.ui.proxy.ProxyTileCheck
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.NetworkKind
 import com.github.kr328.clash.ui.components.DuckerFloatingSheet
@@ -279,13 +281,13 @@ internal fun SheetCloseButton(onClick: () -> Unit) {
 }
 
 /**
- * The subscription for the mobile network: a tap applies it and the sheet stays, closed by its ✕ or a swipe. The chosen
- * card is the light one with Home's check, the others the sheet's gray, none outlined. A tap on the chosen one clears it.
+ * The subscription for the mobile network: a tap applies it and the sheet stays, closed by its ✕ or a swipe. The others
+ * are the sheet's gray; the chosen one takes the check badge's dark fill with an inverted, bolder check (the owner,
+ * 29.11: the white card read too faintly). A tap on the chosen one clears it.
  */
 @Composable
 private fun AirProfileSheet(open: Boolean, state: MobilePage, onPick: (String) -> Unit, onDismiss: () -> Unit, onClosed: () -> Unit) {
     val air = checkNotNull(LocalAirPalette.current)
-    val dark = LocalThemeDark.current
     val scheme = MaterialTheme.colorScheme
     DuckerFloatingSheet(
         open = open,
@@ -302,11 +304,11 @@ private fun AirProfileSheet(open: Boolean, state: MobilePage, onPick: (String) -
             state.profiles.forEach { profile ->
                 val chosen = profile.uuid == state.settings.profile
                 val shape = RoundedCornerShape(18.dp)
+                val ink = if (chosen) air.onProxySelectionBadge else scheme.onSurface
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .then(if (chosen) Modifier.duckerSoftShadow(shape) else Modifier)
                         .clip(shape)
-                        .background(if (!chosen) scheme.surfaceContainerHigh else if (dark) scheme.surfaceContainerHighest else Color.White)
+                        .background(if (chosen) air.proxySelectionBadge else scheme.surfaceContainerHigh)
                         .selectable(chosen, role = Role.RadioButton) { onPick(if (chosen) "" else profile.uuid) }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -318,17 +320,21 @@ private fun AirProfileSheet(open: Boolean, state: MobilePage, onPick: (String) -
                                 profile.name.asName(), modifier = Modifier.weight(1f, fill = false),
                                 style = MaterialTheme.typography.bodyLarge.named(),
                                 fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
-                                color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                             if (profile.favorite) Icon(
                                 Symbols.Star, contentDescription = stringResource(R.string.favorite_marked),
-                                tint = air.graphite, modifier = Modifier.size(14.dp),
+                                tint = if (chosen) ink else air.graphite, modifier = Modifier.size(14.dp),
                             )
                         }
-                        if (profile.active) Text(stringResource(R.string.ducker_active), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                        if (profile.active) Text(
+                            stringResource(R.string.ducker_active), style = MaterialTheme.typography.bodySmall,
+                            color = if (chosen) ink.copy(alpha = 0.7f) else scheme.onSurfaceVariant,
+                        )
                     }
-                    CheckBadge(chosen, air.proxySelectionBadge) {
-                        Icon(Symbols.Check, contentDescription = null, tint = air.onProxySelectionBadge, modifier = Modifier.size(14.dp))
+                    // Inverted on the dark card: a light circle, a dark check drawn twice as thick as Material's.
+                    CheckBadge(chosen, air.onProxySelectionBadge) {
+                        Icon(ProxyTileCheck, contentDescription = null, tint = air.proxySelectionBadge, modifier = Modifier.size(13.dp))
                     }
                 }
             }
@@ -362,7 +368,6 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
     val members = state.members
     val done = { onDone(picked.toList()) }
     val colors = checkNotNull(LocalAirPalette.current).proxyTiles(LocalThemeDark.current)
-    val scheme = MaterialTheme.colorScheme
 
     DuckerSheet(
         open = open,
@@ -380,7 +385,8 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
         maxHeightFraction = 0.78f,
         floating = true,
         floatingShadow = true,
-        titleStyle = MaterialTheme.typography.titleLarge,
+        // Home's «Все узлы» title.
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, letterSpacing = (-0.4).sp),
         titleAction = { SheetCloseButton(done) },
     ) {
         // A list entry the subscription no longer has stays here, so it can be unticked too.
@@ -396,38 +402,31 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
             items(shown, key = { it }) { name ->
                 val number = picked.indexOf(name) + 1
                 val ticked = number > 0
+                val missing = members != null && name !in members
+                // Two lines of name and no more (the owner, 29.11): the number sits in the corner, as Home's check.
                 Box(
-                    Modifier.fillMaxWidth().height(78.dp).clip(AirProxyTileShape)
+                    Modifier.fillMaxWidth().height(NODE_TILE).clip(AirProxyTileShape)
                         .background(if (ticked) colors.selectedSurface else colors.surface)
                         .toggleable(value = ticked, role = Role.Checkbox) { on -> if (on) picked.add(name) else picked.remove(name) },
                 ) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            name.asName(),
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                            style = MaterialTheme.typography.bodyLarge.named().copy(fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = (-0.2).sp),
-                            fontWeight = if (ticked) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (ticked) colors.selectedName else colors.name,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Row(Modifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        name.asName(),
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 30.dp)
+                            .alpha(if (missing) 0.5f else 1f),
+                        style = MaterialTheme.typography.bodyLarge.named().copy(fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = (-0.2).sp),
+                        fontWeight = if (ticked) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (ticked) colors.selectedName else colors.name,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp)) {
+                        CheckBadge(ticked, colors.badge, size = 18.dp) {
                             Text(
-                                if (members != null && name !in members) stringResource(R.string.mobile_node_missing) else "",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                "$number",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp, fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.check,
                             )
-                            CheckBadge(ticked, colors.badge, size = 18.dp) {
-                                Text(
-                                    "$number",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp, fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.check,
-                                )
-                            }
                         }
                     }
                 }
@@ -435,3 +434,6 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
         }
     }
 }
+
+/** A node tile: two 18 sp lines and 10 dp above and below them. */
+private val NODE_TILE = 56.dp

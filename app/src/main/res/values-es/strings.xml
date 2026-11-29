@@ -276,6 +276,8 @@
     <string name="share_copied">Copiado</string>
     <string name="features_on">Activo</string>
     <string name="features_off">Inactivo</string>
+    <string name="features_mobile_pick">Elegir suscripción para LTE</string>
+    <string name="features_connections_short">Tráfico activo</string>
     <string name="mobile_help_title">Cómo funciona el cambio</string>
     <string name="mobile_help_manual">Tu elección</string>
     <string name="mobile_help_timing">Cuándo cambia</string>
@@ -285,8 +287,8 @@
     <string name="connection_protocol">Protocolo</string>
     <string name="connection_rule">Regla</string>
     <string name="connection_traffic">Tráfico</string>
-    <string name="connection_only_app">Solo esta aplicación</string>
-    <string name="connection_only_site">Solo este sitio</string>
+    <string name="connection_only_app">Esta aplicación</string>
+    <string name="connection_only_site">Este sitio</string>
     <string name="connection_close">Cerrar conexión</string>
     <string name="share_copy_both">Copiar IP:Puerto</string>
     <string name="share_how_title">Cómo conectar otro dispositivo</string>

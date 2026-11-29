@@ -293,6 +293,8 @@
     <string name="share_copied">Скопировано</string>
     <string name="features_on">Вкл</string>
     <string name="features_off">Выкл</string>
+    <string name="features_mobile_pick">Выбрать подписку для LTE</string>
+    <string name="features_connections_short">Активный трафик</string>
     <string name="mobile_help_title">Как работает переключение</string>
     <string name="mobile_help_manual">Ваш выбор</string>
     <string name="mobile_help_timing">Когда срабатывает</string>
@@ -302,8 +304,8 @@
     <string name="connection_protocol">Протокол</string>
     <string name="connection_rule">Правило</string>
     <string name="connection_traffic">Трафик</string>
-    <string name="connection_only_app">Только это приложение</string>
-    <string name="connection_only_site">Только этот сайт</string>
+    <string name="connection_only_app">Это приложение</string>
+    <string name="connection_only_site">Этот сайт</string>
     <string name="connection_close">Закрыть соединение</string>
     <string name="share_copy_both">Скопировать IP:Порт</string>
     <string name="share_how_title">Как подключить другое устройство</string>

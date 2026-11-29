@@ -274,6 +274,8 @@
     <string name="share_copied">Disalin</string>
     <string name="features_on">Aktif</string>
     <string name="features_off">Nonaktif</string>
+    <string name="features_mobile_pick">Pilih langganan untuk LTE</string>
+    <string name="features_connections_short">Lalu lintas aktif</string>
     <string name="mobile_help_title">Cara kerja peralihan</string>
     <string name="mobile_help_manual">Pilihan Anda</string>
     <string name="mobile_help_timing">Kapan beralih</string>
@@ -283,8 +285,8 @@
     <string name="connection_protocol">Protokol</string>
     <string name="connection_rule">Aturan</string>
     <string name="connection_traffic">Lalu lintas</string>
-    <string name="connection_only_app">Hanya aplikasi ini</string>
-    <string name="connection_only_site">Hanya situs ini</string>
+    <string name="connection_only_app">Aplikasi ini</string>
+    <string name="connection_only_site">Situs ini</string>
     <string name="connection_close">Tutup koneksi</string>
     <string name="share_copy_both">Salin IP:Port</string>
     <string name="share_how_title">Cara menghubungkan perangkat lain</string>

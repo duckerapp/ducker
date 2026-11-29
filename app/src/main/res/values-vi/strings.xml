@@ -274,6 +274,8 @@
     <string name="share_copied">Đã sao chép</string>
     <string name="features_on">Bật</string>
     <string name="features_off">Tắt</string>
+    <string name="features_mobile_pick">Chọn gói đăng ký cho LTE</string>
+    <string name="features_connections_short">Lưu lượng đang chạy</string>
     <string name="mobile_help_title">Cách chuyển đổi hoạt động</string>
     <string name="mobile_help_manual">Lựa chọn của bạn</string>
     <string name="mobile_help_timing">Khi nào chuyển</string>
@@ -283,8 +285,8 @@
     <string name="connection_protocol">Giao thức</string>
     <string name="connection_rule">Quy tắc</string>
     <string name="connection_traffic">Lưu lượng</string>
-    <string name="connection_only_app">Chỉ ứng dụng này</string>
-    <string name="connection_only_site">Chỉ trang này</string>
+    <string name="connection_only_app">Ứng dụng này</string>
+    <string name="connection_only_site">Trang này</string>
     <string name="connection_close">Đóng kết nối</string>
     <string name="share_copy_both">Sao chép IP:Cổng</string>
     <string name="share_how_title">Cách kết nối thiết bị khác</string>

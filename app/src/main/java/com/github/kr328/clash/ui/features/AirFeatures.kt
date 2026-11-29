@@ -75,7 +75,7 @@ internal fun AirFeaturesScreen(
             icon = Symbols.CellWifi,
             title = stringResource(R.string.mobile),
             subtitle = when {
-                !settings.on -> stringResource(R.string.mobile_card_off)
+                !settings.on -> stringResource(R.string.features_mobile_pick)
                 name == null -> stringResource(R.string.mobile_card_no_profile)
                 settings.nodes.isEmpty() -> name
                 else -> pluralStringResource(R.plurals.mobile_card_nodes, settings.nodes.size, name, settings.nodes.size)
@@ -91,9 +91,10 @@ internal fun AirFeaturesScreen(
             FeatureCard(
                 icon = Symbols.Lan,
                 title = stringResource(R.string.connections),
-                subtitle = stringResource(R.string.connections_hint),
-                badge = connections?.let { formatCount(it) } ?: off,
-                badgeOn = false,
+                subtitle = stringResource(R.string.features_connections_short),
+                // A count only: before the first reading, or with the VPN off, 0 (the owner, 29.11).
+                badge = formatCount(connections ?: 0),
+                badgeOn = true,
                 onClick = onConnections,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
@@ -127,7 +128,7 @@ private fun FeatureCard(
     val text: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = if (wide) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
     }
     val card = modifier.featureCard().clickable(role = Role.Button, onClick = onClick).padding(FeaturePadding)

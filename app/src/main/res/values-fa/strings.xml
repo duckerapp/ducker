@@ -275,6 +275,8 @@
     <string name="share_copied">کپی شد</string>
     <string name="features_on">روشن</string>
     <string name="features_off">خاموش</string>
+    <string name="features_mobile_pick">انتخاب اشتراک برای LTE</string>
+    <string name="features_connections_short">ترافیک فعال</string>
     <string name="mobile_help_title">تعویض چطور کار می‌کند</string>
     <string name="mobile_help_manual">انتخاب شما</string>
     <string name="mobile_help_timing">چه زمانی تعویض می‌شود</string>
@@ -284,8 +286,8 @@
     <string name="connection_protocol">پروتکل</string>
     <string name="connection_rule">قانون</string>
     <string name="connection_traffic">ترافیک</string>
-    <string name="connection_only_app">فقط این برنامه</string>
-    <string name="connection_only_site">فقط این سایت</string>
+    <string name="connection_only_app">این برنامه</string>
+    <string name="connection_only_site">این سایت</string>
     <string name="connection_close">بستن اتصال</string>
     <string name="share_copy_both">کپی IP:درگاه</string>
     <string name="share_how_title">اتصال دستگاه دیگر</string>

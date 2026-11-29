@@ -15,6 +15,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,17 +59,25 @@ internal fun AirSettingsHelp(open: Boolean, title: String, items: List<HelpItem>
             items.forEachIndexed { index, item ->
                 if (index > 0) HorizontalDivider(Modifier.padding(start = TEXT_START, end = 14.dp), color = divider)
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    // 4 dp more above and below: the circle stands out of the title's line by that much.
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
                 ) {
-                    Box(Modifier.size(ICON_CIRCLE).background(air.selectedSurface, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+                    // The circle centred on the title's first line, whatever the font: as tall as that line, it overflows
+                    // it evenly above and below, so the two read as level (the owner, 29.11).
+                    Box(Modifier.size(width = ICON_CIRCLE, height = TITLE_LINE), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.requiredSize(ICON_CIRCLE).background(air.selectedSurface, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             stringResource(item.title),
                             modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = TitleStyle,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface,
                         )
@@ -83,6 +94,14 @@ internal fun AirSettingsHelp(open: Boolean, title: String, items: List<HelpItem>
 }
 
 private val ICON_CIRCLE = 28.dp
+private val TITLE_LINE = 20.dp
+
+/** A title line exactly [TITLE_LINE] tall with the letters centred in it, as the vendor steps' text. */
+private val TitleStyle @Composable get() = MaterialTheme.typography.bodyMedium.copy(
+    lineHeight = 20.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
 private val ICON_GAP = 12.dp
 
 /** Where an item's text starts: the row's inset, the icon's circle and the gap. Dividers start there. */

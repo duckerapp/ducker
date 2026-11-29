@@ -279,6 +279,8 @@
     <string name="share_copied">تم النسخ</string>
     <string name="features_on">تشغيل</string>
     <string name="features_off">متوقف</string>
+    <string name="features_mobile_pick">اختر اشتراكًا لـ LTE</string>
+    <string name="features_connections_short">حركة البيانات النشطة</string>
     <string name="mobile_help_title">كيف يعمل التبديل</string>
     <string name="mobile_help_manual">اختيارك</string>
     <string name="mobile_help_timing">متى يتم التبديل</string>
@@ -288,8 +290,8 @@
     <string name="connection_protocol">البروتوكول</string>
     <string name="connection_rule">القاعدة</string>
     <string name="connection_traffic">حركة البيانات</string>
-    <string name="connection_only_app">هذا التطبيق فقط</string>
-    <string name="connection_only_site">هذا الموقع فقط</string>
+    <string name="connection_only_app">هذا التطبيق</string>
+    <string name="connection_only_site">هذا الموقع</string>
     <string name="connection_close">إغلاق الاتصال</string>
     <string name="share_copy_both">نسخ IP:المنفذ</string>
     <string name="share_how_title">كيفية توصيل جهاز آخر</string>

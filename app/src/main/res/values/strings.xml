@@ -302,6 +302,8 @@
     <string name="share_copied">Copied</string>
     <string name="features_on">On</string>
     <string name="features_off">Off</string>
+    <string name="features_mobile_pick">Choose a subscription for LTE</string>
+    <string name="features_connections_short">Active traffic</string>
     <string name="mobile_help_title">How switching works</string>
     <string name="mobile_help_manual">Your choice</string>
     <string name="mobile_help_timing">When it switches</string>
@@ -311,8 +313,8 @@
     <string name="connection_protocol">Protocol</string>
     <string name="connection_rule">Rule</string>
     <string name="connection_traffic">Traffic</string>
-    <string name="connection_only_app">Only this app</string>
-    <string name="connection_only_site">Only this site</string>
+    <string name="connection_only_app">This app</string>
+    <string name="connection_only_site">This site</string>
     <string name="connection_close">Close connection</string>
     <string name="share_copy_both">Copy IP:Port</string>
     <string name="share_how_title">How to connect another device</string>

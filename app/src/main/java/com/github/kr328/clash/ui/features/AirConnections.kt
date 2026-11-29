@@ -344,14 +344,18 @@ private fun ConnectionSheet(
                 }
             }
         }
-        SheetButton(
-            text = stringResource(R.string.connection_only_app), busyText = "", busy = false, enabled = true,
-            onClick = { onOnly(false) }, tonal = true, tonalColor = scheme.surfaceContainerHigh, compact = true,
-        )
-        SheetButton(
-            text = stringResource(R.string.connection_only_site), busyText = "", busy = false, enabled = true,
-            onClick = { onOnly(true) }, tonal = true, tonalColor = scheme.surfaceContainerHigh, compact = true,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetButton(
+                text = stringResource(R.string.connection_only_app), busyText = "", busy = false, enabled = true,
+                onClick = { onOnly(false) }, tonal = true, tonalColor = scheme.surfaceContainerHigh, compact = true,
+                modifier = Modifier.weight(1f),
+            )
+            SheetButton(
+                text = stringResource(R.string.connection_only_site), busyText = "", busy = false, enabled = true,
+                onClick = { onOnly(true) }, tonal = true, tonalColor = scheme.surfaceContainerHigh, compact = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
         SheetButton(
             text = stringResource(R.string.connection_close), busyText = "", busy = false, enabled = !row.closed,
             onClick = onClose, danger = true, compact = true, icon = Symbols.Close,

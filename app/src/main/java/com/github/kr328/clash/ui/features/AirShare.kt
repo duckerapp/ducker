@@ -48,6 +48,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.ui.components.DuckerSwitch
@@ -97,7 +103,8 @@ internal fun AirShareScreen(
     ) {
         ScreenHeader(stringResource(R.string.share), onBack = onBack, modifier = Modifier.padding(bottom = TabHeaderGap - FeatureGap))
 
-        // Why it is grey or stopped, or, off and ready, what it gives: the page does not stand empty.
+        // Under the title a few words: why it is grey or stopped, or how it shares; off and ready, what it gives goes
+        // under the card in gray, so the title and «Через VPN» stay one line each (the owner, 29.11).
         val note = when {
             !state.running -> R.string.share_needs_vpn
             state.closed -> R.string.share_closed
@@ -105,7 +112,7 @@ internal fun AirShareScreen(
             state.stopped == ShareState.Stop.NetworkChanged -> R.string.share_network_changed
             state.stopped == ShareState.Stop.NoNetwork -> R.string.share_no_network
             state.stopped == ShareState.Stop.Failed -> R.string.share_failed
-            else -> R.string.share_hint
+            else -> R.string.share_wifi
         }
         ToggleCard(
             icon = Symbols.WifiTethering,
@@ -117,12 +124,20 @@ internal fun AirShareScreen(
             onChange = onTurn,
         )
 
+        if (usable && !state.on) Text(
+            stringResource(R.string.share_hint),
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+        )
+
         if (state.on) {
             Column(Modifier.fillMaxWidth().featureCard().padding(FeaturePadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val address = stringResource(R.string.share_address)
                 val port = stringResource(R.string.share_port)
+                // The values alone: «Скопировать IP:Порт» under them says which is which (the owner, 29.11).
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CopyTile(address, state.address, copied == address, Modifier.weight(1.4f)) { copy(address, state.address) }
+                    CopyTile(address, state.address, copied == address, Modifier.weight(1.8f)) { copy(address, state.address) }
                     CopyTile(port, state.port.toString(), copied == port, Modifier.weight(1f)) { copy(port, state.port.toString()) }
                 }
                 val both = stringResource(R.string.share_copy_both)
@@ -207,24 +222,20 @@ private fun ToggleRow(
     }
 }
 
-/** A value to enter on the other device as a tile: a tap copies it, and it says so for a moment. */
+/** A value to enter on the other device as a tile, its copy mark beside it: a tap copies it, a check says so for a moment. */
 @Composable
 private fun CopyTile(label: String, value: String, copied: Boolean, modifier: Modifier, onCopy: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier.clip(TileShape).background(scheme.surfaceContainerHigh)
+    Row(
+        modifier.heightIn(min = 44.dp).clip(TileShape).background(scheme.surfaceContainerHigh)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.share_copy), onClick = onCopy)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .semantics { contentDescription = "$label $value" }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (copied) stringResource(R.string.share_copied) else label, modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
-            )
-            Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
-        }
-        Text(value, style = MachineValue, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1)
+        FitLabel(value, MachineValue.copy(fontWeight = FontWeight.SemiBold), Modifier.weight(1f, fill = false), color = scheme.onSurface)
+        Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
     }
 }
 
@@ -239,19 +250,19 @@ private fun ValueRow(label: String, value: String, copied: Boolean, onRefresh: (
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         if (onRefresh != null) Box(
-            Modifier.size(36.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).clickable(role = Role.Button, onClick = onRefresh),
+            Modifier.size(32.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).clickable(role = Role.Button, onClick = onRefresh),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Symbols.Refresh, stringResource(R.string.share_new_password), Modifier.size(18.dp), tint = scheme.onSurface)
         }
         Row(
-            Modifier.heightIn(min = 36.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)
+            Modifier.heightIn(min = 32.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.share_copy), onClick = onCopy)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1)
+            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue.copy(fontSize = 15.sp), fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1)
             Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
         }
     }
@@ -289,5 +300,13 @@ private fun HowToConnect(locked: Boolean) {
 }
 
 private val TileShape = RoundedCornerShape(18.dp)
-private val MachineValue @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum")
+/** Monospace digits centred in their line, without the font's padding: centred in a capsule to the eye (the owner, 29.11). */
+private val MachineValue @Composable get() = MaterialTheme.typography.bodyLarge.copy(
+    fontFamily = FontFamily.Monospace,
+    fontFeatureSettings = "tnum",
+    fontSize = 14.sp,
+    lineHeight = 18.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+)
 private const val COPIED_MS = 1_500L
