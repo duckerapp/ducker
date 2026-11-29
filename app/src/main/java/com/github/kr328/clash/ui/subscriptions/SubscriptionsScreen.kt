@@ -161,6 +161,7 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.components.ACTION_SIZE
 import com.github.kr328.clash.ui.components.logoModel
+import com.github.kr328.clash.ui.components.leadingEmoji
 import com.github.kr328.clash.ui.components.EmptyState
 import com.github.kr328.clash.ui.components.PullToRefresh
 import com.github.kr328.clash.ui.components.ScreenHeader
@@ -619,7 +620,12 @@ private fun ActiveCard(
                         modifier = Modifier.fillMaxWidth().padding(vertical = if (air != null) 0.dp else 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ActiveSubscriptionAvatar(shown.shownName, shown.brandLogo)
+                        // A name that opens with an emoji gives the logoless avatar that emoji rather than a letter,
+                        // and the name beside it goes without it.
+                        val emoji = if (air == null) null else remember(shown.shownName, shown.brandLogo) {
+                            leadingEmoji(shown.shownName)?.takeIf { logoModel(shown.brandLogo) == null }
+                        }
+                        ActiveSubscriptionAvatar(shown.shownName, shown.brandLogo, emoji?.first)
                         Column(
                             modifier = Modifier.weight(1f).padding(start = titleInset),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -631,6 +637,7 @@ private fun ActiveCard(
                                 shown,
                                 favorite = shown.uuid in state.favorites,
                                 rules = 0,
+                                name = emoji?.second ?: shown.shownName,
                                 style = if (air != null) MaterialTheme.typography.titleMedium
                                 else LocalTextStyle.current.let { it.copy(fontSize = (it.fontSize.value + 1).sp) },
                             )
@@ -709,7 +716,7 @@ private fun ActiveCard(
 private val ActiveAvatarSize = 48.dp
 
 @Composable
-private fun ActiveSubscriptionAvatar(name: String, logo: String?) {
+private fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?) {
     val dark = LocalThemeDark.current
     val fill = when {
         !dark -> Color(0xFFF0F0F0)
@@ -723,7 +730,17 @@ private fun ActiveSubscriptionAvatar(name: String, logo: String?) {
         modifier = Modifier.size(ActiveAvatarSize).clip(CircleShape).background(fill),
         contentAlignment = Alignment.Center,
     ) {
-        if (model == null || failed) {
+        if ((model == null || failed) && emoji != null) {
+            Text(
+                text = emoji,
+                modifier = Modifier.clearAndSetSemantics {},
+                fontSize = 22.sp,
+                maxLines = 1,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                ),
+            )
+        } else if (model == null || failed) {
             val initial = name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "#"
             Text(
                 text = initial,
@@ -925,10 +942,11 @@ private fun ProfileName(
     rules: Int,
     style: TextStyle = LocalTextStyle.current,
     fontWeight: FontWeight = FontWeight.Medium,
+    name: String = profile.shownName,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = profile.shownName.asName(),
+            text = name.asName(),
             style = style.named(),
             fontWeight = fontWeight,
             modifier = Modifier.weight(1f, fill = false),
@@ -1216,9 +1234,28 @@ private fun ActiveDetails(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.Bottom,
                 ) {
+                    val traffic = "${formatBytes(used)} ${stringResource(R.string.ducker_traffic_of,
+                        if (profile.total > 0) formatBytes(profile.total) else UNLIMITED)}"
+                    // Air: the date leads, as on Home, and the traffic follows it in the quieter ink.
+                    if (air != null) {
+                        if (profile.expire > 0) {
+                            Text(
+                                stringResource(R.string.valid_until, formatDate(profile.expire)),
+                                modifier = Modifier.padding(end = 12.dp),
+                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                            )
+                        }
+                        Text(
+                            traffic,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Normal,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        return@FlowRow
+                    }
                     Text(
-                        "${formatBytes(used)} ${stringResource(R.string.ducker_traffic_of,
-                            if (profile.total > 0) formatBytes(profile.total) else UNLIMITED)}",
+                        traffic,
                         // The gap to the date on one line; at a line's end it shows nothing.
                         modifier = Modifier.padding(end = 12.dp),
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
