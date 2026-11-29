@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -539,7 +540,11 @@ private fun PickerTile(
         }
         Box(
             Modifier.align(Alignment.TopEnd).size(width = 38.dp, height = 42.dp)
-                .clickable(role = Role.Button, onClick = onFavorite)
+                // No ripple, as the star on «Прокси»'s tiles (the owner, 30.11).
+                .toggleable(
+                    value = node.favorite, interactionSource = null, indication = null, role = Role.Checkbox,
+                    onValueChange = { onFavorite() },
+                )
                 .padding(top = 10.dp, end = 12.dp),
             contentAlignment = Alignment.TopEnd,
         ) {
