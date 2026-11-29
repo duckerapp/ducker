@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.github.kr328.clash.ui.components.FitLabel
+import androidx.compose.ui.unit.sp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.NetworkKind
 import com.github.kr328.clash.service.model.ShareState
@@ -103,6 +105,8 @@ internal fun AirFeaturesScreen(
                 title = stringResource(R.string.share),
                 subtitle = if (share.on && share.address.isNotEmpty()) "${share.address}:${share.port}"
                 else stringResource(R.string.features_share_short),
+                // The address on one line (the owner, 29.11): tight figures, shrinking a little if it still does not fit.
+                address = share.on && share.address.isNotEmpty(),
                 badge = if (share.on) on else off,
                 badgeOn = share.on,
                 onClick = onShare,
@@ -123,12 +127,18 @@ private fun FeatureCard(
     onClick: () -> Unit,
     modifier: Modifier,
     wide: Boolean = false,
+    address: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val text: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = if (wide) 1 else 2, overflow = TextOverflow.Ellipsis)
+            if (address) FitLabel(
+                subtitle,
+                MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum", letterSpacing = (-0.3).sp),
+                color = scheme.onSurfaceVariant,
+            )
+            else Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = if (wide) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
     }
     val card = modifier.featureCard().clickable(role = Role.Button, onClick = onClick).padding(FeaturePadding)
@@ -145,7 +155,8 @@ private fun FeatureCard(
                 Spacer(Modifier.weight(1f))
                 StatusBadge(badge, on = badgeOn)
             }
-            Spacer(Modifier.heightIn(min = 14.dp).weight(1f))
+            // The titles level across the row, under the icons, whatever their lines below (the owner, 29.11).
+            Spacer(Modifier.height(14.dp))
             text(Modifier.fillMaxWidth())
         }
     }
