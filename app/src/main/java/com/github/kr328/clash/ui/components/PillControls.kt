@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,6 +82,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -613,6 +615,12 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val style = MaterialTheme.typography.labelLarge
+    // Each line's spare room is shared by the labels' own widths: equal weights squeezed a long label to «как в…».
+    val measurer = rememberTextMeasurer()
+    val chosenStyle = style.copy(fontWeight = FontWeight.SemiBold)
+    // Each weight is a label's whole natural width, its padding included, so no segment gets less than it needs.
+    val pad = with(LocalDensity.current) { (CHOICE_PAD * 2).toPx() }
+    val widths = remember(labels, chosenStyle, pad) { labels.map { measurer.measure(it, chosenStyle, maxLines = 1).size.width + pad } }
     FlowRow(
         modifier.fillMaxWidth()
             .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size, CHOICE_TRACK_CORNER.toPx()) }
@@ -622,7 +630,7 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
         labels.forEachIndexed { index, label ->
             val chosen = index == selected
             Box(
-                Modifier.weight(1f).heightIn(min = CHOICE_HEIGHT)
+                Modifier.weight(widths[index]).heightIn(min = CHOICE_HEIGHT)
                     // Before the clip: the light pill's soft shadow falls outside it.
                     .drawBehind { if (chosen) drawAirSegmentPill(colors, dark, Offset.Zero, size) }
                     .clip(CircleShape)
@@ -630,7 +638,7 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
                         if (!chosen) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(index)
                     }
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = CHOICE_PAD),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -645,6 +653,7 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
 }
 
 private val CHOICE_HEIGHT = 40.dp
+private val CHOICE_PAD = 12.dp
 /** One line's track, 40 + 2 × 4 dp, fully round; more lines keep that corner. */
 private val CHOICE_TRACK_CORNER = 24.dp
 private const val DISABLED_ALPHA = 0.4f

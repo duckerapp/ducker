@@ -1155,9 +1155,11 @@ private fun StackChoice(stack: String, profileStack: String, onStack: (String) -
         val values = listOf("", "system", "gvisor", "mixed", "mips")
         val profileLabel = if (profileStack.isEmpty()) stringResource(R.string.stack_from_profile)
         else stringResource(R.string.stack_from_profile_value, profileStack)
-        // Air: one track with the chosen stack a white button on it, as the theme's choice (the owner, 30.11).
+        // Air: one track with the chosen stack a white button on it, as the theme's choice; the provider's choice is
+        // just «Подписка» there, «как в профиле: …» did not fit a segment (the owner, 30.11).
+        val subscription = stringResource(R.string.subscription_default_name)
         if (LocalAirPalette.current != null) AirChoiceTrack(
-            labels = values.map { it.ifEmpty { profileLabel } },
+            labels = values.map { it.ifEmpty { subscription } },
             selected = values.indexOf(stack),
             onSelect = { onStack(values[it]) },
             modifier = Modifier.padding(top = 6.dp),
