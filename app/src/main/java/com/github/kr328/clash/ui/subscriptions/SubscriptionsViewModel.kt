@@ -144,6 +144,8 @@ data class SubscriptionsState(
     val addProgress: Float? = null,
     /** The core asks a backup address of the subscription being added: «Пробую запасной адрес…». */
     val addBackup: Boolean = false,
+    /** The subscription was added; the sheet says so while it leaves, and its link stays until it is gone. */
+    val added: Boolean = false,
     /** Телефон: отсканирован код телевизора — открыта панель отправки (D-162). */
     val sendTo: TvLink? = null,
     val sendChoice: UUID? = null,
@@ -301,16 +303,15 @@ class SubscriptionsViewModel : ViewModel() {
     }
 
     fun showAdd(show: Boolean) {
+        // Closing keeps the link, the error and the key on the sheet while it slides away: [addClosed] clears them.
+        _state.update { if (show) it.copy(adding = true, addError = "", added = false) else it.copy(adding = false) }
+    }
+
+    /** The add sheet has left the screen. */
+    fun addClosed() {
         _state.update {
-            it.copy(
-                adding = show,
-                input = if (show) it.input else "",
-                given = if (show) it.given else null,
-                addError = "",
-                addKey = if (show) it.addKey else "",
-                addKeyShown = show && it.addKeyShown,
-                linked = show && it.linked,
-            )
+            if (it.adding) it
+            else it.copy(input = "", given = null, addError = "", addKey = "", addKeyShown = false, linked = false, added = false)
         }
     }
 
@@ -531,7 +532,9 @@ class SubscriptionsViewModel : ViewModel() {
 
         result.onSuccess {
             _state.update {
-                it.copy(busy = false, adding = false, input = "", given = null, linked = false, toPower = uuid.takeIf { toPower })
+                // With the sheet open its link stays until it has gone (addClosed); without, nothing will clear it later.
+                if (it.adding) it.copy(busy = false, adding = false, added = true, toPower = uuid.takeIf { toPower })
+                else it.copy(busy = false, input = "", given = null, linked = false, toPower = uuid.takeIf { toPower })
             }
         }
 

@@ -1,5 +1,10 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.unit.IntSize
 import com.github.kr328.clash.ui.theme.AirCompactFieldShape
 import com.github.kr328.clash.ui.theme.AirFloatingSheetShape
 import com.github.kr328.clash.ui.theme.AirSheetShape
@@ -803,11 +808,14 @@ internal fun DuckerSheet(
                                     }
 
                                     if (hint != null) {
-                                        Text(
-                                            text = hint,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                        // A sheet may change its hint while it works («Добавить подписку»): a fade, not a cut.
+                                        Crossfade(hint, label = "Sheet hint") { shown ->
+                                            Text(
+                                                text = shown,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                 }
 
@@ -1032,6 +1040,13 @@ internal fun SheetButton(
     graphite: Boolean = false,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
+    /**
+     * Air: while [busy], a round «×» of the button's height slides out beside it and calls this; the row keeps its
+     * height, so nothing under it moves.
+     */
+    onCancel: (() -> Unit)? = null,
+    /** Air: the work is done — the button stays filled and says this after a check mark, until the sheet closes. */
+    doneText: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     // On a glass sheet a plain button is glass on it, as its other controls; a filling one keeps its fill. A red one is
@@ -1059,12 +1074,18 @@ internal fun SheetButton(
         else -> scheme.onPrimaryContainer
     }
     val red = scheme.error.copy(alpha = RED_GLASS)
-    val filling = busy && progress != null
+    val done = doneText != null && LocalAirPalette.current != null
+    // Done keeps the full fill: had it left the filling state, the light track would show through for a moment.
+    val filling = (busy && progress != null) || done
 
     // Доля приходит рывками — по файлу, а первая, под конфиг, сразу большим куском. Мягкая
     // пружина без отскока тянет заливку за ней ровно; последний шаг, до полной, — быстро.
     val filled by animateFloatAsState(
-        targetValue = if (filling) progress.coerceIn(0f, 1f) else 0f,
+        targetValue = when {
+            done -> 1f
+            filling -> progress!!.coerceIn(0f, 1f)
+            else -> 0f
+        },
         animationSpec = if (progress != null && progress >= 1f) tween(FILL_UP_MS) else spring(stiffness = FILL_STIFFNESS),
         label = "sheetButtonFill",
     )
@@ -1096,10 +1117,14 @@ internal fun SheetButton(
     val edge = airEdge(if (filling) scheme.surface else container)
     // The pane glass: a glass button swells under a finger as Home's do, without a ripple.
     val press = if (pane != null || (redGlass && backdrop != null)) rememberGlassPress() else null
+    val height = if (compact) 48.dp else 56.dp
+    val shownText = if (done) doneText!! else text
+    val shownIcon = if (done) Symbols.Check else icon
+    val glint = if (LocalThemeDark.current) 0.12f else 0.18f
 
-    Box(
-        modifier = modifier.fillMaxWidth()
-            .heightIn(min = if (compact) 48.dp else 56.dp)
+    val pill: @Composable (Modifier) -> Unit = { pillModifier -> Box(
+        modifier = pillModifier.fillMaxWidth()
+            .heightIn(min = height)
             // Нечего отправлять — кнопка приглушена целиком, вместе с фоном.
             // Before the shadow, which would otherwise show through the faded button.
             .graphicsLayer {
@@ -1128,11 +1153,11 @@ internal fun SheetButton(
             .clickable(
                 interactionSource = null,
                 indication = if (press != null) null else LocalIndication.current,
-                enabled = enabled && !busy, role = Role.Button, onClick = onClick,
+                enabled = enabled && !busy && !done, role = Role.Button, onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SheetButtonLabel(text, busyText, busy, ring = !filling, color = front, icon = icon, compact = compact)
+        SheetButtonLabel(shownText, busyText, busy, ring = !filling, color = front, icon = shownIcon, compact = compact)
 
         // Залитая часть — та же надпись другим цветом, обрезанная по доле: буквы на границе
         // заливки двухцветные и читаются по обе её стороны.
@@ -1146,16 +1171,54 @@ internal fun SheetButton(
                         right = if (layoutDirection == LayoutDirection.Rtl) size.width else edge,
                     ) {
                         if (matte != null) drawRect(matte) else drawRect(container)
+                        // Air: a soft light on the fill's leading edge while it moves.
+                        if (floating != null && filled > 0.001f && filled < 0.999f) {
+                            val width = minOf(28.dp.toPx(), edge)
+                            val rtl = layoutDirection == LayoutDirection.Rtl
+                            val lead = if (rtl) size.width - edge else edge
+                            val tail = if (rtl) lead + width else lead - width
+                            drawRect(
+                                Brush.horizontalGradient(listOf(Color.Transparent, content.copy(alpha = glint)), startX = tail, endX = lead),
+                                topLeft = Offset(minOf(lead, tail), 0f),
+                                size = Size(width, size.height),
+                            )
+                        }
                         this@drawWithContent.drawContent()
                     }
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                SheetButtonLabel(text, busyText, busy, ring = false, color = content, compact = compact)
+                SheetButtonLabel(shownText, busyText, busy, ring = false, color = content, icon = shownIcon, compact = compact)
+            }
+        }
+    } }
+
+    if (floating == null || onCancel == null) {
+        pill(modifier)
+        return
+    }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        pill(Modifier.weight(1f))
+        AnimatedVisibility(
+            visible = busy && !done,
+            enter = expandHorizontally(SplitSize, expandFrom = Alignment.Start) + fadeIn(tween(180, delayMillis = 60)),
+            exit = shrinkHorizontally(SplitSize, shrinkTowards = Alignment.Start) + fadeOut(tween(120)),
+            label = "Sheet button cancel",
+        ) {
+            // The gap is the circle's own padding, so it opens with it rather than at once.
+            Box(
+                Modifier.padding(start = 8.dp).size(height).clip(CircleShape)
+                    .background(scheme.surfaceContainerHigh)
+                    .clickable(role = Role.Button, onClick = onCancel),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Symbols.Close, contentDescription = stringResource(R.string.cancel), modifier = Modifier.size(20.dp), tint = scheme.onSurface)
             }
         }
     }
 }
+
+private val SplitSize = tween<IntSize>(260, easing = FastOutSlowInEasing)
 
 @Composable
 private fun SheetButtonLabel(

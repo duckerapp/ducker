@@ -2060,9 +2060,20 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     }
                 }
 
+                // Air: «✓ Добавлено» stays a beat on the filled button before the sheet slides away. A fresh flag per success, so the
+                // frame the subscription lands in still has the sheet open.
+                val addBeat = !tv && LocalAirPalette.current != null
+                var addBeatOver by remember(subscriptionsState.added) { mutableStateOf(false) }
+                LaunchedEffect(subscriptionsState.added) {
+                    if (subscriptionsState.added) {
+                        delay(ADDED_BEAT_MS)
+                        addBeatOver = true
+                    }
+                }
+
                 if (addShown) {
                     AddSubscriptionDialog(
-                        open = subscriptionsState.adding,
+                        open = subscriptionsState.adding || (addBeat && subscriptionsState.added && !addBeatOver),
                         value = subscriptionsState.inputShown,
                         longText = subscriptionsState.inputLong,
                         error = subscriptionsState.addError,
@@ -2082,7 +2093,12 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                             subscriptionsViewModel.cancelAdd(this@HomeActivity)
                             subscriptionsViewModel.showAdd(false)
                         },
-                        onClosed = { addShown = false },
+                        onClosed = {
+                            addShown = false
+                            subscriptionsViewModel.addClosed()
+                        },
+                        onCancel = { subscriptionsViewModel.cancelAdd(this@HomeActivity) },
+                        added = subscriptionsState.added,
                         receive = subscriptionsState.receive,
                         onNewCode = { subscriptionsViewModel.startReceive(this@HomeActivity) },
                     )
@@ -2764,3 +2780,6 @@ private suspend fun PagerState.glide(page: Int, flight: PageFlight) {
 @Composable
 private fun rememberProxyList() =
     rememberLazyListState(cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f))
+
+/** How long «✓ Добавлено» shows before the add sheet leaves. */
+private const val ADDED_BEAT_MS = 550L

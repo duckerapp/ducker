@@ -429,6 +429,7 @@
     <string name="updated">Actualizada</string>
     <string name="updated_ago">Actualizada %s</string>
     <string name="retry">Reintentar</string>
+    <string name="subscription_added">Añadida</string>
     <string name="app_update_via_vpn">Por VPN</string>
     <string name="update_failed_short">Falló</string>
     <string name="renew">Renovar</string>

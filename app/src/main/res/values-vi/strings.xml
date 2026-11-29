@@ -425,6 +425,7 @@
     <string name="updated">Đã cập nhật</string>
     <string name="updated_ago">Đã cập nhật %s</string>
     <string name="retry">Thử lại</string>
+    <string name="subscription_added">Đã thêm</string>
     <string name="app_update_via_vpn">Qua VPN</string>
     <string name="update_failed_short">Thất bại</string>
     <string name="renew">Gia hạn</string>

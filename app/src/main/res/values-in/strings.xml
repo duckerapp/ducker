@@ -425,6 +425,7 @@
     <string name="updated">Diperbarui</string>
     <string name="updated_ago">Diperbarui %s</string>
     <string name="retry">Coba lagi</string>
+    <string name="subscription_added">Ditambahkan</string>
     <string name="app_update_via_vpn">Lewat VPN</string>
     <string name="update_failed_short">Gagal</string>
     <string name="renew">Perpanjang</string>

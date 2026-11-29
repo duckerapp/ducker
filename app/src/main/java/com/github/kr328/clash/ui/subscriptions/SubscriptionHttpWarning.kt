@@ -5,6 +5,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,14 +50,21 @@ internal fun AirSubscriptionFieldNotices(
     error: String,
     hint: String,
     showHint: Boolean,
+    /** A retry is under way: an error shown when it began stays, dimmed, until the outcome replaces it — no fold. */
+    busy: Boolean = false,
 ) {
     val hasError = error.isNotEmpty()
     // The error folding away keeps its words.
     val lastError = remember { arrayOf(error) }
     if (hasError) lastError[0] = error
+    val held = remember { booleanArrayOf(false) }
+    val showing = hasError || (busy && held[0])
+    held[0] = showing
+    val dim by animateFloatAsState(if (busy && !hasError) 0.55f else 1f, tween(200), label = "Held subscription error")
     Column {
         AnimatedVisibility(
-            visible = hasError,
+            visible = showing,
+            modifier = Modifier.graphicsLayer { alpha = dim },
             enter = expandVertically(SheetFold, expandFrom = Alignment.Top) + fadeIn(tween(150)),
             exit = shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) + fadeOut(tween(110)),
             label = "Subscription error",

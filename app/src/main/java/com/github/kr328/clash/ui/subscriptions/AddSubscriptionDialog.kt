@@ -9,6 +9,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import kotlinx.coroutines.delay
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -97,6 +105,10 @@ fun AddSubscriptionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
+    /** Air: «×» beside the filling button stops the download and leaves the sheet open. */
+    onCancel: () -> Unit = onDismiss,
+    /** Air: the subscription is in; the button says so while the sheet leaves. */
+    added: Boolean = false,
     /** Телевизор: что на месте QR. */
     receive: Receive? = null,
     onNewCode: () -> Unit = {},
@@ -108,11 +120,33 @@ fun AddSubscriptionDialog(
     if (open) last[0] = receive
     // «Готово» on a TV takes the frame to «Добавить» (D-377).
     val add = remember { FocusRequester() }
+    val airPhone = LocalAirPalette.current != null && !tv
+    // Air: a long download says so in the subtitle, in place of the rows that used to open under the button.
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        slow = false
+        if (busy) {
+            delay(SLOW_ADD_MS)
+            slow = true
+        }
+    }
+    // Air: the fill creeps on towards 88 % by itself between the core's steps, so a silent provider does not look stuck.
+    val creep = remember { Animatable(0f) }
+    LaunchedEffect(busy, airPhone) {
+        if (busy && airPhone) creep.animateTo(CREEP_TO, tween(CREEP_MS, easing = CreepEasing)) else creep.snapTo(0f)
+    }
 
     DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.add_subscription),
-        hint = stringResource(if (tv) R.string.receive_hint else R.string.subscription_link_hint),
+        hint = stringResource(
+            when {
+                tv -> R.string.receive_hint
+                airPhone && busy && backup -> R.string.subscription_trying_backup
+                airPhone && busy && slow -> R.string.adding_hint
+                else -> R.string.subscription_link_hint
+            },
+        ),
         // Закрывается и во время загрузки — это её отмена: провайдер может не ответить вовсе.
         busy = false,
         onDismiss = onDismiss,
@@ -137,7 +171,7 @@ fun AddSubscriptionDialog(
             if (air) {
                 Column {
                     field()
-                    AirSubscriptionFieldNotices(value, error, hint, showHint = longText)
+                    AirSubscriptionFieldNotices(value, error, hint, showHint = longText, busy = busy)
                 }
             } else {
                 field()
@@ -195,10 +229,15 @@ fun AddSubscriptionDialog(
                     busyText = stringResource(R.string.adding),
                     busy = busy,
                     enabled = value.isNotBlank(),
-                    progress = progress,
+                    progress = if (airPhone && busy) maxOf(progress ?: 0f, creep.value) else progress,
                     onClick = onConfirm,
                     modifier = Modifier.focusRequester(add),
+                    onCancel = if (airPhone) onCancel else null,
+                    doneText = if (airPhone && added) stringResource(R.string.subscription_added) else null,
                 )
+
+                // Air: the subtitle and «×» say all this, and the sheet keeps its height while it works.
+                if (airPhone) return@Column
 
                 // Elsewhere only a fade: the panel (DuckerSheet) leads the height. Air's floating sheet does not, so the rows
                 // unfold on the error's curve (SheetFold) and the two trade places in one move.
@@ -340,3 +379,12 @@ internal fun FailureText(error: String) {
         }
     }
 }
+
+/** After this long the subtitle says a download may take up to a minute. */
+private const val SLOW_ADD_MS = 3_000L
+
+private const val CREEP_TO = 0.88f
+private const val CREEP_MS = 14_000
+
+/** Fast at first, then ever slower: it nears [CREEP_TO] and never seems to stop. */
+private val CreepEasing = CubicBezierEasing(0.15f, 0.55f, 0.3f, 1f)

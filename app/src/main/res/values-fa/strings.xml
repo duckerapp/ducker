@@ -428,6 +428,7 @@
     <string name="updated">به‌روز شد</string>
     <string name="updated_ago">به‌روز شد %s</string>
     <string name="retry">تلاش دوباره</string>
+    <string name="subscription_added">اضافه شد</string>
     <string name="app_update_via_vpn">از طریق VPN</string>
     <string name="update_failed_short">ناموفق</string>
     <string name="renew">تمدید</string>
