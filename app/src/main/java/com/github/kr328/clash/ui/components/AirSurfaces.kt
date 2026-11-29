@@ -110,14 +110,19 @@ internal fun DrawScope.drawDuckerSoftShadow(bounds: Rect, corner: Float, shadow:
     }
 }
 
-/** A segmented control's round track; on OLED with the hairline edge that keeps it off the black page. */
-internal fun DrawScope.drawAirSegmentTrack(colors: AirSegmentColors, oled: Boolean, topLeft: Offset, size: Size) {
-    drawRoundRect(colors.track, topLeft, size, CornerRadius(size.height / 2))
+/**
+ * A segmented control's round track; on OLED with the hairline edge that keeps it off the black page. [corner] — a
+ * track of several lines of choices keeps one line's rounding.
+ */
+internal fun DrawScope.drawAirSegmentTrack(
+    colors: AirSegmentColors, oled: Boolean, topLeft: Offset, size: Size, corner: Float = size.height / 2,
+) {
+    drawRoundRect(colors.track, topLeft, size, CornerRadius(corner))
     if (!oled) return
     val edge = 1.dp.toPx()
     drawRoundRect(
         AirOledEdge, topLeft + Offset(edge / 2, edge / 2), Size(size.width - edge, size.height - edge),
-        CornerRadius((size.height - edge) / 2), style = Stroke(edge),
+        CornerRadius(corner - edge / 2), style = Stroke(edge),
     )
 }
 

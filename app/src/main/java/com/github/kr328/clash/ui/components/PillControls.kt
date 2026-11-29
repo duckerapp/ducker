@@ -12,6 +12,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -596,6 +598,55 @@ fun Pill(
 }
 
 private const val PILL_FADE_MS = 150
+
+/**
+ * Air's choice among several labels on a card: one gray track with the chosen label a white button on it (dark: the
+ * raised gray), as [PillSegments] (the owner, 30.11: chosen pills on a card were 226 gray against 229, F-702). Labels
+ * that do not fit one line wrap onto more lines of the same track, each line filled edge to edge. Air only.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val air = LocalAirPalette.current ?: return
+    val dark = LocalThemeDark.current
+    val colors = air.segments(dark)
+    val scheme = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val style = MaterialTheme.typography.labelLarge
+    FlowRow(
+        modifier.fillMaxWidth()
+            .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size, CHOICE_TRACK_CORNER.toPx()) }
+            .padding(PILL_PAD)
+            .selectableGroup(),
+    ) {
+        labels.forEachIndexed { index, label ->
+            val chosen = index == selected
+            Box(
+                Modifier.weight(1f).heightIn(min = CHOICE_HEIGHT)
+                    // Before the clip: the light pill's soft shadow falls outside it.
+                    .drawBehind { if (chosen) drawAirSegmentPill(colors, dark, Offset.Zero, size) }
+                    .clip(CircleShape)
+                    .selectable(selected = chosen, interactionSource = null, indication = null, role = Role.RadioButton) {
+                        if (!chosen) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(index)
+                    }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = style.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium),
+                    color = if (chosen) scheme.onSurface else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private val CHOICE_HEIGHT = 40.dp
+/** One line's track, 40 + 2 × 4 dp, fully round; more lines keep that corner. */
+private val CHOICE_TRACK_CORNER = 24.dp
 private const val DISABLED_ALPHA = 0.4f
 
 /** An action of a [GlassToolbar]: an icon or a label. [fill] — the main one, in the accent fill; [busy] — a ring for it. */

@@ -142,6 +142,7 @@ import com.github.kr328.clash.util.labelWith
 import com.github.kr328.clash.util.shortcuts
 import com.github.kr328.clash.util.Vendor
 import com.github.kr328.clash.ui.components.Pill
+import com.github.kr328.clash.ui.components.AirChoiceTrack
 import com.github.kr328.clash.ui.components.ScreenFrame
 import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.screenInsets
@@ -1151,19 +1152,26 @@ private fun StackChoice(stack: String, profileStack: String, onStack: (String) -
             style = if (compact) settingsSupportingStyle() else MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val values = listOf("", "system", "gvisor", "mixed", "mips")
+        val profileLabel = if (profileStack.isEmpty()) stringResource(R.string.stack_from_profile)
+        else stringResource(R.string.stack_from_profile_value, profileStack)
+        // Air: one track with the chosen stack a white button on it, as the theme's choice (the owner, 30.11).
+        if (LocalAirPalette.current != null) AirChoiceTrack(
+            labels = values.map { it.ifEmpty { profileLabel } },
+            selected = values.indexOf(stack),
+            onSelect = { onStack(values[it]) },
+            modifier = Modifier.padding(top = 6.dp),
+        )
         // Четыре чипа в одну строку на узком экране не влезают, поэтому
         // FlowRow: перенесётся, а не обрежется.
-        FlowRow(
+        else FlowRow(
             modifier = Modifier.selectableGroup().then(if (compact) Modifier.padding(top = 8.dp) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 0.dp),
         ) {
-            for (value in listOf("", "system", "gvisor", "mixed", "mips")) {
+            for (value in values) {
                 Pill(
-                    text = value.ifEmpty {
-                        if (profileStack.isEmpty()) stringResource(R.string.stack_from_profile)
-                        else stringResource(R.string.stack_from_profile_value, profileStack)
-                    },
+                    text = value.ifEmpty { profileLabel },
                     onClick = { onStack(value) },
                     selected = stack == value,
                     onCard = true,

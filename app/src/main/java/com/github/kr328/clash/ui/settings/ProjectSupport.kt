@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.Pill
+import com.github.kr328.clash.ui.components.AirChoiceTrack
 import com.github.kr328.clash.ui.components.smoothResource
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.features.MachineValue
@@ -327,7 +328,14 @@ private fun WalletCard(compact: Boolean) {
             verticalArrangement = Arrangement.spacedBy(SettingsBodyInset),
         ) {
             WalletLabel(stringResource(R.string.donate_coin))
-            FlowRow(
+            // Air: the coin and the network each one track, the chosen a white button on it (the owner, 30.11).
+            val air = LocalAirPalette.current != null
+            if (air) AirChoiceTrack(
+                labels = DonationCoins.map { it.first },
+                selected = coinIndex,
+                onSelect = { coinIndex = it; networkIndex = 0 },
+            )
+            else FlowRow(
                 Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -341,7 +349,12 @@ private fun WalletCard(compact: Boolean) {
             }
             if (networks.size > 1) {
                 WalletLabel(stringResource(R.string.donate_network))
-                FlowRow(
+                if (air) AirChoiceTrack(
+                    labels = networks.map { it.title },
+                    selected = networks.indexOf(network),
+                    onSelect = { networkIndex = it },
+                )
+                else FlowRow(
                     Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
