@@ -395,7 +395,7 @@
     <string name="vpn_sheet_text">Android, VPN bağlantısının trafiğinizi izleyebileceği konusunda uyarır. Bu uyarı tüm VPN uygulamalarında gösterilir; izniniz olmadan VPN başlatılamaz. Trafiğiniz yalnızca aboneliğinizdeki sunuculara gider; ducker kendisi hiçbir veri toplamaz veya göndermez. Açılan pencerede bağlantıya izin verin.</string>
     <string name="vpn_sheet_continue">Devam</string>
     <string name="background_vendor_title">Bir adım daha: %1$s</string>
-    <string name="background_vendor_step">Android artık ducker uygulamasını uykuya almıyor, ancak telefonun kendi sistemi uygulamaları kapatmaya devam ediyor.</string>
+    <string name="background_vendor_step">Android artık ducker uygulamasını uyutmuyor, ancak telefonun sistemi onu yine de kapatabilir.</string>
     <string name="background_restricted_card">Android ducker uygulamasını uykuya alabilir; bu durumda ekran kapalıyken VPN bağlantısı kesilir.</string>
     <string name="not_now">Şimdi değil</string>
     <string name="done">Tamam</string>

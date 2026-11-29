@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Ketuk **Mulai otomatis MIUI** di bawah dan aktifkan ducker dalam daftar.</item>
+        <item>Di **Baterai: tanpa batasan**, pilih **Tanpa batasan**.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (tarik kartunya ke bawah atau ketuk ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>Buka **Pengelola Ponsel → Peluncuran aplikasi** (pada Huawei: Pengaturan → Baterai → Peluncuran aplikasi).</item>
+        <item>Cari ducker, nonaktifkan pengelolaan otomatis, lalu aktifkan **ketiga sakelar**.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>Buka **Baterai** di setelan ducker dan izinkan penggunaan latar belakang tanpa batasan.</item>
+        <item>Aktifkan ducker di **Aplikasi → Mulai otomatis**.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>Di **Pengaturan → Baterai → Konsumsi daya latar belakang**, izinkan ducker berjalan di latar belakang.</item>
+        <item>Aktifkan ducker di **Aplikasi → Mulai otomatis** (pada versi lama: i Manager → Mulai otomatis).</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>Buka **Penggunaan baterai** di setelan ducker.</item>
+        <item>Pilih **Izinkan aktivitas latar belakang** (pada versi lama, aktifkan juga **Izinkan mulai otomatis**).</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>Buka **Penggunaan baterai** atau **Hemat daya** di setelan ducker.</item>
+        <item>Izinkan aktivitas latar belakang serta mulai otomatis.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>Di **Pengaturan → Baterai → Pengoptimalan baterai**, pilih **Jangan optimalkan** untuk ducker.</item>
+        <item>Di setelan tambahan pada halaman itu, nonaktifkan **pengoptimalan lanjutan**.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (OnePlus terkadang mengaktifkan kembali pengoptimalan).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>Buka **Baterai** di setelan ducker dan pilih **Tidak dibatasi** (sudah selesai jika Anda mengizinkannya lewat dialog ducker).</item>
+        <item>Di **Baterai → Batas penggunaan latar belakang**, pastikan ducker tidak masuk daftar aplikasi tidur.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>Buka **Baterai** di setelan ducker dan nonaktifkan pengoptimalan serta opsi menidurkan aplikasi.</item>
+        <item>Di **Perawatan perangkat → Baterai**, keluarkan ducker dari daftar aplikasi tidur.</item>
+        <item>Di sana, nonaktifkan juga opsi menidurkan aplikasi yang tidak digunakan.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>Buka **Baterai** di setelan ducker, aktifkan **Izinkan aktivitas latar belakang**, lalu pilih tanpa batasan.</item>
+        <item>Aktifkan ducker di **Pengelolaan aplikasi → Mulai otomatis**.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (pada ponsel ini, menggeser kartu untuk menutupnya menghentikan VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>Buka **Phone Master → Mulai otomatis** dan izinkan ducker.</item>
+        <item>Di **Pengaturan → Baterai**, nonaktifkan penghematan daya untuk aplikasi.</item>
+        <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
+    </string-array>
 </resources>

@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Aşağıdaki **MIUI otomatik başlatma** düğmesine dokunup listede ducker için izni açın.</item>
+        <item>**Pil: kısıtlama yok** bölümünde **Kısıtlama yok** seçeneğini seçin.</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kartını aşağı çekin veya kilide dokunun).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>**Telefon Yöneticisi → Uygulama başlatma** bölümünü açın (Huawei’de: Ayarlar → Pil → Uygulama başlatma).</item>
+        <item>ducker uygulamasını bulun, otomatik yönetimi kapatıp **üç anahtarın tümünü** açın.</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>ducker ayarlarında **Pil** bölümünü açıp arka planda sınırsız kullanıma izin verin.</item>
+        <item>**Uygulamalar → Otomatik başlatma** bölümünde ducker için izni açın.</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>**Ayarlar → Pil → Arka plan güç tüketimi** bölümünde ducker uygulamasının arka planda çalışmasına izin verin.</item>
+        <item>**Uygulamalar → Otomatik başlatma** bölümünde ducker için izni açın (eski sürümlerde: i Manager → Otomatik başlatma).</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>ducker ayarlarında **Pil kullanımı** bölümünü açın.</item>
+        <item>**Arka plan etkinliğine izin ver** seçeneğini seçin (eski sürümlerde **Otomatik başlatmaya izin ver** seçeneğini de açın).</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>ducker ayarlarında **Pil kullanımı** veya **Güç tasarrufu** bölümünü açın.</item>
+        <item>Arka planda çalışmaya ve otomatik başlatmaya izin verin.</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>**Ayarlar → Pil → Pil optimizasyonu** bölümünde ducker için **Optimize etme** seçeneğini seçin.</item>
+        <item>Aynı sayfanın ek ayarlarında **gelişmiş optimizasyonu** kapatın.</item>
+        <item>**ducker uygulamasını kilitleyin** (OnePlus bazen optimizasyonu yeniden açar).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>ducker ayarlarında **Pil** bölümünü açıp **Kısıtlanmamış** seçeneğini seçin (ducker penceresinde izin verdiyseniz bu zaten yapılmıştır).</item>
+        <item>**Pil → Arka plan kullanım sınırları** bölümünde ducker uygulamasının uyku listelerinde olmadığını kontrol edin.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>ducker ayarlarında **Pil** bölümünü açıp optimizasyonu ve uygulamayı uykuya almayı kapatın.</item>
+        <item>**Cihaz bakımı → Pil** bölümünde ducker uygulamasını uyku listesinden çıkarın.</item>
+        <item>Orada kullanılmayan uygulamaları uykuya alma seçeneğini de kapatın.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>ducker ayarlarında **Pil** bölümünü açın, **Arka plan etkinliğine izin ver** seçeneğini açıp kısıtlanmamış seçin.</item>
+        <item>**Uygulama yönetimi → Otomatik başlatma** bölümünde ducker için izni açın.</item>
+        <item>**ducker uygulamasını kilitleyin** (bu telefonlarda kartı kaydırıp kapatmak VPN bağlantısını durdurur).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>**Phone Master → Otomatik başlatma** bölümünü açıp ducker için izin verin.</item>
+        <item>**Ayarlar → Pil** bölümünde uygulamalar için güç tasarrufunu kapatın.</item>
+        <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
+    </string-array>
 </resources>

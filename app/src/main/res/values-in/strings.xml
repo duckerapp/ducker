@@ -393,7 +393,7 @@
     <string name="vpn_sheet_text">Android akan memperingatkan bahwa VPN dapat memantau lalu lintas Anda. Peringatan ini muncul untuk semua VPN, dan VPN tidak dapat dimulai tanpa izin Anda. Lalu lintas Anda hanya menuju server langganan; ducker sendiri tidak mengumpulkan atau mengirim data apa pun. Izinkan koneksi pada jendela tersebut.</string>
     <string name="vpn_sheet_continue">Lanjutkan</string>
     <string name="background_vendor_title">Satu langkah lagi: %1$s</string>
-    <string name="background_vendor_step">Android tidak lagi menidurkan ducker, tetapi sistem ponsel masih menutup aplikasi.</string>
+    <string name="background_vendor_step">Android tidak lagi menidurkan ducker, tetapi sistem ponsel masih bisa menutupnya sendiri.</string>
     <string name="background_restricted_card">Android mungkin menidurkan ducker sehingga VPN terputus saat layar mati.</string>
     <string name="not_now">Nanti saja</string>
     <string name="done">Selesai</string>

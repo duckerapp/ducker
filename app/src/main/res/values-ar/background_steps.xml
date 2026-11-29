@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>اضغط **التشغيل التلقائي في MIUI** أدناه وفعّل ducker في القائمة.</item>
+        <item>في **البطارية: بلا قيود** اختر **بلا قيود**.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (اسحب بطاقته إلى الأسفل أو اضغط رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>افتح **مدير الهاتف، ثم تشغيل التطبيقات** (على Huawei: الإعدادات، ثم البطارية، ثم تشغيل التطبيقات).</item>
+        <item>ابحث عن ducker، وأوقف الإدارة التلقائية وفعّل **مفاتيح التبديل الثلاثة**.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>افتح **البطارية** في إعدادات ducker واسمح بالاستخدام غير المقيّد في الخلفية.</item>
+        <item>فعّل ducker ضمن **التطبيقات، ثم التشغيل التلقائي**.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>في **الإعدادات، ثم البطارية، ثم استهلاك الطاقة في الخلفية** اسمح لتطبيق ducker بالعمل في الخلفية.</item>
+        <item>فعّل ducker ضمن **التطبيقات، ثم التشغيل التلقائي** (في الإصدارات الأقدم: i Manager، ثم التشغيل التلقائي).</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>افتح **استخدام البطارية** في إعدادات ducker.</item>
+        <item>اختر **السماح بالنشاط في الخلفية** (في الإصدارات الأقدم فعّل أيضًا **السماح بالتشغيل التلقائي**).</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>افتح **استخدام البطارية** أو **توفير الطاقة** في إعدادات ducker.</item>
+        <item>اسمح بالعمل في الخلفية والتشغيل التلقائي.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>في **الإعدادات، ثم البطارية، ثم تحسين البطارية** اختر **عدم التحسين** لتطبيق ducker.</item>
+        <item>أوقف **التحسين المتقدم** ضمن الإعدادات الإضافية هناك.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (تعيد هواتف OnePlus أحيانًا تفعيل التحسين).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>افتح **البطارية** في إعدادات ducker واختر **بلا قيود** (تم ذلك إذا سمحت به عند طلب ducker).</item>
+        <item>في **البطارية، ثم حدود استخدام الخلفية** تأكد من أن ducker ليس ضمن التطبيقات في وضع السكون.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>افتح **البطارية** في إعدادات ducker وأوقف التحسين ووضع التطبيق في السكون.</item>
+        <item>في **العناية بالجهاز، ثم البطارية** أزل ducker من التطبيقات في وضع السكون.</item>
+        <item>وأوقف هناك أيضًا وضع التطبيقات غير المستخدمة في السكون.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>افتح **البطارية** في إعدادات ducker، وفعّل **السماح بالنشاط في الخلفية** واختر الاستخدام بلا قيود.</item>
+        <item>فعّل ducker ضمن **إدارة التطبيقات، ثم التشغيل التلقائي**.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (على هذه الهواتف يؤدي إغلاقه بالسحب إلى إيقاف VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>افتح **Phone Master، ثم التشغيل التلقائي** واسمح بتشغيل ducker.</item>
+        <item>في **الإعدادات، ثم البطارية** أوقف توفير الطاقة للتطبيقات.</item>
+        <item>**ثبّت ducker** في التطبيقات الأخيرة (رمز القفل).</item>
+    </string-array>
 </resources>

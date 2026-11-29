@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -110,7 +109,7 @@ fun BackgroundSheet(
 /**
  * The Air phone's two steps: the reason under the title and the request on its own plate; the vendor's instructions as
  * numbered steps, one sentence each, with the menu names in bold. Each step's secondary action sits on the left of a
- * wider primary one (the owner, 29.11). The texts are the translated paragraphs, split at runtime.
+ * wider primary one (the owner, 29.11). The steps are written per language in `background_steps.xml`.
  */
 @Composable
 private fun AirBackgroundSheet(
@@ -168,10 +167,7 @@ private fun AirBackgroundSheet(
         onClosed = onClosed,
         confirmWeight = CONFIRM_WEIGHT,
     ) {
-        // Languages without written steps keep their own translated paragraph, split into sentences.
-        val steps = if (booleanResource(R.bool.background_steps_written)) stringArrayResource(vendor.stepList).toList()
-        else sentences(stringResource(vendor.steps))
-        VendorSteps(steps)
+        VendorSteps(stringArrayResource(vendor.stepList).toList())
         shortcuts.drop(1).forEach { shortcut ->
             SheetButton(
                 text = stringResource(shortcut.labelWith(autostart)),
@@ -240,21 +236,18 @@ private const val CONFIRM_WEIGHT = 1.6f
 /** Sentence ends of the shipped languages; Chinese full stops take no space after them. */
 private val SENTENCE_END = Regex("""(?<=[.!?؟])\s+|(?<=[。！？])\s*""")
 
-/** A translated paragraph as its sentences: the vendor steps are one sentence each in every language. */
+/** A translated paragraph as its sentences: the Allow sheet's reason and request. */
 internal fun sentences(text: String): List<String> = text.split(SENTENCE_END).map { it.trim() }.filter { it.isNotEmpty() }
 
-/**
- * `**…**` in the written steps, and «…», “…”, „…“, "…" and 「…」 in the translated paragraphs, around a menu name: the
- * name in bold without its marks.
- */
-private val QUOTED = Regex("""\*\*(.+?)\*\*|«\s*([^»]+?)\s*»|“([^”]+)”|„([^“]+)“|"([^"]+)"|「([^」]+)」""")
+/** `**…**` around a menu name in the written steps: the name in bold without its marks. */
+private val MARKED = Regex("""\*\*(.+?)\*\*""")
 
 internal fun stepText(step: String, strong: Color): AnnotatedString = buildAnnotatedString {
     var at = 0
-    QUOTED.findAll(step).forEach { match ->
+    MARKED.findAll(step).forEach { match ->
         append(step, at, match.range.first)
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = strong)) {
-            append(match.groupValues.drop(1).first { it.isNotEmpty() })
+            append(match.groupValues[1])
         }
         at = match.range.last + 1
     }

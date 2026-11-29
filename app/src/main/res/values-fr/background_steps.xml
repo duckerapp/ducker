@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Appuyez sur **Démarrage automatique MIUI** ci-dessous et activez ducker dans la liste.</item>
+        <item>Dans **Batterie : sans restriction**, choisissez **Sans restriction**.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (faites glisser sa carte vers le bas ou appuyez sur le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>Ouvrez **Gestionnaire du téléphone → Lancement des applications** (sur Huawei : Paramètres → Batterie → Lancement des applications).</item>
+        <item>Trouvez ducker, désactivez la gestion automatique et activez **les trois interrupteurs**.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>Ouvrez **Batterie** dans les paramètres de ducker et autorisez une utilisation en arrière-plan sans restriction.</item>
+        <item>Activez ducker dans **Applications → Démarrage automatique**.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>Dans **Paramètres → Batterie → Consommation en arrière-plan**, autorisez ducker à fonctionner en arrière-plan.</item>
+        <item>Activez ducker dans **Applications → Démarrage automatique** (sur les anciennes versions : i Manager → Démarrage automatique).</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>Ouvrez **Utilisation de la batterie** dans les paramètres de ducker.</item>
+        <item>Choisissez **Autoriser l’activité en arrière-plan** (sur les anciennes versions, activez aussi **Autoriser le lancement automatique**).</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>Ouvrez **Utilisation de la batterie** ou **Économie d’énergie** dans les paramètres de ducker.</item>
+        <item>Autorisez le fonctionnement en arrière-plan et le lancement automatique.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>Dans **Paramètres → Batterie → Optimisation de la batterie**, choisissez **Ne pas optimiser** pour ducker.</item>
+        <item>Dans les paramètres supplémentaires de cet écran, désactivez **l’optimisation avancée**.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (OnePlus réactive parfois l’optimisation).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>Ouvrez **Batterie** dans les paramètres de ducker et choisissez **Sans restriction** (déjà fait si vous l’avez autorisé à la demande de ducker).</item>
+        <item>Dans **Batterie → Limites utilisation arrière-plan**, vérifiez que ducker ne figure pas parmi les applications en veille.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>Ouvrez **Batterie** dans les paramètres de ducker et désactivez l’optimisation et la mise en veille de l’application.</item>
+        <item>Dans **Maintenance de l’appareil → Batterie**, retirez ducker des applications en veille.</item>
+        <item>Désactivez-y aussi la mise en veille des applications inutilisées.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>Ouvrez **Batterie** dans les paramètres de ducker, activez **Autoriser l’activité en arrière-plan** et choisissez sans restriction.</item>
+        <item>Activez ducker dans **Gestion des applications → Démarrage automatique**.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (sur ces téléphones, le fermer par un glissement arrête le VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>Ouvrez **Phone Master → Démarrage automatique** et autorisez ducker.</item>
+        <item>Dans **Paramètres → Batterie**, désactivez l’économie d’énergie pour les applications.</item>
+        <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
+    </string-array>
 </resources>

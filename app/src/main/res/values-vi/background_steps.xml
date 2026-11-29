@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Nhấn **Tự khởi động MIUI** bên dưới rồi bật ducker trong danh sách.</item>
+        <item>Trong **Pin: không hạn chế**, chọn **Không hạn chế**.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (kéo thẻ xuống hoặc nhấn biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>Mở **Trình quản lý điện thoại → Khởi chạy ứng dụng** (trên Huawei: Cài đặt → Pin → Khởi chạy ứng dụng).</item>
+        <item>Tìm ducker, tắt quản lý tự động rồi bật **cả ba công tắc**.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>Mở **Pin** trong cài đặt ducker và cho phép hoạt động nền không hạn chế.</item>
+        <item>Bật ducker trong **Ứng dụng → Tự khởi động**.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>Trong **Cài đặt → Pin → Mức tiêu thụ pin nền**, cho phép ducker chạy nền.</item>
+        <item>Bật ducker trong **Ứng dụng → Tự khởi động** (ở phiên bản cũ: i Manager → Tự khởi động).</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>Mở **Sử dụng pin** trong cài đặt ducker.</item>
+        <item>Chọn **Cho phép hoạt động nền** (ở phiên bản cũ, bật thêm **Cho phép tự khởi động**).</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>Mở **Sử dụng pin** hoặc **Tiết kiệm pin** trong cài đặt ducker.</item>
+        <item>Cho phép chạy nền và tự khởi động.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>Trong **Cài đặt → Pin → Tối ưu hóa pin**, chọn **Không tối ưu hóa** cho ducker.</item>
+        <item>Trong phần cài đặt bổ sung tại đó, tắt **tối ưu hóa nâng cao**.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (OnePlus đôi khi tự bật lại tối ưu hóa).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>Mở **Pin** trong cài đặt ducker và chọn **Không hạn chế** (đã xong nếu bạn đã cho phép trong hộp thoại của ducker).</item>
+        <item>Trong **Pin → Giới hạn sử dụng dưới nền**, đảm bảo ducker không nằm trong danh sách ứng dụng đang nghỉ.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>Mở **Pin** trong cài đặt ducker rồi tắt tối ưu hóa và chế độ nghỉ của ứng dụng.</item>
+        <item>Trong **Chăm sóc thiết bị → Pin**, xóa ducker khỏi danh sách ứng dụng đang nghỉ.</item>
+        <item>Tại đó, tắt cả tùy chọn đưa ứng dụng không dùng vào chế độ nghỉ.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>Mở **Pin** trong cài đặt ducker, bật **Cho phép hoạt động nền** rồi chọn không hạn chế.</item>
+        <item>Bật ducker trong **Quản lý ứng dụng → Tự khởi động**.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (trên các điện thoại này, vuốt đóng thẻ sẽ dừng VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>Mở **Phone Master → Tự khởi động** và cho phép ducker.</item>
+        <item>Trong **Cài đặt → Pin**, tắt tiết kiệm pin cho ứng dụng.</item>
+        <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
+    </string-array>
 </resources>

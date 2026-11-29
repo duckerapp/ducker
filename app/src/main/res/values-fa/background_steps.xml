@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>روی **اجرای خودکار MIUI** در پایین بزنید و ducker را در فهرست روشن کنید.</item>
+        <item>در **باتری: بدون محدودیت** گزینه **بدون محدودیت** را انتخاب کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (کارت را به پایین بکشید یا روی قفل بزنید).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>**مدیر تلفن ← راه‌اندازی برنامه** را باز کنید (در Huawei: تنظیمات ← باتری ← راه‌اندازی برنامه).</item>
+        <item>ducker را بیابید، مدیریت خودکار را خاموش کنید و **هر سه کلید** را روشن کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>در تنظیمات ducker بخش **باتری** را باز کنید و استفاده بدون محدودیت در پس‌زمینه را مجاز کنید.</item>
+        <item>در **برنامه‌ها ← اجرای خودکار** ducker را فعال کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>در **تنظیمات ← باتری ← مصرف انرژی در پس‌زمینه** به ducker اجازه اجرا در پس‌زمینه بدهید.</item>
+        <item>در **برنامه‌ها ← اجرای خودکار** ducker را فعال کنید (در نسخه‌های قدیمی‌تر: i Manager ← اجرای خودکار).</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>در تنظیمات ducker، **مصرف باتری** را باز کنید.</item>
+        <item>**اجازه فعالیت در پس‌زمینه** را انتخاب کنید (در نسخه‌های قدیمی‌تر **اجازه راه‌اندازی خودکار** را هم روشن کنید).</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>در تنظیمات ducker، **مصرف باتری** یا **ذخیره باتری** را باز کنید.</item>
+        <item>اجرای پس‌زمینه و راه‌اندازی خودکار را مجاز کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>در **تنظیمات ← باتری ← بهینه‌سازی باتری** برای ducker گزینه **بهینه‌سازی نشود** را انتخاب کنید.</item>
+        <item>در تنظیمات اضافی همان بخش، **بهینه‌سازی پیشرفته** را خاموش کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (OnePlus گاهی بهینه‌سازی را دوباره روشن می‌کند).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>در تنظیمات ducker بخش **باتری** را باز کنید و **نامحدود** را انتخاب کنید (اگر در پیام ducker اجازه داده‌اید، انجام شده است).</item>
+        <item>در **باتری ← محدودیت‌های استفاده در پس‌زمینه** مطمئن شوید ducker جزو برنامه‌های در حال خواب نباشد.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>در تنظیمات ducker بخش **باتری** را باز کنید و بهینه‌سازی و به خواب بردن برنامه را خاموش کنید.</item>
+        <item>در **مراقبت از دستگاه ← باتری** ducker را از برنامه‌های در حال خواب خارج کنید.</item>
+        <item>همان‌جا به خواب بردن برنامه‌های بلااستفاده را هم خاموش کنید.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>در تنظیمات ducker بخش **باتری** را باز کنید، **اجازه فعالیت در پس‌زمینه** را روشن و حالت نامحدود را انتخاب کنید.</item>
+        <item>در **مدیریت برنامه‌ها ← اجرای خودکار** ducker را فعال کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (در این گوشی‌ها بستن کارت برنامه باعث توقف VPN می‌شود).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>در **Phone Master ← اجرای خودکار** به ducker اجازه دهید.</item>
+        <item>در **تنظیمات ← باتری** ذخیره باتری برای برنامه‌ها را خاموش کنید.</item>
+        <item>ducker را در برنامه‌های اخیر **قفل کنید** (نماد قفل).</item>
+    </string-array>
 </resources>

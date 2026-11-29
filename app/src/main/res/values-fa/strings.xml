@@ -396,7 +396,7 @@
     <string name="vpn_sheet_text">Android هشدار می‌دهد که VPN می‌تواند ترافیک شما را زیر نظر بگیرد. این پیام را برای هر VPN نشان می‌دهد و بدون اجازه شما VPN نمی‌تواند شروع به کار کند. ترافیک شما فقط به سرورهای اشتراک خودتان می‌رود؛ خود ducker هیچ چیزی جمع‌آوری و ارسال نمی‌کند. در آن پنجره اجازه اتصال بدهید.</string>
     <string name="vpn_sheet_continue">ادامه</string>
     <string name="background_vendor_title">یک گام دیگر: %1$s</string>
-    <string name="background_vendor_step">Android دیگر ducker را به خواب نمی‌برد، اما سیستم خود گوشی همچنان برنامه‌ها را می‌بندد.</string>
+    <string name="background_vendor_step">Android دیگر ducker را به خواب نمی‌برد، اما سیستم گوشی هنوز ممکن است خودش آن را ببندد.</string>
     <string name="background_restricted_card">ممکن است Android برنامه ducker را به خواب ببرد و با خاموش شدن صفحه، VPN قطع شود.</string>
     <string name="not_now">اکنون نه</string>
     <string name="done">انجام شد</string>

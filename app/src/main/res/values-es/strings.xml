@@ -397,7 +397,7 @@
     <string name="vpn_sheet_text">Android avisará de que una VPN puede supervisar tu tráfico. Lo dice de todas las VPN, y no puede iniciarse sin tu permiso. Tu tráfico solo va a los servidores de tu suscripción; ducker no recopila ni envía nada por su cuenta. Permite la conexión en esa ventana.</string>
     <string name="vpn_sheet_continue">Continuar</string>
     <string name="background_vendor_title">Un paso más: %1$s</string>
-    <string name="background_vendor_step">Android ya no pone ducker en reposo, pero el sistema del fabricante sigue cerrando aplicaciones.</string>
+    <string name="background_vendor_step">Android ya no pone ducker en reposo, pero el sistema del fabricante aún puede cerrarlo.</string>
     <string name="background_restricted_card">Android puede poner ducker en reposo y la VPN se desconectará con la pantalla apagada.</string>
     <string name="not_now">Ahora no</string>
     <string name="done">Listo</string>

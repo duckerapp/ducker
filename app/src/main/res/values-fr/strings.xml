@@ -398,7 +398,7 @@
     <string name="vpn_sheet_text">Android va vous avertir qu’un VPN peut surveiller votre trafic. Cet avertissement s’affiche pour tous les VPN, qui ne peuvent pas démarrer sans votre accord. Votre trafic va uniquement vers les serveurs de votre abonnement ; ducker lui-même ne collecte et n’envoie rien. Autorisez la connexion dans cette fenêtre.</string>
     <string name="vpn_sheet_continue">Continuer</string>
     <string name="background_vendor_title">Encore une étape : %1$s</string>
-    <string name="background_vendor_step">Android ne met plus ducker en veille, mais le système du fabricant continue de fermer les applications.</string>
+    <string name="background_vendor_step">Android ne met plus ducker en veille, mais le système du fabricant peut encore le fermer.</string>
     <string name="background_restricted_card">Android peut mettre ducker en veille. Le VPN sera alors déconnecté lorsque l’écran sera éteint.</string>
     <string name="not_now">Pas maintenant</string>
     <string name="done">Terminé</string>

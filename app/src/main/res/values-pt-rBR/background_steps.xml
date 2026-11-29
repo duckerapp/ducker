@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>Toque em **Inicialização automática da MIUI** abaixo e ative o ducker na lista.</item>
+        <item>Em **Bateria: sem restrições**, escolha **Sem restrições**.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (arraste o cartão para baixo ou toque no cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>Abra **Gerenciador do celular → Inicialização de aplicativos** (no Huawei: Configurações → Bateria → Inicialização de aplicativos).</item>
+        <item>Encontre o ducker, desative o gerenciamento automático e ative **os três interruptores**.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>Abra **Bateria** nas configurações do ducker e permita o uso em segundo plano sem restrições.</item>
+        <item>Ative o ducker em **Aplicativos → Inicialização automática**.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>Em **Configurações → Bateria → Consumo de energia em segundo plano**, permita que o ducker funcione em segundo plano.</item>
+        <item>Ative o ducker em **Aplicativos → Inicialização automática** (em versões antigas: i Manager → Inicialização automática).</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>Abra **Uso da bateria** nas configurações do ducker.</item>
+        <item>Escolha **Permitir atividade em segundo plano** (em versões antigas, ative também **Permitir inicialização automática**).</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>Abra **Uso da bateria** ou **Economia de energia** nas configurações do ducker.</item>
+        <item>Permita o funcionamento em segundo plano e a inicialização automática.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>Em **Configurações → Bateria → Otimização da bateria**, escolha **Não otimizar** para o ducker.</item>
+        <item>Nas configurações adicionais dessa tela, desative a **Otimização avançada**.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (a OnePlus às vezes reativa a otimização).</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>Abra **Bateria** nas configurações do ducker e escolha **Sem restrições** (já feito se você permitiu quando o ducker pediu).</item>
+        <item>Em **Bateria → Limites de uso em segundo plano**, confira se o ducker não está entre os aplicativos suspensos.</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>Abra **Bateria** nas configurações do ducker e desative a otimização e a suspensão do aplicativo.</item>
+        <item>Em **Assistência do aparelho → Bateria**, remova o ducker dos aplicativos suspensos.</item>
+        <item>Desative ali também a suspensão de aplicativos não usados.</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>Abra **Bateria** nas configurações do ducker, ative **Permitir atividade em segundo plano** e escolha sem restrições.</item>
+        <item>Ative o ducker em **Gerenciamento de aplicativos → Inicialização automática**.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (nesses celulares, deslizar para fechá-lo interrompe a VPN).</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>Abra **Phone Master → Inicialização automática** e permita o ducker.</item>
+        <item>Em **Configurações → Bateria**, desative a economia de energia para aplicativos.</item>
+        <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
+    </string-array>
 </resources>

@@ -403,7 +403,7 @@
     <string name="vpn_sheet_text">سيحذّرك Android من أن VPN يمكنه مراقبة حركة بياناتك. يظهر هذا التحذير مع كل اتصال VPN، ولا يمكن تشغيله دون إذنك. تمر بياناتك عبر خوادم اشتراكك فقط؛ أما ducker نفسه فلا يجمع أي شيء ولا يرسله. اسمح بالاتصال في تلك النافذة.</string>
     <string name="vpn_sheet_continue">متابعة</string>
     <string name="background_vendor_title">خطوة أخرى: %1$s</string>
-    <string name="background_vendor_step">لم يعد Android يضع ducker في وضع السكون، لكن نظام الهاتف نفسه ما زال يغلق التطبيقات.</string>
+    <string name="background_vendor_step">لم يعد Android يضع ducker في وضع السكون، لكن نظام الهاتف قد يغلقه بنفسه.</string>
     <string name="background_restricted_card">قد يضع Android تطبيق ducker في وضع السكون، وينقطع VPN عند إطفاء الشاشة.</string>
     <string name="not_now">ليس الآن</string>
     <string name="done">تم</string>

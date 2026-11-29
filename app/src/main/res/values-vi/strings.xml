@@ -393,7 +393,7 @@
     <string name="vpn_sheet_text">Android sẽ cảnh báo rằng VPN có thể theo dõi lưu lượng của bạn. Đây là cảnh báo dành cho mọi VPN; VPN không thể khởi động nếu bạn chưa cho phép. Lưu lượng chỉ đi đến máy chủ của gói đăng ký; bản thân ducker không thu thập hay gửi dữ liệu nào. Hãy cho phép kết nối trong cửa sổ đó.</string>
     <string name="vpn_sheet_continue">Tiếp tục</string>
     <string name="background_vendor_title">Thêm một bước: %1$s</string>
-    <string name="background_vendor_step">Android không còn đưa ducker vào chế độ ngủ, nhưng hệ thống riêng của điện thoại vẫn đóng ứng dụng.</string>
+    <string name="background_vendor_step">Android không còn cho ducker ngủ, nhưng hệ thống điện thoại vẫn có thể tự đóng nó.</string>
     <string name="background_restricted_card">Android có thể đưa ducker vào chế độ ngủ, khiến VPN ngắt kết nối khi tắt màn hình.</string>
     <string name="not_now">Để sau</string>
     <string name="done">Xong</string>

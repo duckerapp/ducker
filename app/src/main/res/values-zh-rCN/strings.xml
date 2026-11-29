@@ -393,7 +393,7 @@
     <string name="vpn_sheet_text">Android 会提示 VPN 可以监控你的网络流量。这是系统对所有 VPN 应用的标准提示，未经你允许 VPN 无法启动。你的流量只会发往订阅中的服务器，ducker 本身不收集也不发送任何数据。请在弹窗中点击允许。</string>
     <string name="vpn_sheet_continue">继续</string>
     <string name="background_vendor_title">还差一步：%1$s</string>
-    <string name="background_vendor_step">Android 已不再让 ducker 休眠，但手机自带系统仍会关闭后台应用。</string>
+    <string name="background_vendor_step">Android 已不再让 ducker 休眠，但手机自带系统仍可能自行将其关闭。</string>
     <string name="background_restricted_card">Android 可能会让 ducker 休眠，导致息屏后 VPN 断开。</string>
     <string name="not_now">暂不</string>
     <string name="done">完成</string>

@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="background_steps_written">false</bool>
+    <string-array name="background_steps_xiaomi_list">
+        <item>点击下方的**MIUI 自启动**，在列表中开启 ducker。</item>
+        <item>在**电池：无限制**中选择**无限制**。</item>
+        <item>在最近任务中**锁定 ducker**（下拉应用卡片，或点击锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_huawei_list">
+        <item>打开**手机管家 → 应用启动管理**（华为手机也可在设置 → 电池 → 应用启动管理）。</item>
+        <item>找到 ducker，关闭自动管理并开启**全部三个开关**。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_vivo_list">
+        <item>在 ducker 的应用设置中打开**电池**，允许后台高耗电（无限制）。</item>
+        <item>在**应用 → 自启动**中开启 ducker。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_vivo_old_list">
+        <item>在**设置 → 电池 → 后台耗电管理**中允许 ducker 后台运行。</item>
+        <item>在**应用 → 自启动**中开启 ducker（旧版本为 i 管家 → 自启动）。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_coloros_list">
+        <item>在 ducker 的应用设置中打开**耗电详情**。</item>
+        <item>选择**允许后台运行**（旧版本还需开启**允许开机自启**）。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_coloros_old_list">
+        <item>在 ducker 的应用设置中打开**耗电保护**或**省电**。</item>
+        <item>允许后台运行和开机自启。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
+    <string-array name="background_steps_oxygenos_old_list">
+        <item>在**设置 → 电池 → 电池优化**中将 ducker 设为**不优化**。</item>
+        <item>在该页面的附加设置中关闭**高级优化**。</item>
+        <item>在最近任务中**锁定 ducker**（一加有时会自动重新开启优化）。</item>
+    </string-array>
+    <string-array name="background_steps_samsung_list">
+        <item>在 ducker 的应用设置中打开**电池**并选择**不受限制**（如已在 ducker 提示中允许后台运行，则已设置好）。</item>
+        <item>在**电池 → 后台使用限制**中确认 ducker 不在休眠应用列表中。</item>
+    </string-array>
+    <string-array name="background_steps_samsung_old_list">
+        <item>在 ducker 的应用设置中打开**电池**，关闭电池优化和应用休眠。</item>
+        <item>在**设备维护 → 电池**中将 ducker 从休眠应用中移除。</item>
+        <item>在同一页面关闭让未使用的应用进入休眠的选项。</item>
+    </string-array>
+    <string-array name="background_steps_transsion_list">
+        <item>在 ducker 的应用设置中打开**电池**，开启**允许后台活动**并选择无限制。</item>
+        <item>在**应用管理 → 开机自启**中开启 ducker。</item>
+        <item>在最近任务中**锁定 ducker**（在这些手机上划掉卡片会导致 VPN 停止）。</item>
+    </string-array>
+    <string-array name="background_steps_transsion_old_list">
+        <item>打开**Phone Master → 自启动**并允许 ducker。</item>
+        <item>在**设置 → 电池**中关闭针对应用的省电限制。</item>
+        <item>在最近任务中**锁定 ducker**（锁图标）。</item>
+    </string-array>
 </resources>

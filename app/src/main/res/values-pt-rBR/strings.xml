@@ -398,7 +398,7 @@
     <string name="vpn_sheet_text">O Android avisará que uma VPN pode monitorar seu tráfego. Esse aviso aparece para qualquer VPN, que não pode iniciar sem sua permissão. Seu tráfego vai apenas para os servidores da sua assinatura; o próprio ducker não coleta nem envia nada. Permita a conexão nessa janela.</string>
     <string name="vpn_sheet_continue">Continuar</string>
     <string name="background_vendor_title">Mais uma etapa: %1$s</string>
-    <string name="background_vendor_step">O Android não coloca mais o ducker em suspensão, mas o sistema do fabricante ainda fecha aplicativos.</string>
+    <string name="background_vendor_step">O Android não suspende mais o ducker, mas o sistema do fabricante ainda pode fechá-lo.</string>
     <string name="background_restricted_card">O Android pode colocar o ducker em suspensão, e a VPN será desconectada com a tela apagada.</string>
     <string name="not_now">Agora não</string>
     <string name="done">Concluído</string>
