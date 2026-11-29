@@ -148,6 +148,7 @@ import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.components.TabHeaderGap
 import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.features.MachineValue
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.AirOledEdge
 import com.github.kr328.clash.ui.theme.segments
@@ -876,7 +877,7 @@ private fun HwidCard(hwid: String, sendHwid: Boolean, onSendHwid: (Boolean) -> U
                 SettingsDisclosure(visible = shown) {
                     SelectionContainer(Modifier.fillMaxWidth().padding(start = SettingsLabelInset,
                         end = SettingsRowInset, bottom = SettingsBodyInset)) {
-                        Text(hwid, style = MaterialTheme.typography.bodyMedium)
+                        Text(hwid, style = if (airSettings()) MachineValue else MaterialTheme.typography.bodyMedium)
                     }
                 }
             } else {
@@ -1180,7 +1181,7 @@ private fun RiskyLabel() {
     if (compact) SettingsNavigationDivider(compact = true) else HorizontalDivider()
     Text(
         text = stringResource(R.string.advanced_risky),
-        style = MaterialTheme.typography.labelMedium,
+        style = if (airSettings()) settingsHeadingStyle() else MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = if (compact) Modifier.padding(start = SettingsLabelInset, end = SettingsRowInset, top = 14.dp) else Modifier,
     )
@@ -1600,7 +1601,9 @@ internal val SettingsGroupGap = 16.dp
 internal val SettingsRowInset: Dp
     @Composable @ReadOnlyComposable get() = if (airSettings()) 16.dp else 14.dp
 internal val SettingsBodyInset = 12.dp
-internal val SettingsTextGap = 2.dp
+// Air: 1 dp, the scale's taller lines already hold the rest of the old 2 dp gap.
+internal val SettingsTextGap: Dp
+    @Composable @ReadOnlyComposable get() = if (airSettings()) 1.dp else 2.dp
 internal val SettingsMinTouch = 48.dp
 // A size up from 19 dp, the labels' line kept; grey kept too, darker was tried and the grey liked more (the owner, 24.11).
 internal val SettingsIconSize = 20.dp
@@ -1612,13 +1615,20 @@ internal val SettingsLabelInset: Dp
 /** A phone row's least height, its touch target with room. */
 internal val SettingsRowHeight = 50.dp
 
+/** Air keeps its scale's line heights (16/22, 13/18); the glass style keeps its tighter 21 and 17. */
 @Composable
 internal fun settingsTitleStyle() =
-    MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, lineHeight = 21.sp).syllables()
+    (if (airSettings()) MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+    else MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, lineHeight = 21.sp)).syllables()
 
 @Composable
 internal fun settingsSupportingStyle() =
-    MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp)
+    if (airSettings()) MaterialTheme.typography.bodySmall
+    else MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp)
+
+/** A phone's group heading, and the labels inside a group: one size and weight on every page. */
+@Composable
+internal fun settingsHeadingStyle() = settingsSupportingStyle().copy(fontWeight = FontWeight.Medium)
 
 private fun LazyListScope.settingsRows(
     key: String,
@@ -1655,7 +1665,7 @@ internal fun SettingsSectionHeading(title: String, compact: Boolean) {
             else -> SettingsRowInset
         }, top = if (compact) 2.dp else 4.dp)
             .semantics { heading() },
-        style = if (compact) settingsSupportingStyle().copy(fontWeight = FontWeight.Medium) else MaterialTheme.typography.bodyMedium,
+        style = if (compact) settingsHeadingStyle() else MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

@@ -56,6 +56,8 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.Pill
 import com.github.kr328.clash.ui.components.smoothResource
 import com.github.kr328.clash.ui.components.DuckerCard as Card
+import com.github.kr328.clash.ui.features.MachineValue
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 
 private const val PROJECT_NEWS = "https://t.me/ducker_news"
 private const val PROJECT_GITHUB = "https://github.com/duckerapp/ducker"
@@ -143,7 +145,12 @@ internal fun LazyListScope.projectSupportItems(compact: Boolean, onLink: (String
     item(key = "thanks") {
         Text(
             stringResource(R.string.settings_project_thanks),
-            modifier = Modifier.padding(horizontal = if (compact) SettingsRowInset else 4.dp),
+            // Air: on the line of the page's headings below it.
+            modifier = Modifier.padding(horizontal = when {
+                !compact -> 4.dp
+                LocalAirPalette.current != null -> 18.dp
+                else -> SettingsRowInset
+            }),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -352,7 +359,9 @@ private fun WalletCard(compact: Boolean) {
                     network.address,
                     Modifier.fillMaxWidth().plate(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)
                         .padding(horizontal = SettingsRowInset, vertical = SettingsBodyInset),
-                    style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace,
+                    // Air: Onest Medium as Share's values (D-611); the glass style keeps the system monospace.
+                    style = if (LocalAirPalette.current != null) MachineValue else MaterialTheme.typography.bodyMedium,
+                    fontFamily = if (LocalAirPalette.current != null) null else FontFamily.Monospace,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -388,7 +397,9 @@ private fun WalletCard(compact: Boolean) {
 
 @Composable
 private fun WalletLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Air: the page's own heading style, so «Монета» is no louder than «На кошелёк» above it.
+    Text(text, style = if (LocalAirPalette.current != null) settingsHeadingStyle() else MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A row of a settings group that opens a page outside the app. */

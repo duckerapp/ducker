@@ -313,7 +313,7 @@ private val TileShape = RoundedCornerShape(18.dp)
  * Values in Onest Medium with its own figures, as the rest of Air (the owner, D-611; was the system monospace), centred
  * in their line without the font's padding: centred in a capsule to the eye (the owner, 29.11).
  */
-private val MachineValue @Composable get() = MaterialTheme.typography.bodyLarge.copy(
+internal val MachineValue @Composable get() = MaterialTheme.typography.bodyLarge.copy(
     fontWeight = FontWeight.Medium,
     fontSize = 14.sp,
     lineHeight = 18.sp,
