@@ -51,14 +51,8 @@ internal fun DuckerFloatingSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val floating = LocalAirPalette.current != null
-    val sheets = LocalFloatingSheetCount.current
-    if (floating && sheets != null) {
-        // The caller retains the dialog through its exit animation.
-        DisposableEffect(sheets) {
-            sheets.intValue++
-            onDispose { sheets.intValue-- }
-        }
-    }
+    // The caller retains the dialog through its exit animation.
+    if (floating) FloatingSheetShown(true)
     DuckerSheet(
         open = open,
         title = title,
@@ -165,3 +159,16 @@ internal fun Modifier.floatingSheetBottomInset(expansion: FloatingSheetExpansion
         val placeable = measurable.measure(constraints.offset(vertical = -bottom))
         layout(placeable.width, placeable.height + bottom) { placeable.placeRelative(0, 0) }
     }
+
+/**
+ * Counts an Air floating sheet in [LocalFloatingSheetCount] while [shown], so the dock steps away under it. A sheet kept
+ * composed while closed passes whether it is open or still leaving.
+ */
+@Composable
+internal fun FloatingSheetShown(shown: Boolean) {
+    val sheets = LocalFloatingSheetCount.current ?: return
+    DisposableEffect(sheets, shown) {
+        if (shown) sheets.intValue++
+        onDispose { if (shown) sheets.intValue-- }
+    }
+}

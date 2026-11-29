@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.home
 
+import com.github.kr328.clash.ui.components.FloatingSheetShown
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -144,6 +145,10 @@ internal fun AirNodePickerSheet(
         }
     }
     LaunchedEffect(group?.name, query) { grid.requestScrollToItem(0) }
+    // Kept composed while closed: the dock steps away from its opening to the end of its exit, as under other sheets.
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) leaving = true }
+    FloatingSheetShown(open || leaving)
     LaunchedEffect(sortFeedbackTick) {
         if (sortFeedbackTick != 0) {
             delay(1600)
@@ -157,6 +162,7 @@ internal fun AirNodePickerSheet(
         busy = false,
         onDismiss = onDismiss,
         onClosed = {
+            leaving = false
             isSearchOpen = false
             query = ""
             showSortFeedback = false
