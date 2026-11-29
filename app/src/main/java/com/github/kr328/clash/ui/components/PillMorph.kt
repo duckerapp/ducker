@@ -121,8 +121,13 @@ internal data class MorphShape(val rect: Rect, val radius: Float) : Shape {
 internal val LocalPillMorph = staticCompositionLocalOf<PillMorph?> { null }
 
 private val MorphEasing = CubicBezierEasing(0.18f, 0.95f, 0.26f, 1f)
+/**
+ * Opening grows from the pill frame by frame (the owner, 29.11): [MorphEasing] covered 7% of the way in the first
+ * frame and 29% in 33 ms, a jump out of the pill. Material's standard curve starts at 1%, 4%, 11% and slows as long.
+ */
+private val MorphOpenEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 /** Half as long again as the specification's 380 and 330 ms (the owner, 29.11). */
-internal val MorphOpen = tween<Float>(570, easing = MorphEasing)
+internal val MorphOpen = tween<Float>(570, easing = MorphOpenEasing)
 internal val MorphClose = tween<Float>(495, easing = MorphEasing)
 /** Home coming back to stand as under any screen when the system's Back takes over. */
 internal val MorphHandOff = tween<Float>(200)
@@ -136,8 +141,8 @@ internal val MorphLift = 16.dp
 /** The dock's drop while it fades. */
 internal val MorphDockDrop = 80.dp
 /** Home's shrink under the open screen. */
-internal const val MorphHomeShrink = 0.08f
-internal const val MorphScrimLight = 0.16f
-internal const val MorphScrimDark = 0.40f
+internal const val MorphHomeShrink = 0.12f
+internal const val MorphScrimLight = 0.20f
+internal const val MorphScrimDark = 0.48f
 /** The container's colour goes from the pill's to the screen's by this part of the way. */
 internal const val MorphColorBy = 0.55f
