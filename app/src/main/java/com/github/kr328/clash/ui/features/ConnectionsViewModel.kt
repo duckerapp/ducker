@@ -45,10 +45,16 @@ data class ConnectionRow(
     val node: String = "",
     /** The IP it went to, when the app named a domain. */
     val address: String = "",
-) {
-    /** Out past the VPN: the rule sent it DIRECT. */
-    val direct: Boolean get() = node.equals("DIRECT", ignoreCase = true)
-}
+    /** Out past the VPN: its node is of type direct, the built-in DIRECT or a provider's DIRECTv4 alike. */
+    val direct: Boolean = false,
+)
+
+/**
+ * Whether [node] goes out past the VPN: by its type in the profile's groups ([types], name to type), or, for a node the
+ * groups do not list, by a name starting with DIRECT, as the built-in one and the panels' DIRECTv4 do.
+ */
+internal fun isDirectNode(node: String, types: Map<String, String>): Boolean =
+    types[node]?.equals("Direct", ignoreCase = true) ?: node.startsWith("DIRECT", ignoreCase = true)
 
 /** Air's filter by where a connection went. */
 enum class ConnectionVia { All, Vpn, Direct }
@@ -135,6 +141,10 @@ class ConnectionsViewModel : ViewModel() {
 
     fun via(via: ConnectionVia) = filter { it.copy(via = via) }
 
+    /** The profile's node types, name to type, for telling direct ones apart; from the proxies' state. */
+    @Volatile
+    var nodeTypes: Map<String, String> = emptyMap()
+
     /** Air's details sheet: one connection closed, kept off the page as «Сбросить» keeps the ones it closed. */
     fun close(context: Context, row: ConnectionRow) {
         val app = context.applicationContext
@@ -189,7 +199,7 @@ class ConnectionsViewModel : ViewModel() {
         val now = SystemClock.elapsedRealtime()
         val seconds = ((now - lastAt) / 1000.0).takeIf { lastAt != 0L && it > 0 }
         val rows = withContext(Dispatchers.IO) {
-            connections.filter { !it.closed || (it.start >= resetAt && it.id !in dropped) }.map { it.row(appOf(context, it), last[it.id], seconds) }
+            connections.filter { !it.closed || (it.start >= resetAt && it.id !in dropped) }.map { it.row(appOf(context, it), last[it.id], seconds, nodeTypes) }
         }
 
         if (began != epoch) return
@@ -250,7 +260,7 @@ private fun sharedPackage(pm: PackageManager, group: String): String? =
 /** One uid can be several packages: the system's own is «Android System», as Android's data usage names it; else the first. */
 private fun List<String>.named(): String? = if ("android" in this) "android" else firstOrNull()
 
-internal fun Connection.row(app: ConnectionApp, before: Long?, seconds: Double?): ConnectionRow {
+internal fun Connection.row(app: ConnectionApp, before: Long?, seconds: Double?, types: Map<String, String> = emptyMap()): ConnectionRow {
     val total = upload + download
     val rule = rulePayload.ifEmpty { rule }
 
@@ -268,6 +278,7 @@ internal fun Connection.row(app: ConnectionApp, before: Long?, seconds: Double?)
         rule = rule,
         node = chain.firstOrNull().orEmpty(),
         address = address,
+        direct = isDirectNode(chain.firstOrNull().orEmpty(), types),
     )
 }
 

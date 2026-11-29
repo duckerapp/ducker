@@ -627,6 +627,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 // показывают. Иначе секундный тик пересобирал бы всю страницу (D-77).
                 val metrics = viewModel.metrics.collectAsState()
                 val proxyState by proxyViewModel.state.collectAsState()
+                // «Без VPN» on «Подключения» is any node of type direct, the provider's DIRECTv4 too.
+                LaunchedEffect(proxyState.groups) {
+                    connectionsViewModel.nodeTypes = proxyState.groups.flatMap { it.proxies }.associate { it.name to it.type }
+                }
                 val probeState by probeViewModel.state.collectAsState()
                 val connectionsState by connectionsViewModel.state.collectAsState()
                 val shareState by shareViewModel.state.collectAsState()
