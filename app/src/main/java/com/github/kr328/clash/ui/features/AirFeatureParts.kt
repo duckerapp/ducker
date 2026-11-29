@@ -22,11 +22,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.components.drawDuckerSoftShadow
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.github.kr328.clash.ui.theme.AirOledEdge
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 
 /** The Air features pages' card: Home's and Settings' surface at a 24 dp corner. */
-internal val FeatureCardShape = RoundedCornerShape(24.dp)
+internal val FeatureCardCorner = 24.dp
+internal val FeatureCardShape = RoundedCornerShape(FeatureCardCorner)
 
 /** Gap between the cards of a features page and between the tiles of a row. */
 internal val FeatureGap = 10.dp
@@ -39,6 +50,45 @@ internal fun Modifier.featureCard(): Modifier {
     val oled = LocalAirPalette.current?.oled == true
     return duckerSoftShadow(FeatureCardShape).clip(FeatureCardShape).background(MaterialTheme.colorScheme.surfaceContainer)
         .then(if (oled) Modifier.border(1.dp, AirOledEdge, FeatureCardShape) else Modifier)
+}
+
+/**
+ * One row's slice of a [featureCard] that a lazy list draws row by row, so hundreds of rows stay lazy: the first slice
+ * takes the top corners, the last the bottom ones. Each draws its share of the card's shadow from a card that runs
+ * past its own edges, so the slices join into one card without seams.
+ */
+@Composable
+internal fun Modifier.featureCardPart(first: Boolean, last: Boolean): Modifier {
+    val air = LocalAirPalette.current
+    val shadow = air != null && !LocalThemeDark.current
+    val oled = air?.oled == true
+    val fill = MaterialTheme.colorScheme.surfaceContainer
+    val shape = when {
+        first && last -> FeatureCardShape
+        first -> RoundedCornerShape(topStart = FeatureCardCorner, topEnd = FeatureCardCorner)
+        last -> RoundedCornerShape(bottomStart = FeatureCardCorner, bottomEnd = FeatureCardCorner)
+        else -> RectangleShape
+    }
+    return drawBehind {
+        val corner = FeatureCardCorner.toPx()
+        // Past the shadow's blur, so a middle slice's sides are as dark as the card's.
+        val reach = 64.dp.toPx()
+        val card = Rect(0f, if (first) 0f else -reach, size.width, if (last) size.height else size.height + reach)
+        val far = size.width + reach
+        if (shadow) clipRect(-reach, if (first) -reach else 0f, far, if (last) size.height + reach else size.height) {
+            drawDuckerSoftShadow(card, corner)
+        }
+        clipRect(-reach, 0f, far, size.height) {
+            drawRoundRect(fill, card.topLeft, card.size, CornerRadius(corner))
+            if (oled) {
+                val edge = 1.dp.toPx()
+                drawRoundRect(
+                    AirOledEdge, card.topLeft + Offset(edge / 2, edge / 2), Size(card.width - edge, card.height - edge),
+                    CornerRadius(corner - edge / 2), style = Stroke(edge),
+                )
+            }
+        }
+    }.clip(shape)
 }
 
 /** A card's icon on its own small circle, as the concept's tiles have it. */

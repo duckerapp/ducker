@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.AccessControlMode
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.Pill
@@ -78,6 +79,10 @@ fun AppsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirAppsScreen(state, onMode, onToggle, onQuery, onShowSystem, onSelectAll, onSelectNone, onBack, modifier)
+        return
+    }
     val choosing = state.mode != null
 
     val list = rememberLazyListState()
