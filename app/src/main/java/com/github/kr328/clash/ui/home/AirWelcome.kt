@@ -1,6 +1,15 @@
 package com.github.kr328.clash.ui.home
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.withStyle
+import com.github.kr328.clash.ui.components.LocalAirTabCards
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -76,6 +85,8 @@ class WelcomeActions(
     val onPaste: () -> Unit,
     val onScan: () -> Unit,
     val onFile: () -> Unit,
+    /** The add or language sheet is up: the actions at the bottom fade out from under it. */
+    val sheetOpen: Boolean = false,
 )
 
 /**
@@ -100,14 +111,14 @@ internal fun AirWelcome(
             .padding(top = contentPadding.calculateTopPadding())
             .navigationBarsPadding()
             .screenInsets()
-            .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
+            .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 20.dp),
     ) {
-        BrandHeader(null, onSettings, null, headerUpdate, title = false)
-
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            WelcomeHeadline(Modifier.padding(top = 8.dp).then(birdTaps(onBird)))
-            LanguagePill(actions.onLanguage, Modifier.padding(top = 14.dp))
+        // The graphite of the Air tabs' headers: quieter than the headline below them.
+        CompositionLocalProvider(LocalAirTabCards provides true) {
+            BrandHeader(null, onSettings, null, headerUpdate, leading = { LanguagePill(actions.onLanguage) })
         }
+
+        WelcomeHeadline(Modifier.padding(start = 4.dp, top = 28.dp, end = 4.dp).then(birdTaps(onBird)))
 
         if (appCards != null) {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { appCards() }
@@ -126,16 +137,20 @@ internal fun AirWelcome(
             )
         }
 
-        Text(
-            stringResource(R.string.welcome_air_hint),
-            modifier = Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        WelcomeChips(actions, Modifier.padding(top = 10.dp))
-        AddButton(actions.onAdd, Modifier.padding(top = 10.dp))
+        // The floating sheets stand 12 dp above the bar; the button, 20 dp, would still peek out under them.
+        val shown by animateFloatAsState(if (actions.sheetOpen) 0f else 1f, tween(160), label = "welcomeActions")
+        Column(Modifier.graphicsLayer { alpha = shown }) {
+            Text(
+                stringResource(R.string.welcome_air_hint),
+                modifier = Modifier.padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            WelcomeChips(actions, Modifier.padding(top = 12.dp))
+            AddButton(actions.onAdd, Modifier.padding(top = 16.dp))
+        }
     }
 }
 
@@ -144,18 +159,19 @@ internal fun AirWelcome(
 private fun WelcomeHeadline(modifier: Modifier) {
     val full = stringResource(R.string.welcome_air_title, BRAND)
     val at = full.indexOf(BRAND)
-    val before = full.take(at.coerceAtLeast(0)).trim()
-    val after = if (at < 0) "" else full.substring(at + BRAND.length).trim()
     val text = buildAnnotatedString {
         if (at < 0) {
             append(full)
             return@buildAnnotatedString
         }
-        if (before.isNotEmpty()) append("$before\n")
-        val start = length
-        append(BRAND)
-        addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 34.sp), start, length)
-        if (after.isNotEmpty()) append("\n$after")
+        val before = full.take(at).trim()
+        val after = full.substring(at + BRAND.length).trim()
+        // Each part a paragraph of its own, so the brand keeps its taller line.
+        if (before.isNotEmpty()) withStyle(ParagraphStyle(lineHeight = 38.sp)) { append(before) }
+        withStyle(ParagraphStyle(lineHeight = 40.sp)) {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 36.sp)) { append(BRAND) }
+        }
+        if (after.isNotEmpty()) withStyle(ParagraphStyle(lineHeight = 38.sp)) { append(after) }
     }
 
     // Tight tracking suits Latin and Cyrillic; it would pull the joined letters of Arabic and Persian apart.
@@ -170,10 +186,10 @@ private fun WelcomeHeadline(modifier: Modifier) {
 }
 
 @Composable
-private fun LanguagePill(onClick: () -> Unit, modifier: Modifier) {
+private fun LanguagePill(onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.height(34.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)
+        Modifier.height(36.dp).duckerSoftShadow(CircleShape).clip(CircleShape).background(welcomeControlFill())
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.language), onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -187,7 +203,14 @@ private fun LanguagePill(onClick: () -> Unit, modifier: Modifier) {
 /** The duck stays upright on a Cookie-7 that turns once in 18 s; the turn follows the system's animation scale. */
 @Composable
 private fun WelcomeCookie(size: Dp) {
-    val fill = MaterialTheme.colorScheme.surfaceContainer
+    val air = LocalAirPalette.current
+    val scheme = MaterialTheme.colorScheme
+    // Light keeps the white cookie and its shadow; on the dark pages a lighter fill and a faint edge carry the lobes.
+    val (fill, edge) = when {
+        air == null || !LocalThemeDark.current -> scheme.surfaceContainer to null
+        air.oled -> scheme.surfaceContainer to Color.White.copy(alpha = 0.12f)
+        else -> scheme.surfaceContainerHigh to Color.White.copy(alpha = 0.08f)
+    }
     val angle = connectionRotation(COOKIE_PERIOD_MS)
     val duck = themedDuck(size * DUCK_SHARE)
 
@@ -199,8 +222,13 @@ private fun WelcomeCookie(size: Dp) {
             Modifier.fillMaxSize()
                 .graphicsLayer { rotationZ = angle.value }
                 .drawWithCache {
-                    val path = cookiePath(Offset(this.size.width / 2, this.size.height / 2), this.size.minDimension / 2)
-                    onDrawBehind { drawPath(path, fill) }
+                    val stroke = 1.dp.toPx()
+                    // Inset by half the edge, so the stroke stays inside the cookie's bounds.
+                    val path = cookiePath(Offset(this.size.width / 2, this.size.height / 2), this.size.minDimension / 2 - stroke / 2)
+                    onDrawBehind {
+                        drawPath(path, fill)
+                        if (edge != null) drawPath(path, edge, style = Stroke(stroke))
+                    }
                 },
         )
         Image(duck, contentDescription = null, modifier = Modifier.size(size * DUCK_SHARE))
@@ -261,12 +289,11 @@ private fun WelcomeChips(actions: WelcomeActions, modifier: Modifier) {
 @Composable
 private fun WelcomeChip(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val dark = LocalThemeDark.current
     Row(
-        modifier.heightIn(min = 42.dp)
+        modifier.heightIn(min = 40.dp)
             .duckerSoftShadow(CircleShape)
             .clip(CircleShape)
-            .background(if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainer)
+            .background(welcomeControlFill())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = CHIP_EDGE),
         verticalAlignment = Alignment.CenterVertically,
@@ -277,6 +304,11 @@ private fun WelcomeChip(icon: ImageVector, label: String, onClick: () -> Unit, m
     }
 }
 
+/** The language pill and the chips: white with the soft shadow in Light, a raised grey on the dark pages. */
+@Composable
+private fun welcomeControlFill(): Color =
+    if (LocalThemeDark.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+
 @Composable
 private fun AddButton(onClick: () -> Unit, modifier: Modifier) {
     val air = LocalAirPalette.current ?: return
@@ -285,17 +317,12 @@ private fun AddButton(onClick: () -> Unit, modifier: Modifier) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
     ) {
         Text(
             stringResource(R.string.add_subscription),
             style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
             color = air.onProxySelectionBadge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        // The back arrow turned round: it mirrors itself in right-to-left languages, so this one points onward there too.
-        Icon(
-            Symbols.ArrowBack, contentDescription = null, tint = air.onProxySelectionBadge,
-            modifier = Modifier.size(20.dp).graphicsLayer { scaleX = -1f },
         )
     }
 }
@@ -314,7 +341,7 @@ private val HeadlineStyle = TextStyle(
     fontFamily = Onest,
     fontWeight = FontWeight.Normal,
     fontSize = 32.sp,
-    lineHeight = 36.sp,
+    lineHeight = 38.sp,
     letterSpacing = (-0.8).sp,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )

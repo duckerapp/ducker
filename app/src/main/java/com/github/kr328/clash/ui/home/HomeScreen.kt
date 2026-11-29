@@ -847,15 +847,15 @@ internal fun BrandHeader(
     onSettings: () -> Unit,
     onBird: (() -> Unit)?,
     update: HeaderUpdate?,
-    /** The Air welcome's headline takes the brand's place (D-605). */
-    title: Boolean = true,
+    /** In the brand's place: the Air welcome's language pill (D-605). */
+    leading: (@Composable () -> Unit)? = null,
 ) = BackdropTone {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
     ) {
-        if (title) BrandTitle(profile, onBird) else Spacer(Modifier.weight(1f))
+        if (leading == null) BrandTitle(profile, onBird) else Box(Modifier.weight(1f)) { leading() }
 
         // Icons [HeaderStep] apart, half the gap whole 48 dp targets left (the owner, 24.11). Side by side, never over
         // each other (Q-106: an overlapping theme button took the settings' touches): each target, 48 dp tall, reaches

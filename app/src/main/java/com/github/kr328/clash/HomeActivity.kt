@@ -1423,6 +1423,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                                 subscriptionsViewModel.showAdd(true)
                                                 pickSubscriptionFile.launch(arrayOf("*/*"))
                                             },
+                                            sheetOpen = subscriptionsState.adding || welcomeLanguage,
                                         ),
                                         backgroundNotice = backgroundNotice,
                                         onBackground = backgroundLeft?.let { step -> { openBackground(step) } },
