@@ -146,13 +146,7 @@ internal fun AirConnectionsScreen(
             return@LazyColumn
         }
 
-        item {
-            SearchField(
-                value = state.query, onValue = onSearch, hint = stringResource(R.string.connections_search),
-                modifier = Modifier.fillMaxWidth().height(48.dp), flatFill = scheme.surfaceContainer,
-            )
-        }
-
+        // The routes over the search (the owner, 30.11).
         item {
             val vias = ConnectionVia.entries
             PillSegments(
@@ -164,6 +158,13 @@ internal fun AirConnectionsScreen(
                 selected = vias.indexOf(state.via),
                 onSelect = { onVia(vias[it]) },
                 onPage = true,
+            )
+        }
+
+        item {
+            SearchField(
+                value = state.query, onValue = onSearch, hint = stringResource(R.string.connections_search),
+                modifier = Modifier.fillMaxWidth().height(48.dp), flatFill = scheme.surfaceContainer,
             )
         }
 
