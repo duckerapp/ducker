@@ -277,6 +277,10 @@ fun BackLayer(
     // Composed while the container still shows; flips twice a run, not per frame.
     val morphShown by remember(morph) { derivedStateOf { morph != null && morph.progress.value > 0f } }
     val shown by rememberUpdatedState(visible)
+    // The system Back's card rather than the morph: from the gesture's first event until the screen opens again. Not
+    // by the flags alone: they are cleared by the effects a frame after a reopening, and that frame drew the whole
+    // screen in place over Home before it grew from the pill (the owner, 29.11).
+    val card = { morph != null && (leaving || morph.gesture) && !(shown && away) }
     val morphScrim = if (LocalThemeDark.current) MorphScrimDark else MorphScrimLight
     val morphFrom = MaterialTheme.colorScheme.surfaceContainer
 
@@ -368,7 +372,7 @@ fun BackLayer(
                 .graphicsLayer {
                     // The morph's container: the screen stays measured at full size, only its clip moves.
                     val m = morph?.progress?.value ?: 1f
-                    if (morph != null && !leaving && !morph.gesture && m < 1f) {
+                    if (morph != null && !card() && m < 1f) {
                         // Soft all the way: from the pill's round ends to the display's own corners (the owner, 29.11).
                         shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, screenCorner, m))
                         clip = true
@@ -420,7 +424,7 @@ fun BackLayer(
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (shown) continue
                             event.changes.forEach { it.consume() }
-                            if (event.type == PointerEventType.Press && !leaving && !morph.gesture &&
+                            if (event.type == PointerEventType.Press && !card() &&
                                 event.changes.any { morph.rect(morph.progress.value).contains(it.position) }
                             ) morph.onPill()
                         }
@@ -459,7 +463,7 @@ fun BackLayer(
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         // The gesture's card shows its screen whole.
-                        if (leaving || morph.gesture) return@graphicsLayer
+                        if (card()) return@graphicsLayer
                         val a = morph.content(morph.progress.value)
                         morph.contentShown = a
                         alpha = a
@@ -471,7 +475,7 @@ fun BackLayer(
                 Box(
                     Modifier.align(AbsoluteAlignment.TopLeft).clearAndSetSemantics {}.graphicsLayer {
                         val p = morph.progress.value
-                        val a = if (leaving || morph.gesture) 0f else morph.face(p)
+                        val a = if (card()) 0f else morph.face(p)
                         morph.faceShown = a
                         alpha = a
                         if (a > 0f) {
