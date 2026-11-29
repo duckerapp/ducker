@@ -341,11 +341,16 @@ internal data class AirSegmentColors(val track: Color, val pill: Color)
 private val LightSegments = AirSegmentColors(Color(0xFFEFEFEF), Color.White)
 private val DarkSegments = AirSegmentColors(Color(0xFF171717), Color(0xFF2F2F2F))
 private val OledSegments = DarkSegments.copy(track = Color(0xFF121212))
+// On the page itself the card's track merged with the gray page (the owner, 30.11): a step deeper in light, a step
+// up in dark; OLED keeps its hairline.
+private val LightPageSegments = LightSegments.copy(track = Color(0xFFE3E3E3))
+private val DarkPageSegments = DarkSegments.copy(track = Color(0xFF1F1F1F))
 
-internal fun AirPalette.segments(dark: Boolean): AirSegmentColors = when {
+/** [onPage] — the track stands on the page, not on a card or a sheet. */
+internal fun AirPalette.segments(dark: Boolean, onPage: Boolean = false): AirSegmentColors = when {
     oled -> OledSegments
-    dark -> DarkSegments
-    else -> LightSegments
+    dark -> if (onPage) DarkPageSegments else DarkSegments
+    else -> if (onPage) LightPageSegments else LightSegments
 }
 
 /** A round button on a floating sheet: a step above the nested surface, the tone of the subscription card's circles. */

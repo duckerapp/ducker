@@ -108,13 +108,15 @@ fun PillSegments(
     showTrack: Boolean = true,
     selectedContainerColor: Color? = null,
     selectedContentColor: Color? = null,
+    /** Air: the control stands on the page, not on a card or a sheet, and takes the page's deeper track. */
+    onPage: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     // Air: a deeper track and a white (dark: raised gray) pill, one backing that rides with no ripple, as the dock's.
     val air = LocalAirPalette.current
     val airDark = LocalThemeDark.current
-    val airColors = air?.segments(airDark)
+    val airColors = air?.segments(airDark, onPage)
 
     val scope = rememberCoroutineScope()
     val motion = scope.coroutineContext.motionScale > 0f

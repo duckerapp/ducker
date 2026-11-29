@@ -163,6 +163,7 @@ internal fun AirConnectionsScreen(
                 ),
                 selected = vias.indexOf(state.via),
                 onSelect = { onVia(vias[it]) },
+                onPage = true,
             )
         }
 
