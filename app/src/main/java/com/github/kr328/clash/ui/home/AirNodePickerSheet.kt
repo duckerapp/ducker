@@ -350,7 +350,7 @@ private fun PickerHeader(
                                 else -> R.string.all_nodes
                             },
                         ),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, letterSpacing = (-0.4).sp),
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -514,7 +514,8 @@ private fun PickerTile(
                     lineHeight = 18.sp,
                     letterSpacing = (-0.2).sp,
                 ),
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                // As on the Proxies tiles: Medium, the chosen node SemiBold.
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (selected) colors.selectedName else colors.name,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

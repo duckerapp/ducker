@@ -768,6 +768,10 @@ internal fun DuckerSheet(
                                 LocalFrosted provides (glass && pane == null),
                                 LocalFloatingSheet provides floating,
                             ) {
+                                // Air: one title style for every sheet, its own weight; elsewhere the bold headline.
+                                val titleTextStyle = titleStyle
+                                    ?: if (air != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall
+                                val titleWeight = if (air != null) null else FontWeight.Bold
                                 if (title != null) Column(
                                     modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
                                     horizontalAlignment = if (centerTitle) Alignment.CenterHorizontally else Alignment.Start,
@@ -776,8 +780,8 @@ internal fun DuckerSheet(
                                     if (titleAction == null) {
                                         Text(
                                             text = title,
-                                            style = titleStyle ?: MaterialTheme.typography.headlineSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            style = titleTextStyle,
+                                            fontWeight = titleWeight,
                                             textAlign = if (centerTitle) TextAlign.Center else null,
                                         )
                                     } else {
@@ -788,8 +792,8 @@ internal fun DuckerSheet(
                                             Text(
                                                 text = title,
                                                 modifier = Modifier.weight(1f),
-                                                style = titleStyle ?: MaterialTheme.typography.headlineSmall,
-                                                fontWeight = FontWeight.Bold,
+                                                style = titleTextStyle,
+                                                fontWeight = titleWeight,
                                             )
                                             Box(
                                                 if (floating) Modifier else

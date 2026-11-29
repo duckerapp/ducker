@@ -386,7 +386,7 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
         floating = true,
         floatingShadow = true,
         // Home's «Все узлы» title.
-        titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, letterSpacing = (-0.4).sp),
+        titleStyle = MaterialTheme.typography.titleLarge,
         titleAction = { SheetCloseButton(done) },
     ) {
         // A list entry the subscription no longer has stays here, so it can be unticked too.

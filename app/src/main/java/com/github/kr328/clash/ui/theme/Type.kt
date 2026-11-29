@@ -46,28 +46,36 @@ internal val DuckerTypography = with(Defaults) {
     )
 }
 
+/**
+ * Proportional figures by default: Onest's tabular digits are all as wide as «0», and in running text, dates and
+ * names they stood apart like typewriter type (D-323). Numbers that change while one looks ask for `tnum` themselves.
+ */
 private fun airText(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Float = 0f) = TextStyle(
     fontFamily = Onest,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = weight,
     letterSpacing = tracking.sp,
-    fontFeatureSettings = "tnum",
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )
 
+/** Onest at 400 read thin and loose on the light cards; 450 sits between it and the 500 of interactive rows. */
+private val AirBody = FontWeight(450)
+
+// Onest is a wide face: text from 13 sp up is drawn slightly tighter, small labels keep their air.
 internal val AirTypography = DuckerTypography.copy(
     displaySmall = airText(32, 38, FontWeight.Bold, -0.5f),
-    headlineSmall = airText(24, 30, FontWeight.Bold, -0.35f),
-    titleLarge = airText(20, 26, FontWeight.SemiBold, -0.2f),
-    titleMedium = airText(16, 22, FontWeight.SemiBold),
-    titleSmall = airText(15, 20, FontWeight.Medium),
-    bodyLarge = airText(16, 22),
-    bodyMedium = airText(14, 20),
-    bodySmall = airText(13, 18),
-    labelLarge = airText(14, 18, FontWeight.SemiBold),
+    headlineSmall = airText(24, 30, FontWeight.Bold, -0.5f),
+    // Every sheet title and Home's connection status.
+    titleLarge = airText(22, 26, FontWeight.SemiBold, -0.3f),
+    titleMedium = airText(16, 22, FontWeight.SemiBold, -0.2f),
+    titleSmall = airText(15, 20, FontWeight.Medium, -0.15f),
+    bodyLarge = airText(16, 22, AirBody, -0.15f),
+    bodyMedium = airText(14, 20, AirBody, -0.1f),
+    bodySmall = airText(13, 18, AirBody, -0.05f),
+    labelLarge = airText(14, 18, FontWeight.SemiBold, -0.1f),
     labelMedium = airText(12, 16, FontWeight.Medium),
     labelSmall = airText(11, 14, FontWeight.Medium),
 )
 
-internal val AirMetric = airText(13, 18, FontWeight.Medium)
+internal val AirMetric = airText(13, 18, FontWeight.Medium).copy(fontFeatureSettings = "tnum")

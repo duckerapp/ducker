@@ -274,7 +274,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -1640,13 +1639,8 @@ private fun AirConnectionCard(
     SideEffect {
         if (group != null) lastProtocol = protocol?.let { AirNodeProtocol(group.name, group.now, it) }
     }
-    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontSize = 22.sp,
-        lineHeight = 26.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.sp,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
+    // The sheets' title style: the status and the sheet titles are one size and weight.
+    val titleStyle = MaterialTheme.typography.titleLarge
     val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
 
     Card(
@@ -3381,7 +3375,8 @@ private fun SubscriptionCard(
                     else stringResource(R.string.traffic_unlimited),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Normal,
+                    // Air: the plan's lead line, a step firmer than the figures under the bar.
+                    fontWeight = if (air != null) FontWeight.Medium else FontWeight.Normal,
                 )
 
                 if (left != null) {
@@ -3417,7 +3412,8 @@ private fun SubscriptionCard(
                     // саму полосу, потом цифры к ней.
                     Text(
                         text = "${formatBytes(used)} ${stringResource(R.string.ducker_traffic_of, formatBytes(profile.total))}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = if (air != null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelMedium,
+                        fontWeight = if (air != null) FontWeight.Medium else null,
                         color = scheme.onSurfaceVariant,
                     )
                 }

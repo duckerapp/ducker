@@ -640,6 +640,8 @@ private fun ActiveCard(
                                 name = emoji?.second ?: shown.shownName,
                                 style = if (air != null) MaterialTheme.typography.titleMedium
                                 else LocalTextStyle.current.let { it.copy(fontSize = (it.fontSize.value + 1).sp) },
+                                // Air: not lighter than the other subscriptions' SemiBold names below it.
+                                fontWeight = if (air != null) FontWeight.SemiBold else FontWeight.Medium,
                             )
                             if (air != null) {
                                 ActiveStatusPill(
@@ -1248,8 +1250,8 @@ private fun ActiveDetails(
                         }
                         Text(
                             traffic,
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Normal,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
                             color = scheme.onSurfaceVariant,
                         )
                         return@FlowRow
