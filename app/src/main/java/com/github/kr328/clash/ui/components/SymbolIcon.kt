@@ -29,10 +29,16 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import kotlin.math.abs
 
 /**
- * The stroke every Air symbol is drawn with, whatever its size (D-611): the owner chose 1.8 dp after trying 1.9.
- * At one weight a symbol's stroke grows with its size, 1.1 dp at 16 dp and 1.7 dp at 24 dp.
+ * The stroke of every Air symbol from [AirIconFullSize] up (D-611): the owner chose 1.8 dp after trying 1.9. At one
+ * weight a symbol's stroke grows with its size, 1.1 dp at 16 dp and 1.7 dp at 24 dp.
  */
 internal val AirIconStroke = 1.8.dp
+
+/**
+ * Below this size a symbol keeps the proportions it has here, its stroke shrinking with it: at 1.8 dp a 16 dp symbol
+ * beside a label read too heavy (the owner, 30.11: Home's «Обновить», «Поддержка» and the favourite star).
+ */
+internal val AirIconFullSize = 20.dp
 
 /** Settings keep their lighter symbols at weight 500 (D-611); the screen provides `true`. */
 val LocalPlainIcons = staticCompositionLocalOf { false }
@@ -69,8 +75,8 @@ internal fun symbolStroke(target: Float): Pair<Int, Float> {
 }
 
 /**
- * Draws the weight whose stroke is nearest [AirIconStroke] at the drawn size; below it the outline is widened to the
- * stroke, as small symbols are thinner than it even at 700. One fill-and-stroke pass, so a translucent tint does not
+ * Draws the weight whose stroke is nearest [AirIconStroke] at the drawn size (scaled down below [AirIconFullSize]);
+ * below it the outline is widened to the stroke. One fill-and-stroke pass, so a translucent tint does not
  * darken where the two overlap.
  */
 private class SymbolPainter(vector: ImageVector, heavier: Array<String>) : Painter() {
@@ -95,7 +101,7 @@ private class SymbolPainter(vector: ImageVector, heavier: Array<String>) : Paint
 
     override fun DrawScope.onDraw() {
         if (size.minDimension <= 0f) return
-        val target = AirIconStroke.toPx() * GRID / size.minDimension
+        val target = AirIconStroke.toPx() * GRID / maxOf(size.minDimension, AirIconFullSize.toPx())
         val (index, widen) = symbolStroke(target)
         paint.style = if (widen > 0f) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
         paint.strokeWidth = widen

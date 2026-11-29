@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.github.kr328.clash.ui.components.AirIconStroke
 import com.github.kr328.clash.ui.theme.AirPalette
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.AirTravelColorSpring
@@ -1182,7 +1183,8 @@ private val ProxyTileText = PlatformTextStyle(includeFontPadding = false)
 internal val ProxyTileCheck = ImageVector.Builder("Proxy tile check", 11.dp, 11.dp, 11f, 11f)
     .path(
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 2.3f,
+        // Air's icon stroke at 11 dp (D-611), was 2.3 dp: «галочка … жирновато» (the owner, 30.11).
+        strokeLineWidth = AirIconStroke.value,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
     ) {

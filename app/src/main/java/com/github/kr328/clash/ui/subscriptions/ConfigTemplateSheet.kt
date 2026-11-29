@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.proxy.ProxyTileCheck
 import com.github.kr328.clash.ui.components.sheetSurface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -116,11 +117,12 @@ internal fun ConfigTemplateSheet(
                             if (running) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                             } else if (selected) {
+                                // The chosen node's badge and check on Proxies, one mark for every choice (D-611).
                                 Box(
-                                    Modifier.size(20.dp).background(air.proxySelectionBadge, CircleShape),
+                                    Modifier.size(18.dp).background(air.proxySelectionBadge, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Symbols.Check, null, Modifier.size(14.dp), tint = air.onProxySelectionBadge)
+                                    Icon(ProxyTileCheck, null, Modifier.size(11.dp), tint = air.onProxySelectionBadge)
                                 }
                             }
                         }
