@@ -183,6 +183,8 @@ import com.github.kr328.clash.ui.subscriptions.ConfigTemplateSheet
 import com.github.kr328.clash.ui.subscriptions.shownName
 import com.github.kr328.clash.ui.subscriptions.sendable
 import com.github.kr328.clash.ui.subscriptions.clipboardLink
+import com.github.kr328.clash.ui.home.WelcomeActions
+import com.github.kr328.clash.ui.settings.LanguagePicker
 import com.github.kr328.clash.ui.subscriptions.DeleteSubscriptionDialog
 import com.github.kr328.clash.ui.subscriptions.EditSubscriptionDialog
 import com.github.kr328.clash.ui.components.DuckerScaffold
@@ -858,6 +860,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     (subscriptionsState.busy || subscriptionsState.profiles.any { it.active })
                 val welcomed = remember { booleanArrayOf(false) }
                 val onboarding = (none || welcomed[0] && arriving).also { welcomed[0] = it }
+                // The language sheet from the Air welcome's pill (D-605).
+                var welcomeLanguage by remember { mutableStateOf(false) }
 
                 // На главную — доездом, а не прыжком: подсветка на панели в это время
                 // растягивается в кнопку, и обе к концу сходятся у левого края. Прыжком
@@ -1151,7 +1155,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         }
                     },
                     // Пока открыт экран поверх вкладок, панель уезжает вниз (D-96).
-                    dockShown = overlay == null,
+                    // The Air welcome has its own add button, so the dock stays away until a subscription comes (D-605).
+                    dockShown = overlay == null && !(onboarding && !tv && !glassOn),
                     // Подписок нет — вкладок будто и нет: панель становится одной кнопкой (D-98).
                     single = if (onboarding) stringResource(R.string.add_subscription) else null,
                     onSingle = { subscriptionsViewModel.showAdd(true) },
@@ -1405,6 +1410,20 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                         },
                                         onboarding = onboarding,
                                         outOfSpace = subscriptionsState.outOfSpace,
+                                        welcome = WelcomeActions(
+                                            onLanguage = { welcomeLanguage = true },
+                                            onAdd = { subscriptionsViewModel.showAdd(true) },
+                                            // Each chip opens the add sheet and starts its way in there (D-605).
+                                            onPaste = { if (paste()) subscriptionsViewModel.showAdd(true) },
+                                            onScan = {
+                                                subscriptionsViewModel.showAdd(true)
+                                                qrScanner.launch(false)
+                                            },
+                                            onFile = {
+                                                subscriptionsViewModel.showAdd(true)
+                                                pickSubscriptionFile.launch(arrayOf("*/*"))
+                                            },
+                                        ),
                                         backgroundNotice = backgroundNotice,
                                         onBackground = backgroundLeft?.let { step -> { openBackground(step) } },
                                         picker = picker,
@@ -1967,6 +1986,12 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     )
                 }
 
+                LanguagePicker(
+                    open = welcomeLanguage, selected = settingsState.language,
+                    onClose = { welcomeLanguage = false },
+                    onLanguage = { settingsViewModel.setLanguage(it) },
+                )
+
                 // Панель добавления живёт в композиции и после закрытия, пока уезжает вниз (D-99).
                 var addShown by remember { mutableStateOf(false) }
 
@@ -2441,7 +2466,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
      * Вставка из буфера: самый частый способ добавить подписку — скопировать ссылку
      * из чата с провайдером.
      */
-    private fun paste() {
+    private fun paste(): Boolean {
         val clip = getSystemService(ClipboardManager::class.java)
             ?.primaryClip
             ?.takeIf { it.itemCount > 0 }
@@ -2454,10 +2479,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         if (clip.isEmpty()) {
             Toast.makeText(this, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
 
-            return
+            return false
         }
 
         subscriptionsViewModel.setInput(clip)
+        return true
     }
 
     /**

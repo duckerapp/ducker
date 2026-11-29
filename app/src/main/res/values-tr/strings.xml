@@ -28,6 +28,11 @@
     <string name="add_subscription">Abonelik ekle</string>
     <string name="welcome_title">ducker’a hoş geldiniz</string>
     <string name="welcome_text">Bağlanmak için sağlayıcınızın aboneliğini bağlantı veya QR koduyla ekleyin.</string>
+    <!-- Air welcome (D-605): %1$s is the brand, drawn in bold. -->
+    <string name="welcome_air_title">%1$s uygulamasına hoş geldiniz</string>
+    <string name="welcome_air_hint">Aboneliği dilediğiniz yolla ekleyin</string>
+    <string name="welcome_air_paste">Yapıştır</string>
+    <string name="welcome_air_qr">QR kod</string>
     <string name="no_space_title">Telefonda yer kalmadı</string>
     <string name="no_space_hint">Biraz yer açın — abonelikleriniz ve ayarlarınız güvende</string>
     <string name="updating">Güncelleniyor…</string>

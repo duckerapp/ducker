@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.github.kr328.clash.ui.components.BackLayer
 import com.github.kr328.clash.ui.components.DuckerSheet
 import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 import com.github.kr328.clash.ui.components.TvLazyColumn
 import com.github.kr328.clash.ui.components.LocalTv
@@ -1847,6 +1848,37 @@ private fun settingsLanguages(): List<Pair<String, String>> = listOf(
     "fr" to "Français", "id" to "Bahasa Indonesia", "pt-BR" to "Português (Brasil)",
     "tr" to "Türkçe", "vi" to "Tiếng Việt",
 )
+
+/** The language sheet outside Settings (the Air welcome): the choice applies once the sheet has closed (D-508). */
+@Composable
+internal fun LanguagePicker(open: Boolean, selected: String, onClose: () -> Unit, onLanguage: (String) -> Unit) {
+    var mounted by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(open) { if (open) mounted = true }
+
+    if (mounted) {
+        SettingsLanguageSheet(
+            open = open, selected = selected, options = settingsLanguages(),
+            onSelect = { pending = it; onClose() },
+            onDismiss = { pending = null; onClose() },
+            onClosed = {
+                mounted = false
+                pending?.let { value -> pending = null; onLanguage(value) }
+            },
+        )
+    }
+}
+
+/** The app's current language by the name Settings lists it under, or in its own words when no row matches. */
+@Composable
+internal fun currentLanguageLabel(): String {
+    val locale: Locale = LocalConfiguration.current.locales[0]
+    val options = settingsLanguages().filter { it.first.isNotEmpty() }
+    return options.firstOrNull { it.first == locale.toLanguageTag() }?.second
+        // Through Locale on both sides: older Android reports Indonesian as the legacy "in".
+        ?: options.firstOrNull { Locale.forLanguageTag(it.first).language == locale.language }?.second
+        ?: locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+}
 
 // The system's language, not the app's (which LocalConfiguration carries): read again each time the sheet opens.
 @SuppressLint("NonObservableLocale")

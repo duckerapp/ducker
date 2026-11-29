@@ -28,6 +28,11 @@
     <string name="add_subscription">Tambah langganan</string>
     <string name="welcome_title">Selamat datang di ducker</string>
     <string name="welcome_text">Untuk terhubung, tambahkan langganan dari penyedia melalui tautan atau kode QR.</string>
+    <!-- Air welcome (D-605): %1$s is the brand, drawn in bold. -->
+    <string name="welcome_air_title">Selamat datang di %1$s</string>
+    <string name="welcome_air_hint">Tambahkan langganan dengan cara apa pun</string>
+    <string name="welcome_air_paste">Tempel</string>
+    <string name="welcome_air_qr">Kode QR</string>
     <string name="no_space_title">Penyimpanan ponsel penuh</string>
     <string name="no_space_hint">Kosongkan sebagian ruang — langganan dan pengaturan Anda aman</string>
     <string name="updating">Memperbarui…</string>

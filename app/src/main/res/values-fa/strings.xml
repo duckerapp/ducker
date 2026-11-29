@@ -28,6 +28,11 @@
     <string name="add_subscription">افزودن اشتراک</string>
     <string name="welcome_title">به ducker خوش آمدید</string>
     <string name="welcome_text">برای اتصال، اشتراک ارائه‌دهنده خود را با لینک یا کد QR اضافه کنید.</string>
+    <!-- Air welcome (D-605): %1$s is the brand, drawn in bold. -->
+    <string name="welcome_air_title">به %1$s خوش آمدید</string>
+    <string name="welcome_air_hint">اشتراک را به هر روشی که می‌خواهید اضافه کنید</string>
+    <string name="welcome_air_paste">چسباندن</string>
+    <string name="welcome_air_qr">کد QR</string>
     <string name="no_space_title">حافظهٔ گوشی پر شده است</string>
     <string name="no_space_hint">کمی فضا آزاد کنید — اشتراک‌ها و تنظیمات شما سالم‌اند</string>
     <string name="updating">در حال به‌روزرسانی…</string>

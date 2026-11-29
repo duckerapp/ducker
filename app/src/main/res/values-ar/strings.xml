@@ -28,6 +28,11 @@
     <string name="add_subscription">إضافة اشتراك</string>
     <string name="welcome_title">مرحبًا بك في ducker</string>
     <string name="welcome_text">للاتصال، أضف اشتراك مزوّد الخدمة عبر رابط أو رمز QR.</string>
+    <!-- Air welcome (D-605): %1$s is the brand, drawn in bold. -->
+    <string name="welcome_air_title">مرحبًا بك في %1$s</string>
+    <string name="welcome_air_hint">أضف اشتراكًا بالطريقة التي تناسبك</string>
+    <string name="welcome_air_paste">لصق</string>
+    <string name="welcome_air_qr">رمز QR</string>
     <string name="no_space_title">نفدت مساحة التخزين في الهاتف</string>
     <string name="no_space_hint">أفرغ بعض المساحة — اشتراكاتك وإعداداتك سليمة</string>
     <string name="updating">جارٍ التحديث…</string>

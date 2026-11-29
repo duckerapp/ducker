@@ -28,6 +28,11 @@
     <string name="add_subscription">Añadir suscripción</string>
     <string name="welcome_title">Te damos la bienvenida a ducker</string>
     <string name="welcome_text">Para conectarte, añade la suscripción de tu proveedor mediante un enlace o código QR.</string>
+    <!-- Air welcome (D-605): %1$s is the brand, drawn in bold. -->
+    <string name="welcome_air_title">Te damos la bienvenida a %1$s</string>
+    <string name="welcome_air_hint">Añade una suscripción como prefieras</string>
+    <string name="welcome_air_paste">Pegar</string>
+    <string name="welcome_air_qr">Código QR</string>
     <string name="no_space_title">El teléfono se quedó sin espacio</string>
     <string name="no_space_hint">Libera espacio: tus suscripciones y ajustes están a salvo</string>
     <string name="updating">Actualizando…</string>

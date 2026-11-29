@@ -322,6 +322,8 @@ fun HomeScreen(
     onboarding: Boolean = false,
     /** The subscriptions could not be read for want of space: the welcome says that instead (Q-104). */
     outOfSpace: Boolean = false,
+    /** The Air welcome's own ways in (D-605); the other styles add through the dock's single button. */
+    welcome: WelcomeActions? = null,
     /** Карточка про работу в фоне; `null` — не показывать (D-109). */
     backgroundNotice: BackgroundNotice? = null,
     /** «Работа в фоне» from the card of a VPN the system closed (F-418); `null` — nothing to set up there. */
@@ -384,7 +386,11 @@ fun HomeScreen(
     // мягкая: после первой подписки главная проявляется на месте приветствия.
     Crossfade(targetState = onboarding, animationSpec = tween(ONBOARDING_MS), label = "onboarding") { first ->
         if (first) {
-            Welcome(onSettings, onBird, header, headerUpdate, appCards, outOfSpace, modifier.padding(contentPadding))
+            if (LocalAirPalette.current != null && welcome != null) {
+                AirWelcome(onSettings, onBird, headerUpdate, appCards, outOfSpace, welcome, contentPadding, modifier)
+            } else {
+                Welcome(onSettings, onBird, header, headerUpdate, appCards, outOfSpace, modifier.padding(contentPadding))
+            }
         } else {
             HomeRegular(
                 state = state,
@@ -836,13 +842,20 @@ private fun HomeSkeleton(compact: Boolean) {
 }
 
 @Composable
-private fun BrandHeader(profile: Profile?, onSettings: () -> Unit, onBird: (() -> Unit)?, update: HeaderUpdate?) = BackdropTone {
+internal fun BrandHeader(
+    profile: Profile?,
+    onSettings: () -> Unit,
+    onBird: (() -> Unit)?,
+    update: HeaderUpdate?,
+    /** The Air welcome's headline takes the brand's place (D-605). */
+    title: Boolean = true,
+) = BackdropTone {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
     ) {
-        BrandTitle(profile, onBird)
+        if (title) BrandTitle(profile, onBird) else Spacer(Modifier.weight(1f))
 
         // Icons [HeaderStep] apart, half the gap whole 48 dp targets left (the owner, 24.11). Side by side, never over
         // each other (Q-106: an overlapping theme button took the settings' touches): each target, 48 dp tall, reaches
@@ -907,7 +920,7 @@ internal fun RowScope.BrandTitle(profile: Profile?, onBird: (() -> Unit)? = null
  * does not look like a button.
  */
 @Composable
-private fun birdTaps(onBird: (() -> Unit)?): Modifier {
+internal fun birdTaps(onBird: (() -> Unit)?): Modifier {
     if (onBird == null) return Modifier
 
     val view = LocalView.current
@@ -2040,7 +2053,7 @@ private fun AirConnectionWave(
 }
 
 @Composable
-private fun connectionRotation(periodMillis: Int?): State<Float> {
+internal fun connectionRotation(periodMillis: Int?): State<Float> {
     val angle = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(periodMillis) {
         if (periodMillis == null) return@LaunchedEffect
@@ -2808,7 +2821,7 @@ private fun AppCard(
 }
 
 /** The new version Home's header offers after «Позже» on its card. */
-private class HeaderUpdate(val version: String, val onOpen: () -> Unit)
+internal class HeaderUpdate(val version: String, val onOpen: () -> Unit)
 
 /** The header's update button: a circled arrow with a small status dot. */
 @Composable
