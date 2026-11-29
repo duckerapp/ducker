@@ -41,9 +41,10 @@ Apache 2.0); **Coil** с OkHttp (Apache 2.0) — картинки; **zxing-cpp**
   уведомление лежат в самом приложении, в `app/src/main/assets/licenses/`. Им же набран сайт —
   урезанным до латиницы и кириллицы, начертания 400–900 (`site/docs/assets/fonts/`, вместе с
   лицензией).
-- **Material Symbols** — Google, Apache License 2.0. Все значки приложения: стиль Rounded, вес
-  500, контуры без изменений из npm-пакета `@material-symbols/svg-500` 0.47.6, хранятся векторами
-  в `ui/components/Symbols.kt`, их пишет `scripts/material-symbols.py`. Лицензия и уведомление —
+- **Material Symbols** — Google, Apache License 2.0. Все значки приложения: стиль Rounded, веса
+  500, 600 и 700, контуры из npm-пакетов `@material-symbols/svg-500`, `-600` и `-700` 0.47.6
+  хранятся без изменений в `ui/components/Symbols.kt` и `SymbolWeights.kt`, их пишет
+  `scripts/material-symbols.py`; мелкие значки рисуются с утолщённой линией. Лицензия и уведомление —
   в `app/src/main/assets/licenses/`.
 
 ## Код

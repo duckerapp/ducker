@@ -42,9 +42,10 @@ Their licences ship inside the app, in `app/src/main/assets/licenses/`: `librari
   (`scripts/onest-space.py`). Its license and
   notice ship inside the app, in `app/src/main/assets/licenses/`. The website is set in it too,
   cut down to Latin and Cyrillic, weights 400–900 (`site/docs/assets/fonts/`, with its license).
-- **Material Symbols** — Google, Apache License 2.0. Every icon in the app: style Rounded, weight
-  500, unmodified outlines from the npm package `@material-symbols/svg-500` 0.47.6, stored as
-  vectors in `ui/components/Symbols.kt` by `scripts/material-symbols.py`. License and notice in
+- **Material Symbols** — Google, Apache License 2.0. Every icon in the app: style Rounded, weights
+  500, 600 and 700, outlines from the npm packages `@material-symbols/svg-500`, `-600` and `-700`
+  0.47.6, stored unmodified in `ui/components/Symbols.kt` and `SymbolWeights.kt` by
+  `scripts/material-symbols.py`; small icons are drawn with a widened line. License and notice in
   `app/src/main/assets/licenses/`.
 
 ## Code
