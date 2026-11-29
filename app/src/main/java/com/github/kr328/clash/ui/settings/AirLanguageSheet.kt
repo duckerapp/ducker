@@ -94,12 +94,6 @@ internal fun AirLanguageSheet(
                     }
                 }
             }
-            Text(
-                stringResource(R.string.settings_language_immediate),
-                modifier = Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
         }
     }
 }
