@@ -999,7 +999,8 @@ private fun GroupHeader(
                         group.name.isolated(),
                         modifier = Modifier.heightIn(min = line).wrapContentHeight(),
                         style = title.copy(lineHeight = 1.25.em),
-                        fontWeight = FontWeight.Medium,
+                        // Air: a touch firmer than Medium (the owner, 30.11).
+                        fontWeight = if (air != null) FontWeight(550) else FontWeight.Medium,
                         maxLines = if (softControl) 2 else Int.MAX_VALUE,
                         overflow = if (softControl) TextOverflow.Ellipsis else TextOverflow.Clip,
                     )

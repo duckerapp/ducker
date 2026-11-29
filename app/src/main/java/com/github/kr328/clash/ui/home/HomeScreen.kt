@@ -1675,7 +1675,8 @@ private fun AirConnectionCard(
                                     AirConnection.Connecting -> stringResource(R.string.hero_connecting).trimEnd('…', '.')
                                     AirConnection.Connected -> stringResource(R.string.hero_protected)
                                 },
-                                style = titleStyle,
+                                // A touch over the sheet titles' SemiBold (the owner, 30.11).
+                                style = titleStyle.copy(fontWeight = FontWeight(650)),
                                 color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
                             )
                         }
