@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import com.github.kr328.clash.ui.components.AirIconStroke
+import com.github.kr328.clash.ui.components.AirIconFullSize
 import com.github.kr328.clash.ui.components.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -124,7 +125,7 @@ private val ChevronGlyph = controlGlyph("Proxy chevron") {
     lineTo(17.5f, 9.25f)
 }
 
-private val PingGlyph = controlGlyph("Proxy pulse") {
+private val PulsePath: PathBuilder.() -> Unit = {
     moveTo(2f, 12f)
     lineTo(6.5f, 12f)
     lineTo(9.5f, 6.5f)
@@ -132,6 +133,20 @@ private val PingGlyph = controlGlyph("Proxy pulse") {
     lineTo(17f, 12f)
     lineTo(22f, 12f)
 }
+
+private val PingGlyph = controlGlyph("Proxy pulse", PulsePath)
+
+/**
+ * The same pulse as an 18 dp symbol: «Все узлы» on Home draws it where its lightning was, at the stroke an Air symbol
+ * of that size gets (D-611, scaled below [AirIconFullSize]).
+ */
+internal val PingSymbol: ImageVector = ImageVector.Builder("Ping", 18.dp, 18.dp, 24f, 24f).path(
+    stroke = SolidColor(Color.Black),
+    strokeLineWidth = AirIconStroke.value * 24f / AirIconFullSize.value,
+    strokeLineCap = StrokeCap.Round,
+    strokeLineJoin = StrokeJoin.Round,
+    pathBuilder = PulsePath,
+).build()
 
 private fun controlGlyph(name: String, nodes: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, GlyphSize, GlyphSize, 24f, 24f).path(

@@ -101,6 +101,7 @@ import com.github.kr328.clash.ui.components.named
 import com.github.kr328.clash.ui.proxy.NodeState
 import com.github.kr328.clash.ui.proxy.ProxyGroupState
 import com.github.kr328.clash.ui.proxy.ProxyState
+import com.github.kr328.clash.ui.proxy.PingSymbol
 import com.github.kr328.clash.ui.proxy.ProxyTileCheck
 import com.github.kr328.clash.ui.theme.AirProxyTileShape
 import com.github.kr328.clash.ui.theme.AirPalette
@@ -371,7 +372,7 @@ private fun PickerHeader(
                     )
                 } else null
                 PickerIconButton(
-                    icon = Symbols.FlashOn,
+                    icon = PingSymbol,
                     label = stringResource(if (checking) R.string.checking else R.string.node_picker_ping),
                     enabled = canCheck && !searchOpen,
                     onClick = onCheck,
