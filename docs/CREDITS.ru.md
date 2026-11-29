@@ -36,7 +36,8 @@ Apache 2.0); **Coil** с OkHttp (Apache 2.0) — картинки; **zxing-cpp**
 ## Шрифт и значки
 
 - **Onest** — The Onest Project Authors (Дмитрий Волошин, Андрей Кудрявцев), SIL Open Font
-  License 1.1. Шрифт интерфейса, без изменений: версия 2.001 из Google Fonts. Лицензия и
+  License 1.1. Шрифт интерфейса: версия 2.001 из Google Fonts с более узким пробелом между словами
+  (`scripts/onest-space.py`). Лицензия и
   уведомление лежат в самом приложении, в `app/src/main/assets/licenses/`. Им же набран сайт —
   урезанным до латиницы и кириллицы, начертания 400–900 (`site/docs/assets/fonts/`, вместе с
   лицензией).

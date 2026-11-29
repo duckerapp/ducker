@@ -38,7 +38,8 @@ Their licences ship inside the app, in `app/src/main/assets/licenses/`: `librari
 ## Font and icons
 
 - **Onest** — The Onest Project Authors (Dmitri Voloshin, Andrey Kudryavtsev), SIL Open Font
-  License 1.1. The interface font, unmodified: version 2.001 from Google Fonts. Its license and
+  License 1.1. The interface font: version 2.001 from Google Fonts with a narrower word space
+  (`scripts/onest-space.py`). Its license and
   notice ship inside the app, in `app/src/main/assets/licenses/`. The website is set in it too,
   cut down to Latin and Cyrillic, weights 400–900 (`site/docs/assets/fonts/`, with its license).
 - **Material Symbols** — Google, Apache License 2.0. Every icon in the app: style Rounded, weight
