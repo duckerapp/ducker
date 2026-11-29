@@ -258,7 +258,7 @@ private fun NodeChip(number: Int, name: String, missing: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text("$number", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, color = scheme.onSurfaceVariant)
+        Text("$number", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurfaceVariant)
         Text(
             name.asName(), style = MaterialTheme.typography.labelMedium.named(),
             color = if (missing) scheme.onSurfaceVariant else scheme.onSurface,
@@ -423,7 +423,7 @@ private fun AirNodesSheet(open: Boolean, state: MobilePage, onDone: (List<String
                         CheckBadge(ticked, colors.badge, size = 18.dp) {
                             Text(
                                 "$number",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp, fontFeatureSettings = "tnum"),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.check,
                             )

@@ -111,7 +111,7 @@ internal fun ConfigTemplateSheet(
                                 text = stringResource(option.title),
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (selected) FontWeight.SemiBold else if (air != null) FontWeight.Medium else FontWeight.Normal,
                             )
                             if (running) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -178,7 +178,7 @@ internal fun ConfigTemplateSheet(
                         Text(
                             text = stringResource(option.title),
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            fontWeight = if (selected) FontWeight.SemiBold else if (air != null) FontWeight.Medium else FontWeight.Normal,
                         )
                         Text(
                             text = stringResource(option.hint),

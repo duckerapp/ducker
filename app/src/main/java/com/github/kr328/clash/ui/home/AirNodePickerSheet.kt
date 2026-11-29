@@ -528,7 +528,7 @@ private fun PickerTile(
                 Text(
                     delay,
                     modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.labelMedium,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

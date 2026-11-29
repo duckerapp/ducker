@@ -47,8 +47,8 @@ internal val DuckerTypography = with(Defaults) {
 }
 
 /**
- * Proportional figures by default: Onest's tabular digits are all as wide as «0», and in running text, dates and
- * names they stood apart like typewriter type (D-323). Numbers that change while one looks ask for `tnum` themselves.
+ * Proportional figures: Onest's tabular digits are all as wide as «0» and stood apart like typewriter type (D-323),
+ * in pings and byte counters too. Only the session timers, ticking every second, ask for `tnum` themselves.
  */
 private fun airText(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Float = 0f) = TextStyle(
     fontFamily = Onest,
@@ -78,4 +78,4 @@ internal val AirTypography = DuckerTypography.copy(
     labelSmall = airText(11, 14, FontWeight.Medium),
 )
 
-internal val AirMetric = airText(13, 18, FontWeight.Medium).copy(fontFeatureSettings = "tnum")
+internal val AirMetric = airText(13, 18, FontWeight.Medium)

@@ -925,10 +925,13 @@ private fun AppPicker(
 
 @Composable
 private fun Labeled(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // In an Air sheet the label reads like the subscription editor's field labels.
+    val sheet = LocalAirPalette.current != null && LocalFloatingSheet.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (sheet) 5.dp else 8.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            modifier = if (sheet) Modifier.padding(start = 4.dp) else Modifier,
+            style = if (sheet) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 

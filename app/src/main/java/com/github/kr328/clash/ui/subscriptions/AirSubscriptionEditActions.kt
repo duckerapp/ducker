@@ -160,7 +160,7 @@ private fun AirAutoUpdate(
         Text(
             detail,
             modifier = Modifier.widthIn(max = 118.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.bodyMedium,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.End,
             maxLines = 1,

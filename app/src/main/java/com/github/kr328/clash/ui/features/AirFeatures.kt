@@ -135,7 +135,7 @@ private fun FeatureCard(
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (address) FitLabel(
                 subtitle,
-                MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum", letterSpacing = (-0.3).sp),
+                MaterialTheme.typography.bodySmall.copy(letterSpacing = (-0.3).sp),
                 color = scheme.onSurfaceVariant,
             )
             else Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = if (wide) 1 else 2, overflow = TextOverflow.Ellipsis)

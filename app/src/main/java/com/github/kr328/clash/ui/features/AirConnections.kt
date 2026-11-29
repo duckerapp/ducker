@@ -243,7 +243,7 @@ private fun AppRow(group: AppConnections, many: Boolean, open: Boolean, onClick:
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(formatBytes(group.total), style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                Text(formatBytes(group.total), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                 if (many) {
                     val turn by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "App chevron")
                     Icon(
@@ -271,7 +271,7 @@ private fun ConnectionLine(row: ConnectionRow, onClick: () -> Unit) {
             Text(siteOf(row), style = MaterialTheme.typography.bodyMedium.named(), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 if (row.closed) stringResource(R.string.connections_closed) else formatBytes(row.total),
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
             )
         }
         RouteChip(row)
@@ -337,7 +337,7 @@ private fun ConnectionSheet(
                     Text(label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                     Text(
                         value.isolated(), modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum").named(),
+                        style = MaterialTheme.typography.bodyMedium.named(),
                         fontWeight = FontWeight.Medium, color = scheme.onSurface,
                         textAlign = TextAlign.End,
                     )

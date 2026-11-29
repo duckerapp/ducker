@@ -67,7 +67,7 @@ internal fun StatusBadge(text: String, modifier: Modifier = Modifier, on: Boolea
         if (on) Box(Modifier.size(6.dp).background(ink, CircleShape))
         Text(
             text,
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = ink,
             maxLines = 1,

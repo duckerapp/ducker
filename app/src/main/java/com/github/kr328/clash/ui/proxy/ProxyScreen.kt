@@ -1418,7 +1418,6 @@ private fun AirProxyTileDetails(protocol: String, delay: String, selected: Boole
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = 11.5.sp,
-                    fontFeatureSettings = "tnum",
                     platformStyle = ProxyTileText,
                 ),
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,

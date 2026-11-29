@@ -108,7 +108,8 @@ internal fun DuckerConfirmSheet(
                         onClick = onCancel,
                         tonal = true,
                         tonalColor = air.scheme.surfaceContainerHigh,
-                        compact = true,
+                        // Alone it is the sheet's main button, the size of «Сохранить»; beside «confirm» both stay compact.
+                        compact = confirmLabel != null,
                         modifier = modifier.focusRequester(safe),
                     )
                 }

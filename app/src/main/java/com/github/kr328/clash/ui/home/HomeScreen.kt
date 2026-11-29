@@ -2338,7 +2338,7 @@ private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Bo
         if (!running) last[0] = 0
 
         // Цифры одной ширины: пропорциональные каждую секунду чуть двигали строку.
-        val style = if (air != null) AirMetric else MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+        val style = (if (air != null) AirMetric else MaterialTheme.typography.labelMedium).copy(fontFeatureSettings = "tnum")
         val locale = LocalConfiguration.current.locales[0]
 
         // One width in both states: the dashes are narrower than the digits, and the title beside the pill
