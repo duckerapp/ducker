@@ -156,6 +156,10 @@
     <string name="ducker_active">Активна</string>
     <string name="provider_announcement">Анонс провайдера</string>
     <string name="announcement_read_more">Подробнее</string>
+    <!-- Status capsule of the Air alert card. -->
+    <string name="alert_error">Ошибка</string>
+    <string name="alert_warning">Внимание</string>
+    <string name="alert_tip">Совет</string>
     <string name="announcements">Уведомления</string>
     <string name="announcements_bell">Уведомления провайдеров</string>
     <string name="announcement_new">Новое</string>

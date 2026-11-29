@@ -142,6 +142,10 @@
     <string name="ducker_active">Etkin</string>
     <string name="provider_announcement">Sağlayıcı duyurusu</string>
     <string name="announcement_read_more">Devamını oku</string>
+    <!-- Status capsule of the Air alert card. -->
+    <string name="alert_error">Hata</string>
+    <string name="alert_warning">Uyarı</string>
+    <string name="alert_tip">İpucu</string>
     <string name="announcements">Duyurular</string>
     <string name="announcements_bell">Sağlayıcı duyuruları</string>
     <string name="announcement_new">Yeni</string>

@@ -142,6 +142,10 @@
     <string name="ducker_active">نشط</string>
     <string name="provider_announcement">إعلان مزوّد الخدمة</string>
     <string name="announcement_read_more">اقرأ المزيد</string>
+    <!-- Status capsule of the Air alert card. -->
+    <string name="alert_error">خطأ</string>
+    <string name="alert_warning">تنبيه</string>
+    <string name="alert_tip">نصيحة</string>
     <string name="announcements">الإعلانات</string>
     <string name="announcements_bell">إعلانات مزوّدي الخدمة</string>
     <string name="announcement_new">جديد</string>

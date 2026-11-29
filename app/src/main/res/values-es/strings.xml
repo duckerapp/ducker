@@ -142,6 +142,10 @@
     <string name="ducker_active">En uso</string>
     <string name="provider_announcement">Anuncio del proveedor</string>
     <string name="announcement_read_more">Leer más</string>
+    <!-- Status capsule of the Air alert card. -->
+    <string name="alert_error">Error</string>
+    <string name="alert_warning">Atención</string>
+    <string name="alert_tip">Consejo</string>
     <string name="announcements">Anuncios</string>
     <string name="announcements_bell">Anuncios de los proveedores</string>
     <string name="announcement_new">Nuevo</string>

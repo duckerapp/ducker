@@ -284,6 +284,9 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import com.github.kr328.clash.ui.components.DuckerCard as Card
+import com.github.kr328.clash.ui.components.AlertAction
+import com.github.kr328.clash.ui.components.AlertSeverity
+import com.github.kr328.clash.ui.components.DuckerAlertCard
 
 /**
  * Главная. Всё, ради чего человек открывает приложение, должно быть здесь: состояние,
@@ -631,10 +634,11 @@ private fun HomeRegular(
                     InfoCard(
                         stringResource(R.string.template_config),
                         Symbols.WarningAmber,
+                        severity = AlertSeverity.Warning,
                         action = stringResource(R.string.template_config_copy) to { onCopyError(profile.lastError) },
                     )
                 } else {
-                    InfoCard(stringResource(R.string.template_used), Symbols.Info)
+                    InfoCard(stringResource(R.string.template_used), Symbols.Info, severity = AlertSeverity.Info)
                 }
             }
 
@@ -644,6 +648,7 @@ private fun HomeRegular(
                 InfoCard(
                     stringResource(R.string.lockdown_offline),
                     Symbols.WarningAmber,
+                    severity = AlertSeverity.Warning,
                     action = stringResource(R.string.vpn_settings) to onVpnSettings,
                 )
             }
@@ -656,6 +661,8 @@ private fun HomeRegular(
                     is BackgroundNotice.Restricted -> InfoCard(
                         stringResource(R.string.background_restricted_card),
                         Symbols.ErrorOutline,
+                        severity = AlertSeverity.Warning,
+                        title = stringResource(R.string.background_restricted),
                         action = stringResource(R.string.background_allow) to backgroundNotice.onAllow,
                         secondary = stringResource(R.string.not_now) to backgroundNotice.onLater,
                     )
@@ -663,6 +670,8 @@ private fun HomeRegular(
                     is BackgroundNotice.Shell -> InfoCard(
                         stringResource(R.string.background_hint, stringResource(backgroundNotice.vendor.names)),
                         Symbols.ErrorOutline,
+                        severity = AlertSeverity.Warning,
+                        title = stringResource(R.string.background_title),
                         action = stringResource(R.string.background_hint_action) to backgroundNotice.onSetUp,
                     )
 
@@ -2712,6 +2721,32 @@ private fun AppUpdateCards(
     onWhatsNew: (() -> Unit)?,
     onUpdatedSeen: () -> Unit,
 ) {
+    if (LocalAirPalette.current != null) {
+        // On Air «Закрыть» and «Позже» are the card's ✕ (the owner, 29.11).
+        if (updated != null) {
+            DuckerAlertCard(
+                AlertSeverity.Info, stringResource(R.string.app_update_done_title, updated), null,
+                primary = onWhatsNew?.let { AlertAction(stringResource(R.string.app_update_whats_new), onClick = it) },
+                onDismiss = onUpdatedSeen,
+            )
+        }
+        if (update != null) {
+            val idle = !installing && progress == null
+            DuckerAlertCard(
+                AlertSeverity.Info,
+                when {
+                    installing -> stringResource(R.string.app_update_card_installing, update)
+                    progress != null -> stringResource(R.string.app_update_card_downloading, update, progress)
+                    else -> stringResource(R.string.app_update_card, update)
+                },
+                null,
+                primary = AlertAction(stringResource(R.string.update), onClick = onUpdate).takeIf { idle },
+                onDismiss = onLater?.takeIf { idle },
+            )
+        }
+        return
+    }
+
     // The update closed the app and Android does not let it reopen itself: this is where the
     // person learns that it worked, with or without notifications.
     if (updated != null) {
@@ -2894,7 +2929,20 @@ private fun InfoCard(
     icon: ImageVector = Symbols.Campaign,
     action: Pair<String, () -> Unit>? = null,
     secondary: Pair<String, () -> Unit>? = null,
+    severity: AlertSeverity = AlertSeverity.Info,
+    /** Air only: the other styles keep their single line of text. */
+    title: String? = null,
 ) {
+    if (LocalAirPalette.current != null) {
+        // On Air «Не сейчас» is the card's ✕ (the owner, 29.11).
+        DuckerAlertCard(
+            severity, title, text,
+            primary = action?.let { (label, onClick) -> AlertAction(label, onClick = onClick) },
+            onDismiss = secondary?.second,
+        )
+        return
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -2929,6 +2977,25 @@ private fun InfoCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LimitCard(profile: Profile, onSupport: (String) -> Unit, onRefresh: () -> Unit) {
+    if (LocalAirPalette.current != null) {
+        val support = providerLink(profile.supportUrl)?.let { AlertAction(stringResource(R.string.support)) { onSupport(it) } }
+        val refresh = AlertAction(stringResource(R.string.update), onClick = onRefresh)
+        DuckerAlertCard(
+            AlertSeverity.Error,
+            stringResource(
+                when (profile.hwidReason) {
+                    "max_devices" -> R.string.limit_max_devices
+                    "not_supported" -> R.string.limit_not_supported
+                    else -> R.string.limit_unknown
+                }
+            ),
+            profile.announce.ifEmpty { null },
+            primary = support ?: refresh,
+            secondary = listOfNotNull(refresh.takeIf { support != null }),
+        )
+        return
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -2996,6 +3063,19 @@ private fun StopCard(
         }
     }
 
+    if (LocalAirPalette.current != null) {
+        DuckerAlertCard(
+            AlertSeverity.Error,
+            stringResource(failure.stopTitle),
+            failure.text(LocalContext.current),
+            detail = failure.detail.takeIf { it.isNotBlank() }?.let { LogScrubber.scrub(it) },
+            primary = actions.firstOrNull()?.let { (label, onClick) -> AlertAction(label, onClick = onClick) },
+            secondary = actions.drop(1).map { (label, onClick) -> AlertAction(label, onClick = onClick) },
+            onDismiss = onDismiss,
+        )
+        return
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -3049,6 +3129,43 @@ private fun LinkFailedCard(
     onOpenProxies: () -> Unit,
     onFastest: (() -> Unit)?,
 ) {
+    if (LocalAirPalette.current != null) {
+        val known = nodeFailure(state.linkError)?.let { stringResource(it) }
+        DuckerAlertCard(
+            AlertSeverity.Error,
+            stringResource(R.string.link_failed),
+            stringResource(R.string.link_failed_hint),
+            // The node's address is scrubbed: this screen goes to support as a screenshot first (invariant 4).
+            detail = state.linkError.takeIf { it.isNotEmpty() && known == null }?.let { LogScrubber.scrub(it) },
+            primary = onFastest?.let {
+                AlertAction(
+                    stringResource(if (state.switching) R.string.link_fastest_busy else R.string.link_fastest),
+                    enabled = !state.switching, onClick = it,
+                )
+            },
+            secondary = listOf(
+                AlertAction(
+                    stringResource(if (state.checking) R.string.checking else R.string.link_check),
+                    enabled = !state.checking, onClick = onCheckLink,
+                ),
+                AlertAction(stringResource(R.string.link_other_node), onClick = onOpenProxies),
+            ),
+        ) {
+            val type = MaterialTheme.typography
+            if (known != null) {
+                Text(known, Modifier.padding(top = 4.dp), style = type.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Не ответил ни один узел — менять узел бесполезно, дело в сети.
+            if (state.noneAnswered) {
+                Text(
+                    stringResource(R.string.link_none_answered), Modifier.padding(top = 4.dp),
+                    style = type.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        return
+    }
+
     val tv = LocalTv.current
     // A step larger on a TV: beside the column of buttons the text has the room, and it is read from the sofa.
     val type = MaterialTheme.typography

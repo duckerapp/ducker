@@ -325,9 +325,26 @@ internal fun AirPalette.proxyTiles(dark: Boolean): AirProxyTileColors = when {
 @Immutable
 internal data class AirFieldNoticeColors(val fill: Color, val ink: Color)
 
+private val WarningFillLight = Color(0xFFC98212)
+private val WarningFillDark = Color(0xFFE5A93C)
+private val WarningInkLight = Color(0xFF9E630A)
+private val WarningInkDark = Color(0xFFF0B956)
+private val ErrorFillLight = Color(0xFFD9383A)
+private val ErrorFillDark = Color(0xFFF26D6E)
+private val ErrorInkLight = Color(0xFFC62828)
+private val ErrorInkDark = Color(0xFFF28B82)
+
 internal fun airFieldNoticeColors(dark: Boolean, warning: Boolean): AirFieldNoticeColors = when {
-    warning && dark -> AirFieldNoticeColors(Color(0xFFE5A93C).copy(alpha = 0.12f), Color(0xFFF0B956))
-    warning -> AirFieldNoticeColors(Color(0xFFC98212).copy(alpha = 0.09f), Color(0xFF9E630A))
-    dark -> AirFieldNoticeColors(Color(0xFFF26D6E).copy(alpha = 0.12f), Color(0xFFF28B82))
-    else -> AirFieldNoticeColors(Color(0xFFD9383A).copy(alpha = 0.08f), Color(0xFFC62828))
+    warning && dark -> AirFieldNoticeColors(WarningFillDark.copy(alpha = 0.12f), WarningInkDark)
+    warning -> AirFieldNoticeColors(WarningFillLight.copy(alpha = 0.09f), WarningInkLight)
+    dark -> AirFieldNoticeColors(ErrorFillDark.copy(alpha = 0.12f), ErrorInkDark)
+    else -> AirFieldNoticeColors(ErrorFillLight.copy(alpha = 0.08f), ErrorInkLight)
+}
+
+/** The status capsule of [com.github.kr328.clash.ui.components.DuckerAlertCard]: the field notice hues, a denser fill. */
+internal fun airAlertColors(dark: Boolean, warning: Boolean): AirFieldNoticeColors = when {
+    warning && dark -> AirFieldNoticeColors(WarningFillDark.copy(alpha = 0.14f), WarningInkDark)
+    warning -> AirFieldNoticeColors(WarningFillLight.copy(alpha = 0.11f), WarningInkLight)
+    dark -> AirFieldNoticeColors(ErrorFillDark.copy(alpha = 0.14f), ErrorInkDark)
+    else -> AirFieldNoticeColors(ErrorFillLight.copy(alpha = 0.10f), ErrorInkLight)
 }

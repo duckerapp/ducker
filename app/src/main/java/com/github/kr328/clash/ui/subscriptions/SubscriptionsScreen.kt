@@ -1,5 +1,8 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.components.AlertAction
+import com.github.kr328.clash.ui.components.AlertSeverity
+import com.github.kr328.clash.ui.components.DuckerAlertCard
 import com.github.kr328.clash.ui.components.GLASS_BANNER_SHIFT
 import com.github.kr328.clash.ui.components.ringInk
 import com.github.kr328.clash.ui.components.asName
@@ -104,6 +107,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Arrangement
@@ -419,7 +423,8 @@ fun SubscriptionsScreen(
 
                         UpdateErrorCard(
                             name = failed?.shownName,
-                            reason = state.updateError,
+                            // In the current language: the stored text keeps the one it failed in (F-689).
+                            reason = state.updateFailure?.text(LocalContext.current) ?: state.updateError,
                             failure = state.updateFailure,
                             // Что поможет именно при этой неудаче (D-227): подписка с карточки — та же.
                             action = when {
@@ -1520,6 +1525,25 @@ private fun UpdateErrorCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        // The new config was refused while the VPN keeps the previous one (D-207): a warning, not an error.
+        val reload = failure?.kind == Failure.Kind.Reload
+        DuckerAlertCard(
+            if (reload) AlertSeverity.Warning else AlertSeverity.Error,
+            when {
+                reload -> stringResource(R.string.config_reload_failed_title)
+                name != null -> stringResource(R.string.update_failed_named, name.isolated())
+                else -> stringResource(R.string.update_failed)
+            },
+            LogScrubber.scrub(reason),
+            modifier,
+            detail = failure?.detail?.takeIf { it.isNotBlank() }?.let { LogScrubber.scrub(it) },
+            primary = action?.let { (label, onClick) -> AlertAction(label, onClick = onClick) },
+            onDismiss = onDismiss,
+        )
+        return
+    }
+
     val scheme = MaterialTheme.colorScheme
     val button = remember { FocusRequester() }
     // On a TV the remote comes into the card on its button, and Left from ✕ goes back to it: the button stands below
