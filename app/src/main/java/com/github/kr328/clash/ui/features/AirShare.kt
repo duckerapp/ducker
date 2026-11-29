@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.PlatformTextStyle
@@ -237,7 +236,7 @@ private fun CopyTile(label: String, value: String, copied: Boolean, modifier: Mo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        FitLabel(value, MachineValue.copy(fontWeight = FontWeight.SemiBold), Modifier.weight(1f, fill = false), color = scheme.onSurface)
+        FitLabel(value, MachineValue, Modifier.weight(1f, fill = false), color = scheme.onSurface)
         Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
     }
 }
@@ -265,7 +264,7 @@ private fun ValueRow(label: String, value: String, copied: Boolean, onRefresh: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue.copy(fontSize = 15.sp), fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1)
+            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1)
             Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
         }
     }
@@ -310,10 +309,12 @@ private fun HowToConnect(locked: Boolean) {
 }
 
 private val TileShape = RoundedCornerShape(18.dp)
-/** Monospace digits centred in their line, without the font's padding: centred in a capsule to the eye (the owner, 29.11). */
+/**
+ * Values in Onest Medium with its own figures, as the rest of Air (the owner, D-611; was the system monospace), centred
+ * in their line without the font's padding: centred in a capsule to the eye (the owner, 29.11).
+ */
 private val MachineValue @Composable get() = MaterialTheme.typography.bodyLarge.copy(
-    fontFamily = FontFamily.Monospace,
-    fontFeatureSettings = "tnum",
+    fontWeight = FontWeight.Medium,
     fontSize = 14.sp,
     lineHeight = 18.sp,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
