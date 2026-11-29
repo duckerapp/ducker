@@ -36,6 +36,7 @@ import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.components.tvEdge
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.settings.SettingsGroupGap
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.settings.SettingsNavigationDivider
 import com.github.kr328.clash.ui.settings.SettingsNavigationGroup
 import com.github.kr328.clash.ui.settings.SettingsNavigationRow
@@ -54,7 +55,13 @@ fun FeaturesScreen(
     onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Open connections while the VPN runs, for Air's live badge; null while it does not. */
+    connections: Int? = null,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirFeaturesScreen(share, mobile, connections, onMobile, onConnections, onShare, onBack, modifier)
+        return
+    }
     val list = rememberLazyListState()
     val tv = LocalTv.current
 

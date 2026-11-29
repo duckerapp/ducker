@@ -40,7 +40,18 @@ data class ConnectionRow(
     val closed: Boolean = false,
     /** Marked on the card: most are TCP, so only UDP — calls, games, QUIC — is named. */
     val udp: Boolean = false,
-)
+    /** The rule that matched and the node it went out by, apart: Air's details sheet names each. */
+    val rule: String = "",
+    val node: String = "",
+    /** The IP it went to, when the app named a domain. */
+    val address: String = "",
+) {
+    /** Out past the VPN: the rule sent it DIRECT. */
+    val direct: Boolean get() = node.equals("DIRECT", ignoreCase = true)
+}
+
+/** Air's filter by where a connection went. */
+enum class ConnectionVia { All, Vpn, Direct }
 
 data class ConnectionsState(
     val loaded: Boolean = false,
@@ -55,9 +66,10 @@ data class ConnectionsState(
     val site: String? = null,
     /** The search: an app, a site, a rule or a node. */
     val query: String = "",
+    val via: ConnectionVia = ConnectionVia.All,
 ) {
     /** A tap or the search narrowed the list: «Сбросить» closes only what it shows. */
-    val narrowed: Boolean get() = app != null || site != null || query.isNotBlank()
+    val narrowed: Boolean get() = app != null || site != null || query.isNotBlank() || via != ConnectionVia.All
 }
 
 /**
@@ -118,6 +130,23 @@ class ConnectionsViewModel : ViewModel() {
 
     fun clearApp() = filter { it.copy(app = null, site = null) }
 
+    /** Air's details sheet: only the connection's app, or only its site within the app. */
+    fun only(row: ConnectionRow, site: Boolean) = filter { it.copy(app = row.app, site = if (site) row.site else null) }
+
+    fun via(via: ConnectionVia) = filter { it.copy(via = via) }
+
+    /** Air's details sheet: one connection closed, kept off the page as «Сбросить» keeps the ones it closed. */
+    fun close(context: Context, row: ConnectionRow) {
+        val app = context.applicationContext
+        viewModelScope.launch {
+            runCatching { withClash { closeConnections(listOf(row.id)) } }
+            epoch++
+            all = all - row.id
+            dropped = dropped + row.id
+            read(app)
+        }
+    }
+
     fun clearSite() = filter { it.copy(site = null) }
 
     fun search(query: String) = filter { it.copy(query = query) }
@@ -174,7 +203,7 @@ class ConnectionsViewModel : ViewModel() {
         _state.update { it.copy(loaded = true, count = open.size, speed = open.sumOf(ConnectionRow::speed)).shown() }
     }
 
-    private fun ConnectionsState.shown() = copy(rows = all.values.filtered(app, site, query))
+    private fun ConnectionsState.shown() = copy(rows = all.values.filtered(app, site, query, via))
 
     private fun appOf(context: Context, connection: Connection): ConnectionApp {
         val key = connectionKey(connection)
@@ -236,6 +265,9 @@ internal fun Connection.row(app: ConnectionApp, before: Long?, seconds: Double?)
         start = start,
         closed = closed,
         udp = network == "udp",
+        rule = rule,
+        node = chain.firstOrNull().orEmpty(),
+        address = address,
     )
 }
 
@@ -255,11 +287,17 @@ internal fun merge(before: Map<String, ConnectionRow>, read: List<ConnectionRow>
 }
 
 /** The newest first: a new connection comes on top, the others keep their order between refreshes. */
-internal fun Collection<ConnectionRow>.filtered(app: ConnectionApp?, site: String?, query: String = ""): List<ConnectionRow> {
+internal fun Collection<ConnectionRow>.filtered(
+    app: ConnectionApp?,
+    site: String?,
+    query: String = "",
+    via: ConnectionVia = ConnectionVia.All,
+): List<ConnectionRow> {
     val words = query.trim()
 
     return filter {
         (app == null || it.app.key == app.key) && (site == null || it.site == site) &&
+            (via == ConnectionVia.All || it.direct == (via == ConnectionVia.Direct)) &&
             (words.isEmpty() || listOfNotNull(it.app.label, it.app.packageName, it.site, it.route).any { field -> field.contains(words, ignoreCase = true) })
     }.sortedWith(compareByDescending<ConnectionRow> { it.start }.thenBy { it.id })
 }

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.service.model.NetworkKind
 import com.github.kr328.clash.ui.components.DuckerSheet
 import com.github.kr328.clash.ui.components.ScreenHeader
@@ -111,6 +112,10 @@ fun MobileScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirMobileScreen(state, onTurn, onProvider, onProfile, onNodes, onBack, modifier)
+        return
+    }
     val settings = state.settings
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()

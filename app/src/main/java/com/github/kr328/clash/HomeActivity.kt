@@ -165,6 +165,7 @@ import com.github.kr328.clash.ui.logs.LogsViewModel
 import com.github.kr328.clash.ui.apps.AppsViewModel
 import com.github.kr328.clash.ui.probe.ProbeScreen
 import com.github.kr328.clash.ui.features.ConnectionsScreen
+import com.github.kr328.clash.ui.features.ConnectionVia
 import com.github.kr328.clash.ui.features.ConnectionsViewModel
 import com.github.kr328.clash.ui.features.ShareScreen
 import com.github.kr328.clash.ui.features.ShareViewModel
@@ -563,7 +564,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 val closeConnections = {
                     showConnections = false
 
-                    connectionsViewModel.stop()
+                    // Air's hub under it keeps counting.
+                    if (!showFeatures || tv || glassOn) connectionsViewModel.stop()
                 }
                 val closeMobile = {
                     showMobile = false
@@ -636,6 +638,13 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                     // The card says what is set for the mobile network.
                     if (showFeatures) mobileViewModel.load(this@HomeActivity)
+                }
+
+                // Air's hub shows the open connections live: the reading runs while the hub is up and the VPN on.
+                val hubCounts = showFeatures && state.running && !tv && !glassOn
+                LaunchedEffect(hubCounts, showConnections) {
+                    if (hubCounts) connectionsViewModel.start(this@HomeActivity)
+                    else if (!showConnections) connectionsViewModel.stop()
                 }
                 val mobileState by mobileViewModel.state.collectAsState()
                 val appsState by appsViewModel.state.collectAsState()
@@ -1742,6 +1751,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         FeaturesScreen(
                             share = shareState,
                             mobile = mobileState,
+                            connections = connectionsState.count.takeIf { hubCounts && connectionsState.loaded },
                             onMobile = {
                                 showMobile = true
 
@@ -1751,6 +1761,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 showConnections = true
 
                                 connectionsViewModel.start(this@HomeActivity)
+                                // Already reading for the hub: the page still opens unfiltered.
+                                connectionsViewModel.clearApp()
+                                connectionsViewModel.search("")
+                                connectionsViewModel.via(ConnectionVia.All)
                             },
                             onShare = { showShare = true },
                             onBack = closeFeatures,
@@ -1773,6 +1787,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                             onClearSite = { connectionsViewModel.clearSite() },
                             onSearch = { connectionsViewModel.search(it) },
                             onCloseAll = { connectionsViewModel.closeAll(this@HomeActivity) },
+                            onVia = { connectionsViewModel.via(it) },
+                            onOnly = { row, site -> connectionsViewModel.only(row, site) },
+                            onClose = { connectionsViewModel.close(this@HomeActivity, it) },
                             onBack = closeConnections,
                             modifier = layerModifier(listInsets),
                         )

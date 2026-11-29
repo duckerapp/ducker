@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.common.util.formatSpeed
 import com.github.kr328.clash.ui.apps.AppIcon
 import com.github.kr328.clash.ui.apps.CountBesidePills
@@ -82,7 +83,14 @@ fun ConnectionsScreen(
     onCloseAll: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onVia: (ConnectionVia) -> Unit = {},
+    onOnly: (ConnectionRow, Boolean) -> Unit = { _, _ -> },
+    onClose: (ConnectionRow) -> Unit = {},
 ) {
+    if (LocalAirPalette.current != null) {
+        AirConnectionsScreen(state, running, onClearApp, onClearSite, onSearch, onCloseAll, onVia, onOnly, onClose, onBack, modifier)
+        return
+    }
     val list = rememberLazyListState()
     val context = LocalContext.current
     // On a phone the settings pages' type and insets (the owner, 24.11); a TV keeps its own.
@@ -270,7 +278,7 @@ private const val CLOSED_ALPHA = 0.5f
 
 /** The app's icon; ours for the core's own connections; a plain mark when Android named nobody. */
 @Composable
-private fun AppMark(app: ConnectionApp) {
+internal fun AppMark(app: ConnectionApp) {
     val size = 36.dp
 
     when {
@@ -299,7 +307,7 @@ private fun AppMark(app: ConnectionApp) {
 }
 
 @Composable
-private fun appLabel(app: ConnectionApp): String = when (app.kind) {
+internal fun appLabel(app: ConnectionApp): String = when (app.kind) {
     ConnectionApp.Kind.App -> app.label
     ConnectionApp.Kind.Core -> stringResource(R.string.connections_core)
     ConnectionApp.Kind.Shared -> stringResource(R.string.connections_shared, app.label.isolated())

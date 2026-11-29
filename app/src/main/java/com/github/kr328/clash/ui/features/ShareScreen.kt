@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.Symbols
@@ -68,6 +69,10 @@ fun ShareScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirShareScreen(state, onTurn, onPassword, onNewPassword, onBack, modifier)
+        return
+    }
     val list = rememberLazyListState()
     val usable = state.running && !state.closed
     // On a phone the settings pages' rows and type (the owner, 24.11); a TV keeps its cards.
