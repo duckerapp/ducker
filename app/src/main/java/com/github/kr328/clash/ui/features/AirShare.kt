@@ -264,7 +264,7 @@ private fun ValueRow(label: String, value: String, copied: Boolean, onRefresh: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1)
+            Text(if (copied) stringResource(R.string.share_copied) else value, style = MachineValue, color = scheme.onSurface, maxLines = 1)
             Icon(if (copied) Symbols.Check else Symbols.ContentCopy, null, Modifier.size(15.dp), tint = scheme.onSurfaceVariant)
         }
     }

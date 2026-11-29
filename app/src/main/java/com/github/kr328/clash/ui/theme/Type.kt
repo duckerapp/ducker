@@ -14,7 +14,7 @@ import com.github.kr328.clash.R
 /** One bundled variable font supplies the weights used by the existing Material text roles. */
 @OptIn(ExperimentalTextApi::class)
 internal val Onest = FontFamily(
-    listOf(400, 450, 500, 600, 700, 900).map { weight ->
+    listOf(400, 450, 500, 600, 650, 700, 900).map { weight ->
         Font(
             resId = R.font.onest,
             weight = FontWeight(weight),
@@ -65,7 +65,8 @@ private val AirBody = FontWeight(450)
 // Onest is a wide face: text from 13 sp up is drawn slightly tighter, small labels keep their air.
 internal val AirTypography = DuckerTypography.copy(
     displaySmall = airText(32, 38, FontWeight.Bold, -0.5f),
-    headlineSmall = airText(24, 30, FontWeight.Bold, -0.5f),
+    // Page titles a touch under Bold (the owner, 30.11: «чуть-чуть менее жирными»); Home's wordmark keeps its own.
+    headlineSmall = airText(24, 30, FontWeight(650), -0.5f),
     // Every sheet title and Home's connection status.
     titleLarge = airText(22, 26, FontWeight.SemiBold, -0.3f),
     titleMedium = airText(16, 22, FontWeight.SemiBold, -0.2f),

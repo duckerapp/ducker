@@ -913,7 +913,8 @@ fun ScreenHeader(
 
                     FitLabel(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        // Air's headline carries its own weight (D-610); elsewhere the title stays Bold.
+                        style = MaterialTheme.typography.headlineSmall.let { if (air) it else it.copy(fontWeight = FontWeight.Bold) },
                         modifier = Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp),
                     )
                 }
