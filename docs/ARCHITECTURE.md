@@ -90,7 +90,8 @@ published by `.github/workflows/pages.yaml`.
 - **`ui/components/SensitiveLock.kt`** — the fingerprint, face or screen-lock check before the
   subscription link and the config, and `SecureWindow` (no screenshots of those screens).
 - **`ui/components/`** — `DuckerScaffold` (the tab dock), `Tv` (the TV layout, the focus frame and
-  D-pad navigation helpers), `DuckerSheet` (bottom sheets), `DuckerIcons`, `BounceOverscroll`.
+  D-pad navigation helpers), `DuckerSheet` (bottom sheets), `DuckerConfirmSheet`
+  (app confirmations), `DuckerIcons`, `BounceOverscroll`.
   `ui/theme/` — `Theme` and `ThemeReveal` (the wave on theme change).
 - **`log/`** — `LogScrubber` and the service logcat reader. **`remote/`** — binding to the
   service, `StatusClient`. **`store/`** — interface settings.

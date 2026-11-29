@@ -44,9 +44,10 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.SecureWindow
 import com.github.kr328.clash.ui.components.SheetField
 import com.github.kr328.clash.ui.components.SheetButton
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.LocalTv
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
 import com.github.kr328.clash.ui.components.labelWeights
 import io.nayuki.qrcodegen.QrCode
 
@@ -104,7 +105,7 @@ fun AddSubscriptionDialog(
     // «Готово» on a TV takes the frame to «Добавить» (D-377).
     val add = remember { FocusRequester() }
 
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.add_subscription),
         hint = stringResource(if (tv) R.string.receive_hint else R.string.subscription_link_hint),
@@ -114,27 +115,33 @@ fun AddSubscriptionDialog(
         onClosed = onClosed,
     ) {
         val manual: @Composable ColumnScope.() -> Unit = {
-            SheetField(
-                value = value,
-                onValue = onValue,
-                placeholder = stringResource(R.string.subscription_link_placeholder),
-                enabled = !busy,
-                error = error.isNotEmpty(),
-                maxLines = 4,
-                readOnly = longText,
-                next = add,
-                machine = true,
-            )
-
-            if (longText) {
-                Text(
-                    text = stringResource(R.string.subscription_input_long),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+            val air = LocalFloatingSheet.current
+            val field: @Composable () -> Unit = {
+                SheetField(
+                    value = value,
+                    onValue = onValue,
+                    placeholder = stringResource(R.string.subscription_link_placeholder),
+                    enabled = !busy,
+                    error = error.isNotEmpty(),
+                    maxLines = 4,
+                    readOnly = longText,
+                    next = add,
+                    machine = true,
                 )
             }
-
-            if (error.isNotEmpty()) FailureText(error)
+            val hint = stringResource(R.string.subscription_input_long)
+            if (air) {
+                Column {
+                    field()
+                    AirSubscriptionFieldNotices(value, error, hint, showHint = longText)
+                }
+            } else {
+                field()
+                if (longText) {
+                    Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                if (error.isNotEmpty()) FailureText(error)
+            }
 
             if (keyShown) {
                 SecureWindow(secure)
@@ -148,19 +155,32 @@ fun AddSubscriptionDialog(
                 )
             }
 
-            SubscriptionHttpWarning(value)
+            if (!air) SubscriptionHttpWarning(value)
 
-            val sources = listOfNotNull(
-                Triple(Symbols.ContentPaste, stringResource(R.string.paste), onPaste),
-                Triple(Symbols.QrCodeScanner, stringResource(R.string.scan_qr), onScan).takeIf { !tv },
-                Triple(Symbols.FileOpen, stringResource(R.string.add_from_file), onFile),
-            )
-            // Ширина — по длине подписей (D-114): «Сканировать QR» втрое длиннее «Файла».
-            val weights = labelWeights(sources.map { it.second }, MaterialTheme.typography.labelLarge, TILE_PADDING)
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                sources.forEachIndexed { i, (icon, label, onClick) ->
-                    SourceTile(icon, label, enabled = !busy, onClick = onClick, modifier = Modifier.weight(weights[i]))
+            if (air) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SubscriptionQuickAction(Symbols.ContentPaste, stringResource(R.string.paste), !busy, onPaste, Modifier.weight(1f))
+                    SubscriptionQuickAction(
+                        Symbols.QrCodeScanner,
+                        stringResource(R.string.subscription_qr_short),
+                        !busy,
+                        onScan,
+                        Modifier.weight(1f),
+                        actionLabel = stringResource(R.string.scan_qr),
+                    )
+                    SubscriptionQuickAction(Symbols.FileOpen, stringResource(R.string.add_from_file), !busy, onFile, Modifier.weight(1f))
+                }
+            } else {
+                val sources = listOfNotNull(
+                    Triple(Symbols.ContentPaste, stringResource(R.string.paste), onPaste),
+                    Triple(Symbols.QrCodeScanner, stringResource(R.string.scan_qr), onScan).takeIf { !tv },
+                    Triple(Symbols.FileOpen, stringResource(R.string.add_from_file), onFile),
+                )
+                val weights = labelWeights(sources.map { it.second }, MaterialTheme.typography.labelLarge, TILE_PADDING)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sources.forEachIndexed { i, (icon, label, onClick) ->
+                        SourceTile(icon, label, enabled = !busy, onClick = onClick, modifier = Modifier.weight(weights[i]))
+                    }
                 }
             }
 

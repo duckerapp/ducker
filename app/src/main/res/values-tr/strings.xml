@@ -46,6 +46,8 @@
     <string name="clear">Temizle</string>
     <string name="subscription_default_name">Abonelik</string>
     <string name="paste">Yapıştır</string>
+    <string name="subscription_qr_short">QR kodu</string>
+    <string name="subscription_tv_short">TV’ye</string>
     <string name="scan_qr">QR tara</string>
     <string name="add_from_file">Dosya</string>
     <string name="file_not_subscription">Bu dosyada bağlantı veya yapılandırma yok</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">El feneri</string>
     <string name="scan_no_camera">Kamera erişimi yok. Uygulama ayarlarından izin verin.</string>
     <string name="share_qr">QR koduyla paylaş</string>
-    <string name="share_qr_hint">Diğer telefonda: ducker → Abonelikler → “Ekle” → “QR tara”. Bu ekranın görüntüsü de kullanılabilir; “Galeriden” seçeneğini kullanın.</string>
+    <string name="share_qr_caption">Diğer cihazda ducker ile tarayın. Kod aboneliğinize erişim sağlar. Yabancılarla paylaşmayın.</string>
+    <string name="share_qr_hint">Diğer telefonda: ducker → Abonelikler → “Ekle” → “%1$s”. Bu ekranın görüntüsü de kullanılabilir; “Galeriden” seçeneğini kullanın.</string>
     <string name="share_qr_warning">Bu kodu tarayan herkes aboneliğinizi kullanabilir. Yalnızca kendi cihazlarınıza gösterin.</string>
     <string name="receive_hint">Telefonun kamerasını koda tutun ve açılan sayfaya bağlantıyı yapıştırın; bunu yalnızca kendi ağınızda yapın. Başka bir ağda ducker ile gönderin: Abonelikler → “Ekle” → “QR tara”. Ya da bağlantıyı buraya girin.</string>
     <string name="receive_code">Telefondan abonelik göndermek için QR kodu</string>
@@ -278,10 +281,11 @@
     <string name="logs_follow">En yeni kayıtlara git</string>
     <string name="edit_subscription">Aboneliği düzenle</string>
     <string name="subscription_name">Ad</string>
-    <string name="subscription_link_edit_hint">Sağlayıcınız bağlantıyı değiştirdiyse yenisini yapıştırın; abonelik yeniden indirilir</string>
+    <string name="subscription_link_edit_hint">Bağlantı değişince abonelik yeniden indirilir</string>
     <string name="subscription_interval">Otomatik güncelleme</string>
     <string name="interval_manual">Elle</string>
     <string name="interval_own">Özel</string>
+    <string name="air_interval_auto">Otomatik</string>
     <string name="interval_provider">Sağlayıcıya göre</string>
     <string name="interval_hours">%d sa</string>
     <string name="interval_manual_hint">Yalnızca “Güncelle” düğmesiyle</string>
@@ -296,6 +300,8 @@
     <string name="external_stopped">ducker durduruldu</string>
     <string name="external_vpn_denied">VPN başlatılamadı: izin verilmedi</string>
     <string name="subscription_http_warning">Bu http:// bağlantısı şifrelenmez: abonelik aktarım sırasında okunabilir veya değiştirilebilir. Cihaz kimliğiniz bu bağlantı üzerinden gönderilmez. Sağlayıcınızdan https:// ile başlayan bir bağlantı isteyin</string>
+    <string name="subscription_http_warning_title">Bu http:// bağlantısı şifrelenmez</string>
+    <string name="subscription_http_warning_detail">Abonelik aktarım sırasında okunabilir veya değiştirilebilir. Cihaz kimliğiniz bu bağlantı üzerinden gönderilmez. Sağlayıcınızdan https:// ile başlayan bir bağlantı isteyin</string>
     <string name="apk_broken_title">Kurulum dosyası hasarlı</string>
     <string name="apk_broken_hint">Bazı uygulama dosyaları eksik. Bu durum, başkalarının yeniden paketlediği APK dosyalarında görülebilir. ducker uygulamasını sürümler sayfasından yeniden indirin</string>
     <string name="apk_broken_open">Sürümler sayfasını aç</string>
@@ -322,6 +328,7 @@
     <string name="hero_protected">Bağlı</string>
     <string name="hero_protected_hint">VPN etkin</string>
     <string name="hero_off">Bağlı değil</string>
+    <string name="air_hero_off">Bağlantı kesildi</string>
     <string name="hero_off_hint">Açmak için dokunun</string>
     <string name="config_reload_failed_title">Değişiklikler uygulanamadı</string>
     <string name="node_failure_timeout">Sunucu zamanında yanıt vermedi</string>
@@ -332,6 +339,9 @@
     <string name="node_failure_no_service">VPN hizmeti yanıt vermedi</string>
     <string name="hero_connecting">Bağlanıyor…</string>
     <string name="hero_disconnecting">Bağlantı kesiliyor…</string>
+    <string name="node_picker_ping">Ping</string>
+    <string name="node_picker_sort">Sırala</string>
+    <string name="node_picker_sort_ping">Pinge göre</string>
     <string name="proxy_search">Sunucu veya protokol</string>
     <string name="search_clear">Temizle</string>
     <string name="proxy_search_empty">Sonuç bulunamadı</string>
@@ -446,6 +456,9 @@
     <string name="app_update_done_title">ducker %s sürümüne güncellendi</string>
     <string name="app_update_done_text">Açmak için dokunun</string>
     <string name="stack_from_profile_value">profile göre: %s</string>
+    <string name="rules_air_hint">Abonelik kurallarından önce uygulanır ve güncellemeden sonra korunur.</string>
+    <string name="rules_air_empty">Bir site, uygulama veya adres ekleyin. Kurallarınız önce uygulanır ve abonelik güncellenince korunur.</string>
+    <string name="rule_action">Eylem</string>
     <string name="rules_title">Kurallarım</string>
     <string name="rules_hint">“%s” için. Sağlayıcının kurallarından önce kontrol edilir; ilk eşleşen kural uygulanır. Abonelik güncellendiğinde korunur</string>
     <string name="rules_empty_title">Henüz kural yok</string>

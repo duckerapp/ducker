@@ -1,15 +1,9 @@
 package com.github.kr328.clash.ui.home
 
-import com.github.kr328.clash.ui.components.GlassTextButton
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.kr328.clash.R
-import com.github.kr328.clash.ui.components.DuckerSheet
-import com.github.kr328.clash.ui.components.SheetButton
+import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 
 /**
  * Своя панель перед системным окном VPN при первом подключении. Системное окно пишет только,
@@ -24,29 +18,13 @@ fun VpnSheet(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    DuckerSheet(
+    DuckerConfirmSheet(
         open = open,
         title = stringResource(R.string.vpn_sheet_title),
-        busy = false,
-        onDismiss = onDismiss,
+        description = stringResource(R.string.vpn_sheet_text),
+        confirmLabel = stringResource(R.string.vpn_sheet_continue),
+        onConfirm = onContinue,
+        onCancel = onDismiss,
         onClosed = onClosed,
-    ) {
-        Text(
-            text = stringResource(R.string.vpn_sheet_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        SheetButton(
-            text = stringResource(R.string.vpn_sheet_continue),
-            busyText = "",
-            busy = false,
-            enabled = true,
-            onClick = onContinue,
-        )
-
-        GlassTextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.cancel))
-        }
-    }
+    )
 }

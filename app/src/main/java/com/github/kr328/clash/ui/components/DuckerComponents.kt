@@ -6,10 +6,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.onFocusChanged
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import com.github.kr328.clash.ui.theme.BackdropTone
+import com.github.kr328.clash.ui.theme.AirOledEdge
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
@@ -17,6 +20,7 @@ import androidx.annotation.DrawableRes
 import java.net.URLDecoder
 import java.util.Base64
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -188,25 +192,34 @@ internal val DuckerShadowOutsets = LayerOutsets(left = 12.dp, top = 12.dp, right
 @Composable
 internal fun airEdge(fill: Color = MaterialTheme.colorScheme.surface): BorderStroke? {
     val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
 
-    return if (fill == scheme.background) BorderStroke(1.dp, scheme.outlineVariant) else null
+    return if (fill == scheme.background && (air == null || air.oled)) {
+        BorderStroke(1.dp, if (air == null) scheme.outlineVariant else AirOledEdge)
+    } else null
 }
 
 /** [DuckerCardShadow], or the hairline of [airEdge] where a shadow cannot show. */
 @Composable
-internal fun Modifier.airShadow(shape: Shape, fill: Color = MaterialTheme.colorScheme.surface): Modifier =
-    airEdge(fill)?.let { border(it, shape) } ?: cardShadow(shape)
+internal fun Modifier.airShadow(shape: Shape, fill: Color = MaterialTheme.colorScheme.surface): Modifier {
+    if (LocalAirPalette.current != null) return this
+    return airEdge(fill)?.let { border(it, shape) } ?: cardShadow(shape)
+}
 
 /** A field, a row or a backing of rows on a sheet: a control of glass on a glass sheet, otherwise Air's filled surface. */
 @Composable
 internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null): Modifier {
     val backdrop = LocalGlassBackdrop.current
     val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
     return when {
         backdrop != null -> glass(backdrop, GlassMaterial.Control, shape, press = press).clip(shape)
         LocalFrosted.current -> clip(shape)
             .background(scheme.surfaceVariant.copy(alpha = GlassMaterial.Control.tint))
             .border(1.dp, glassRim(scheme.background), shape)
+        LocalFloatingSheet.current && air != null -> clip(shape).background(air.sheetNestedSurface)
+        air != null -> clip(shape).background(scheme.surfaceContainerHigh)
+            .border(0.5.dp, scheme.outlineVariant, shape)
         else -> airShadow(shape).clip(shape).background(scheme.surface)
     }
 }
@@ -257,7 +270,10 @@ internal fun Modifier.cardShadow(shape: Shape): Modifier = drawWithCache {
     }
 }
 
-internal fun clearCardShadows() = CardShadows.clearCache()
+internal fun clearCardShadows() {
+    CardShadows.clearCache()
+    clearDuckerSoftShadows()
+}
 
 /**
  * The shadow of a surface whose size animates. [dropShadow] keeps one blurred mask per size in a
@@ -283,7 +299,7 @@ internal fun Modifier.resizingShadow(shape: Shape): Modifier = shadow(
 internal fun DuckerCard(
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = LocalAirPalette.current?.scheme?.surfaceContainer ?: MaterialTheme.colorScheme.surface,
     ),
     shape: Shape = MaterialTheme.shapes.large,
     border: BorderStroke? = null,
@@ -293,7 +309,15 @@ internal fun DuckerCard(
     press: GlassPress? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val edge = airEdge(colors.containerColor)
+    val air = LocalAirPalette.current
+    val fill = colors.containerColor
+    val airTab = air != null && LocalAirTabCards.current
+    val edge = when {
+        airTab -> null
+        air == null -> airEdge(fill)
+        air.oled && fill == air.scheme.surfaceContainer -> BorderStroke(1.dp, AirOledEdge)
+        else -> null
+    }
     // The glass style: on the tabs a filled card is a pane of glass over the screen's backdrop, tinted
     // by its own colour. A shadow would show through it, so the rim marks the edge instead; a card with no fill keeps
     // its shadow as its edge.
@@ -325,7 +349,8 @@ internal fun DuckerCard(
                         press = press,
                         fixedTint = chosenTint != null,
                     )
-                    edge != null -> Modifier
+                    airTab -> Modifier.duckerSoftShadow(shape)
+                    air != null || edge != null -> Modifier
                     resizing -> Modifier.resizingShadow(shape)
                     else -> Modifier.cardShadow(shape)
                 },
@@ -555,11 +580,20 @@ fun SearchField(
     next: FocusRequester? = null,
     /** The glass style: floating over this, the field is glass. */
     glass: GlassBackdrop? = null,
+    flatFill: Color? = null,
+    onSearchFocus: ((Boolean) -> Unit)? = null,
 ) {
+    val air = LocalAirPalette.current
+    val scheme = MaterialTheme.colorScheme
     val visualHeight = with(LocalDensity.current) {
         MaterialTheme.typography.bodyMedium.lineHeight.toDp() + 8.dp
     }.coerceAtLeast(44.dp)
-    val shape = remember(compact, visualHeight) { if (compact) CompactSearchShape(visualHeight) else CircleShape }
+    val style = MaterialTheme.typography.bodyMedium.let { if (flatFill != null) it.copy(fontSize = 15.sp) else it }
+    val shape = when {
+        flatFill != null -> CircleShape
+        air != null -> MaterialTheme.shapes.medium
+        else -> remember(compact, visualHeight) { if (compact) CompactSearchShape(visualHeight) else CircleShape }
+    }
 
     // Пульт (этап 6): строка — одна кнопка, ввод открывается по ОК, см. [keyField].
     val (row, input) = keyField()
@@ -577,6 +611,8 @@ fun SearchField(
     Box(
         modifier = modifier.fillMaxWidth()
             .then(when {
+                flatFill != null -> Modifier.duckerSoftShadow(shape, AirShadow.Floating)
+                air != null -> Modifier.border(1.dp, scheme.outline, shape)
                 edge != null -> Modifier.border(edge, shape)
                 compactGlass -> Modifier
                 compact -> Modifier.cardShadow(shape)
@@ -592,6 +628,8 @@ fun SearchField(
             })
             .then(
                 when {
+                    flatFill != null -> Modifier.clip(shape).background(flatFill)
+                    air != null -> Modifier.background(scheme.surfaceContainerHigh, shape)
                     compactGlass -> Modifier
                     compact -> Modifier.background(MaterialTheme.colorScheme.surface, shape)
                     // The same glass as the cards it floats over.
@@ -614,6 +652,7 @@ fun SearchField(
             value = value,
             onValueChange = onValue,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(input)
+                .then(if (onSearchFocus != null) Modifier.onFocusChanged { onSearchFocus(it.isFocused) } else Modifier)
                 // «Назад» hides the keyboard but leaves the focus in the input, where the key toward the end only
                 // moved the cursor: it goes to the clear button there too.
                 .then(if (keys) Modifier.onPreviewKeyEvent {
@@ -624,8 +663,7 @@ fun SearchField(
                 } else Modifier)
                 .semantics { contentDescription = hint },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium
-                .copy(color = MaterialTheme.colorScheme.onSurface),
+            textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             // Search's own key did nothing, and the keyboard stayed over the list (F-362).
@@ -639,7 +677,7 @@ fun SearchField(
                     Icon(
                         imageVector = Symbols.Search,
                         contentDescription = null,
-                        modifier = Modifier.size(if (compact) 21.dp else 18.dp),
+                        modifier = Modifier.size(if (air != null) 20.dp else if (compact) 21.dp else 18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
@@ -649,7 +687,7 @@ fun SearchField(
                             // Smaller rather than cut, as a button's label: «Узел или про…» under the largest font.
                             FitLabel(
                                 text = hint,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = style,
                                 modifier = Modifier.clearAndSetSemantics {},
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -669,7 +707,7 @@ fun SearchField(
             Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(44.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (value.isNotEmpty()) {
+            val clearAction: @Composable () -> Unit = {
                 PaneIconButton(
                     glassSize = GLASS_CLEAR_BUTTON,
                     onClick = {
@@ -692,6 +730,11 @@ fun SearchField(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            if (flatFill != null) {
+                AnimatedVisibility(visible = value.isNotEmpty(), enter = fadeIn(), exit = fadeOut(), content = { clearAction() })
+            } else if (value.isNotEmpty()) {
+                clearAction()
             }
         }
     }
@@ -766,9 +809,29 @@ fun HeaderButton(
      */
     nudge: Dp = 0.dp,
 ) {
+    HeaderAction(onClick, modifier, nudge) {
+        val graphite = if (LocalAirTabCards.current) LocalAirPalette.current?.graphite else null
+        Icon(icon, contentDescription = description, tint = graphite ?: MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+internal val HeaderStep = 36.dp
+internal val HeaderPull = 6.dp
+internal val HeaderTrailingWidth = HeaderStep / 2 + 24.dp
+internal val HeaderTrailingNudge = (HeaderStep / 2 - 24.dp) / 2
+
+@Composable
+internal fun HeaderAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    nudge: Dp = 0.dp,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier.size(48.dp).clickable(interaction, indication = null, onClick = onClick),
+        modifier = modifier.size(48.dp)
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -776,7 +839,7 @@ fun HeaderButton(
             Modifier.offset(x = nudge).requiredSize(44.dp).clip(CircleShape).indication(interaction, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface)
+            content()
         }
     }
 }
@@ -808,6 +871,7 @@ fun ScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    stackActionsWhenNeeded: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) = BackdropTone {
     val enlarged = LocalDensity.current.fontScale > 1f
@@ -851,7 +915,7 @@ fun ScreenHeader(
         val row = rows.first().measure(Constraints(maxWidth = width))
         val gap = if (row.width > 0) HEADER_GAP.roundToPx() else 0
         val lead = leads.first()
-        val stacked = enlarged && row.width > 0 && lead.maxIntrinsicWidth(Constraints.Infinity) + gap + row.width > width
+        val stacked = (enlarged || stackActionsWhenNeeded) && row.width > 0 && lead.maxIntrinsicWidth(Constraints.Infinity) + gap + row.width > width
 
         if (stacked) {
             val line = lead.measure(Constraints.fixedWidth(width))
@@ -874,6 +938,7 @@ fun ScreenHeader(
     }
 }
 
+internal val TabHeaderGap = 12.dp
 private val HEADER_GAP = 8.dp
 private val HEADER_ROW = 48.dp
 
@@ -898,11 +963,17 @@ val ReadableWidth = 640.dp
  * телефона боком каждая колонка на счету. [entry] — куда пульт входит в экран впервые, см. [tabEntry].
  */
 @Composable
-fun ScreenFrame(wide: Boolean = false, entry: FocusRequester? = null, content: @Composable () -> Unit) {
+fun ScreenFrame(
+    wide: Boolean = false,
+    entry: FocusRequester? = null,
+    mainTab: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     // The glass style: a tab over Home's backdrop leaves the status bar clear over it; elsewhere the status bar's
     // veil is frosted glass over the page. Air: neither, the veil below as it was.
+    val airTab = mainTab && LocalAirPalette.current != null
     val overBackdrop = LocalGlassBackdrop.current != null
-    val backdrop = if (!overBackdrop) rememberGlassBackdrop() else null
+    val backdrop = if (!airTab && !overBackdrop) rememberGlassBackdrop() else null
 
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -912,7 +983,14 @@ fun ScreenFrame(wide: Boolean = false, entry: FocusRequester? = null, content: @
             CompositionLocalProvider(LocalTabEntry provides entry, content = content)
         }
 
-        if (!overBackdrop) {
+        if (airTab) {
+            val color = MaterialTheme.colorScheme.background
+            val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val veil = remember(color) {
+                Brush.verticalGradient(listOf(color.copy(alpha = 0.72f), color.copy(alpha = 0f)))
+            }
+            Box(Modifier.fillMaxWidth().height(bar + 54.dp).background(veil))
+        } else if (!overBackdrop) {
             val color = MaterialTheme.colorScheme.background
             val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             // A soft veil, as the fade at the bottom (D-481): solid under the clock and gone within 12 dp, it drew a hard

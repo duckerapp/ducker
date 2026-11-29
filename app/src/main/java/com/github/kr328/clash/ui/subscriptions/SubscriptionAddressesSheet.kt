@@ -23,7 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.SubscriptionAddress
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.theme.AirSheetGroupShape
 import com.github.kr328.clash.ui.components.Symbols
 import java.text.DateFormat
 
@@ -41,7 +43,7 @@ fun SubscriptionAddressesSheet(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.subscription_addresses_title),
         hint = stringResource(R.string.subscription_addresses_hint),
@@ -63,7 +65,7 @@ fun SubscriptionAddressesSheet(
         // One backing with inset lines, as the settings index and «Мои правила» (D-326).
         Column(
             modifier = Modifier.fillMaxWidth()
-                .sheetSurface(RoundedCornerShape(20.dp))
+                .sheetSurface(if (LocalFloatingSheet.current) AirSheetGroupShape else RoundedCornerShape(20.dp))
                 .padding(vertical = 4.dp),
         ) {
             addresses.forEachIndexed { index, address ->

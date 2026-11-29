@@ -2,15 +2,18 @@ package com.github.kr328.clash.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.github.kr328.clash.R
 
 /** One bundled variable font supplies the weights used by the existing Material text roles. */
 @OptIn(ExperimentalTextApi::class)
-private val Onest = FontFamily(
+internal val Onest = FontFamily(
     listOf(400, 450, 500, 600, 700, 900).map { weight ->
         Font(
             resId = R.font.onest,
@@ -42,3 +45,29 @@ internal val DuckerTypography = with(Defaults) {
         labelSmall = labelSmall.copy(fontFamily = Onest, fontWeight = FontWeight.Normal),
     )
 }
+
+private fun airText(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Float = 0f) = TextStyle(
+    fontFamily = Onest,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight,
+    letterSpacing = tracking.sp,
+    fontFeatureSettings = "tnum",
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+)
+
+internal val AirTypography = DuckerTypography.copy(
+    displaySmall = airText(32, 38, FontWeight.Bold, -0.5f),
+    headlineSmall = airText(24, 30, FontWeight.Bold, -0.35f),
+    titleLarge = airText(20, 26, FontWeight.SemiBold, -0.2f),
+    titleMedium = airText(16, 22, FontWeight.SemiBold),
+    titleSmall = airText(15, 20, FontWeight.Medium),
+    bodyLarge = airText(16, 22),
+    bodyMedium = airText(14, 20),
+    bodySmall = airText(13, 18),
+    labelLarge = airText(14, 18, FontWeight.SemiBold),
+    labelMedium = airText(12, 16, FontWeight.Medium),
+    labelSmall = airText(11, 14, FontWeight.Medium),
+)
+
+internal val AirMetric = airText(13, 18, FontWeight.Medium)

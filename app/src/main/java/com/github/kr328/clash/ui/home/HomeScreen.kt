@@ -11,7 +11,12 @@ import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.ui.components.GLASS_CARD_TINT
 import com.github.kr328.clash.ui.theme.failureOn
 import com.github.kr328.clash.ui.theme.BackdropTone
+import com.github.kr328.clash.ui.theme.AirCardCorner
+import com.github.kr328.clash.ui.theme.AirMetric
+import com.github.kr328.clash.ui.theme.AirPalette
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.Onest
 import com.github.kr328.clash.ui.components.GlassCardButton
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.glass
@@ -96,7 +101,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -129,18 +133,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import com.github.kr328.clash.ui.components.PaneIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -148,12 +155,16 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -182,6 +193,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.github.kr328.clash.ui.components.airShadow
+import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.components.LocalAirTabCards
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -201,6 +214,10 @@ import com.github.kr328.clash.ui.components.UpdateLabel
 import com.github.kr328.clash.ui.components.UpdateShown
 import com.github.kr328.clash.ui.components.rememberUpdateShown
 import com.github.kr328.clash.ui.components.HeaderButton
+import com.github.kr328.clash.ui.components.HeaderPull
+import com.github.kr328.clash.ui.components.HeaderStep
+import com.github.kr328.clash.ui.components.HeaderTrailingNudge
+import com.github.kr328.clash.ui.components.HeaderTrailingWidth
 import com.github.kr328.clash.ui.components.overscrollFor
 import java.util.Locale
 import kotlin.math.hypot
@@ -240,6 +257,32 @@ import com.github.kr328.clash.ui.components.DuckerSheet
 import com.github.kr328.clash.ui.components.SheetButton
 import com.github.kr328.clash.ui.components.labelWeights
 import com.github.kr328.clash.ui.components.airEdge
+import com.github.kr328.clash.ui.components.MotionTime
+import com.github.kr328.clash.ui.components.motionScale
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlin.coroutines.coroutineContext
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 
 /**
@@ -286,6 +329,7 @@ fun HomeScreen(
     pickerState: ProxyState = ProxyState(),
     onSortNodes: (ProxySort) -> Unit = {},
     onCheckNodes: (String) -> Unit = {},
+    onFavoriteNode: (String) -> Unit = {},
     /** Быстрая смена открылась — пора освежить задержки. */
     onOpenPicker: () -> Unit = {},
     /** The node sheet opened or closed: «Прокси» checks its nodes only while they are on screen (Q-102). */
@@ -358,6 +402,7 @@ fun HomeScreen(
                 pickerState = pickerState,
                 onSortNodes = onSortNodes,
                 onCheckNodes = onCheckNodes,
+                onFavoriteNode = onFavoriteNode,
                 onOpenPicker = onOpenPicker,
                 onPickerShown = onPickerShown,
                 onPickNode = onPickNode,
@@ -471,6 +516,7 @@ private fun HomeRegular(
     pickerState: ProxyState,
     onSortNodes: (ProxySort) -> Unit,
     onCheckNodes: (String) -> Unit,
+    onFavoriteNode: (String) -> Unit,
     onOpenPicker: () -> Unit,
     onPickerShown: (Boolean) -> Unit,
     onPickNode: (group: String, name: String) -> Unit,
@@ -530,7 +576,10 @@ private fun HomeRegular(
     val bring = remember(scroll) { tvBringIntoView(scroll) }
 
     // The pane glass (F-550), as on Proxies and Subscriptions; the node sheet below keeps the other glass for now.
-    GlassPanes { CompositionLocalProvider(LocalBringIntoViewSpec provides if (tv) bring else LocalBringIntoViewSpec.current) {
+    GlassPanes { CompositionLocalProvider(
+        LocalBringIntoViewSpec provides if (tv) bring else LocalBringIntoViewSpec.current,
+        LocalAirTabCards provides true,
+    ) {
         Column(
             modifier = modifier
                 // Во всю высоту, а не по содержимому: иначе касание в пустое место под
@@ -664,6 +713,7 @@ private fun HomeRegular(
                     onPreviewNode = onPreviewNode,
                     compact = compact,
                     tight = tight,
+                    shown = shown,
                     modifier = Modifier.onGloballyPositioned { heroCard = it },
                 )
             }
@@ -700,12 +750,14 @@ private fun HomeRegular(
         val pickNode by rememberUpdatedState(onPickNode)
         val sortNodes by rememberUpdatedState(onSortNodes)
         val checkNodes by rememberUpdatedState(onCheckNodes)
+        val favoriteNode by rememberUpdatedState(onFavoriteNode)
 
         NodePickerSheet(
             open = picking,
             state = heldState.value,
             onSort = { sortNodes(it) },
             onCheck = { checkNodes(it) },
+            onFavorite = { favoriteNode(it) },
             initialGroup = heldGroup.value,
             onPick = { group, name ->
                 // A service-specific group must not replace the main connection's node label.
@@ -783,21 +835,21 @@ private fun BrandHeader(profile: Profile?, onSettings: () -> Unit, onBird: (() -
     ) {
         BrandTitle(profile, onBird)
 
-        // Icons [HEADER_STEP] apart, half the gap whole 48 dp targets left (the owner, 24.11). Side by side, never over
+        // Icons [HeaderStep] apart, half the gap whole 48 dp targets left (the owner, 24.11). Side by side, never over
         // each other (Q-106: an overlapping theme button took the settings' touches): each target, 48 dp tall, reaches
         // halfway to its neighbour, so a touch goes to the nearest icon. Settings keeps its place, 24 dp from the row's
         // end, its target to the end.
         Row(verticalAlignment = Alignment.CenterVertically) {
             // After «Позже» on the update card: beside the theme button on Air, beside settings on glass.
-            // Each circle left of settings pulled [HEADER_PULL] further towards the start than its neighbour, so all the
+            // Each circle left of settings pulled [HeaderPull] further towards the start than its neighbour, so all the
             // circles stand evenly. Glass has no theme button: the update stands next to settings.
             if (update != null) {
                 val pulls = if (LocalGlassStyle.current.enabled) 1 else 2
-                UpdateHeaderButton(update, -HEADER_PULL * pulls, Modifier.width(HEADER_STEP))
+                UpdateHeaderButton(update, -HeaderPull * pulls, Modifier.width(HeaderStep))
             }
 
             ThemeButton { icon, description, onClick, modifier ->
-                HeaderButton(icon, description, onClick, modifier.width(HEADER_STEP), nudge = -HEADER_PULL)
+                HeaderButton(icon, description, onClick, modifier.width(HeaderStep), nudge = -HeaderPull)
             }
 
             // Настройки с главной: раньше до них надо было идти через вкладку подписок.
@@ -805,8 +857,8 @@ private fun BrandHeader(profile: Profile?, onSettings: () -> Unit, onBird: (() -
                 icon = Symbols.Settings,
                 description = stringResource(R.string.settings),
                 onClick = onSettings,
-                modifier = Modifier.width(HEADER_STEP / 2 + 24.dp),
-                nudge = (HEADER_STEP / 2 - 24.dp) / 2,
+                modifier = Modifier.width(HeaderTrailingWidth),
+                nudge = HeaderTrailingNudge,
             )
         }
     }
@@ -963,7 +1015,7 @@ private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modi
             text = "DUCKER",
             modifier = taps,
             style = style,
-            fontFamily = FontFamily.Default,
+            fontFamily = if (LocalAirPalette.current != null) Onest else FontFamily.Default,
             fontWeight = FontWeight.Black,
             letterSpacing = 0.14.em,
             maxLines = 1,
@@ -1000,9 +1052,6 @@ internal fun ThemeButton(
 /**
  * Главная карточка: состояние, кнопка питания и текущий узел.
  *
- * Подключённое состояние — сплошная чёрная заливка (D-65): в чёрно-белой системе
- * это самый сильный сигнал, и его видно с расстояния вытянутой руки, не читая подписи.
- *
  * Смена состояния — волна (D-93). Карточка рисуется дважды: внизу прежнее состояние,
  * сверху новое, и новое открывается кругом из кнопки питания. Всё, через что проходит
  * круг, — фон, заголовок, подпись, кнопка — уже новое, остальное ещё прежнее. Поэтому
@@ -1026,10 +1075,18 @@ private fun HeroCard(
     compact: Boolean,
     /** A TV with an announcement above: tighter gaps and the small button. */
     tight: Boolean,
+    shown: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val active = state.running
     val backdrop = LocalGlassBackdrop.current
+    val air = LocalAirPalette.current
+    val onNode = if (state.groups.isNotEmpty()) ({ onPicking(true) }) else onOpenProxies
+    if (air != null && backdrop == null && !LocalTv.current) {
+        AirConnectionCard(state, metrics, onToggle, onNode, shown, air, modifier)
+        return
+    }
+
+    val active = state.running
     val glassStyle = LocalGlassStyle.current
     // The glass style: the card is glass over Home's backdrop. Null backdrop — Air, the card as it always was.
     val isGlass = backdrop != null
@@ -1038,6 +1095,8 @@ private fun HeroCard(
     val density = LocalDensity.current
 
     val scheme = MaterialTheme.colorScheme
+    val ringInset = if (air == null) HERO_RING else 0.dp
+    val innerShape = if (air == null) LegacyHeroInner else HeroInner
     val dark = scheme.background.luminance() < 0.5f
     val tintFactor = (glassStyle.tint / 50f).coerceIn(0f, 2f)
     val baseAlphaOn = glassAccentTint(dark)
@@ -1252,32 +1311,30 @@ private fun HeroCard(
 
     BackHandler(enabled = picking && tv) { close() }
 
-    // Узлы «Прокси» могли ещё не загружаться: панель раскрывается сразу и ждёт их сама.
-    val onNode = if (state.groups.isNotEmpty()) ({ onPicking(true) }) else onOpenProxies
-
     fun placeNodeRow(row: LayoutCoordinates) {
         val box = card?.takeIf { it.isAttached } ?: return
 
         if (row.isAttached) nodeRow = box.localBoundingBoxOf(row)
     }
 
-    // Keep the existing inset and inner outline: both wave layers retain their exact
-    // bounds. The outer surface is transparent and the card's shadow is its edge; in OLED,
-    // where no shadow shows, the surface is the old ring again ([airEdge]).
+    // Both wave copies share the inner clip.
     Card(
         // Пока панель раскрывается или сворачивается, рамки пульта нет: фокус переходит сразу, а
         // узлы ещё не выехали — или плашка ещё под панелью (D-161).
         modifier = modifier.fillMaxWidth().then(if (tv) Modifier.ringHold(progress.isRunning) else Modifier)
             .glassPress(heroPress, own = false),
         colors = CardDefaults.cardColors(
-            containerColor = if (airEdge() != null) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+            containerColor = when {
+                air == null && airEdge() != null -> scheme.outlineVariant
+                else -> Color.Transparent
+            },
         ),
         border = null,
         // The remote's node panel unfolds inside this card.
         resizing = tv,
     ) {
         Box(
-            Modifier.fillMaxWidth().padding(HERO_RING).onGloballyPositioned { card = it }
+            Modifier.fillMaxWidth().padding(ringInset).onGloballyPositioned { card = it }
                 .then(
                     if (isGlass) {
                         Modifier
@@ -1285,7 +1342,7 @@ private fun HeroCard(
                                 backdrop = backdrop,
                                 base = MaterialTheme.colorScheme.background,
                                 tint = Color.Transparent,
-                                shape = HeroInner,
+                                shape = innerShape,
                                 bendBoost = 1f + (tuning.wave("onBend") - 1f) * connected,
                                 rimBoost = 1f + (tuning.wave("onRim") - 1f) * connected,
                                 press = heroPress,
@@ -1331,7 +1388,7 @@ private fun HeroCard(
                 // itself, the old copy's smoothed edge showed under the new one's as a light dotted line round the
                 // corners until the old copy went (the owner, 23.11).
                 .graphicsLayer {
-                    shape = HeroInner
+                    shape = innerShape
                     clip = true
                     compositingStrategy = if (!isGlass && settled != upper) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 },
@@ -1369,7 +1426,7 @@ private fun HeroCard(
                 )
 
                 if (settled != upper) {
-                    val oldFill = if (settled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                    val oldFill = heroFill(scheme, air, settled)
                     HeroFace(
                         running = upper,
                         state = state,
@@ -1415,6 +1472,21 @@ private fun HeroCard(
                                         center = c, radius = outer,
                                     ),
                                 )
+                            } else Modifier,
+                        ).then(
+                            // Air keeps one steady card tone. Show the wave front during the transition.
+                            if (air != null) Modifier.drawWithContent {
+                                drawContent()
+                                val t = wave.value
+                                val front = radius(t)
+                                if (front > 0f) {
+                                    drawCircle(
+                                        color = scheme.onSurface.copy(alpha = 0.32f * t * (1f - t)),
+                                        radius = front,
+                                        center = if (center.isSpecified) center else Offset(size.width / 2f, size.height / 2f),
+                                        style = Stroke(6.dp.toPx()),
+                                    )
+                                }
                             } else Modifier,
                         ),
                     )
@@ -1480,6 +1552,525 @@ private fun HeroCard(
     }
 }
 
+private enum class AirConnection(val waveScale: Float, val waveAlpha: Float, val degreesPerSecond: Float) {
+    Off(0.78f, 0.35f, 0f),
+    Connecting(1f, 1f, 100f),
+    Connected(1f, 1f, 12f),
+}
+
+private val AirPowerSize = 102.dp
+private val AirConnectionTopInset = 16.dp
+private val AirConnectionWaveSpring = spring<Float>(dampingRatio = 0.80f, stiffness = 180f)
+private const val AirConnectingHoldMillis = 680L
+private const val AirPowerMaxDepth = 0.09f
+
+private class AirConnectingHold
+private data class AirNodeProtocol(val group: String, val node: String, val label: String)
+
+@Composable
+private fun AirConnectionCard(
+    state: HomeState,
+    metrics: () -> HomeMetrics,
+    onToggle: () -> Unit,
+    onNode: () -> Unit,
+    shown: Boolean,
+    air: AirPalette,
+    modifier: Modifier,
+) {
+    val liveConnection = when {
+        state.running -> AirConnection.Connected
+        state.busy -> AirConnection.Connecting
+        else -> AirConnection.Off
+    }
+    val motionEnabled = rememberCoroutineScope().coroutineContext.motionScale > 0f
+    var startHold by remember { mutableStateOf<AirConnectingHold?>(null) }
+    var failureBeforeStart by remember { mutableStateOf<Failure?>(null) }
+    val hold = startHold
+    val newStop = state.stopFailure != null && state.stopFailure != failureBeforeStart
+    val holding = hold != null && shown && motionEnabled && !newStop && state.linkOk != false
+    val showingHold = holding && liveConnection != AirConnection.Off
+
+    LaunchedEffect(hold, showingHold) {
+        if (hold == null) return@LaunchedEffect
+        if (showingHold) withFrameNanos { }
+        delay(AirConnectingHoldMillis)
+        startHold = null
+    }
+    LaunchedEffect(liveConnection, shown, motionEnabled, state.stopFailure, state.linkOk) {
+        if (liveConnection == AirConnection.Off || !holding) startHold = null
+        if (state.stopFailure == null) failureBeforeStart = null
+    }
+
+    // The service still drives loading and failure. Keep the first successful start in the flower briefly.
+    val connection = when {
+        newStop && !state.running -> AirConnection.Off
+        holding && liveConnection == AirConnection.Connected -> AirConnection.Connecting
+        else -> liveConnection
+    }
+    val dark = LocalThemeDark.current
+    val scheme = MaterialTheme.colorScheme
+    val group = state.groups.firstOrNull()
+    var lastProtocol by remember(state.profile?.uuid) { mutableStateOf<AirNodeProtocol?>(null) }
+    val protocol = group?.protocol?.takeIf { it.isNotBlank() }
+        ?: lastProtocol?.takeIf { group == null || (it.group == group.name && it.node == group.now) }?.label
+    // A refresh can omit the group or its type while the core reloads the same profile.
+    SideEffect {
+        if (group != null) lastProtocol = protocol?.let { AirNodeProtocol(group.name, group.now, it) }
+    }
+    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
+        fontSize = 22.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
+    val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = HeroInner,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer, contentColor = scheme.onSurface),
+    ) {
+        Box(Modifier.fillMaxWidth().clip(HeroInner)) {
+            AirConnectionWave(liveConnection, dark, air.oled, shown, Modifier.matchParentSize())
+            Column(
+                Modifier.fillMaxWidth().zIndex(1f)
+                    .padding(start = AirHomeControlInset, end = AirHomeControlInset,
+                        top = AirConnectionTopInset, bottom = AirHomeControlInset),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f).padding(top = 5.dp, end = 12.dp)) {
+                        AnimatedContent(
+                            targetState = connection,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = titleHeight),
+                            contentAlignment = Alignment.TopStart,
+                            transitionSpec = { (fadeIn(tween(180)) togetherWith fadeOut(tween(140))).using(null) },
+                            label = "Connection status",
+                        ) { status ->
+                            FitLabel(
+                                text = when (status) {
+                                    AirConnection.Off -> stringResource(R.string.air_hero_off)
+                                    AirConnection.Connecting -> stringResource(R.string.hero_connecting).trimEnd('…', '.')
+                                    AirConnection.Connected -> stringResource(R.string.hero_protected)
+                                },
+                                style = titleStyle,
+                                color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
+                            )
+                        }
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            text = protocol.orEmpty(),
+                            modifier = Modifier.padding(start = 1.5.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (dark) Color(0xFF888888) else Color(0xFF8A8A8A),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        AirConnectionTimer(connection, metrics, dark, air.oled, shown)
+                    }
+                    AirConnectionButton(connection, !state.busy || holding, dark, air.oled, shown) {
+                        val start = liveConnection == AirConnection.Off
+                        if (start) failureBeforeStart = state.stopFailure
+                        startHold = if (start && startHold == null && shown && motionEnabled) AirConnectingHold() else null
+                        if (!state.busy) onToggle()
+                    }
+                }
+                if (state.groups.isNotEmpty() || state.profile != null) {
+                    Spacer(Modifier.height(14.dp))
+                    NodeRow(state, onNode, Modifier)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AirConnectionTimer(
+    connection: AirConnection,
+    metrics: () -> HomeMetrics,
+    dark: Boolean,
+    oled: Boolean,
+    shown: Boolean,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val elapsed = if (connection == AirConnection.Connected) metrics().uptimeMs.coerceAtLeast(0L) else null
+    val uptime = remember(elapsed, locale) { elapsed?.let { formatUptime(it, locale) } ?: NO_UPTIME }
+    val zero = remember(locale) { formatUptime(0L, locale).first().toString() }
+    val fill = when {
+        oled -> Color(0xFF1E1E1E)
+        dark -> Color(0xFF262626)
+        else -> Color(0xFFF2F2F2)
+    }
+    val dot = animateColorAsState(
+        targetValue = when {
+            connection == AirConnection.Connected -> Color(0xFF2E8B57)
+            dark -> Color(0xFF5A5A5A)
+            else -> Color(0xFFB0B0B0)
+        },
+        animationSpec = tween(220),
+        label = "Status dot color",
+    )
+    val dotOpacity = remember { Animatable(1f) }
+    LaunchedEffect(connection, shown) {
+        snapshotFlow { coroutineContext.motionScale }.collectLatest { scale ->
+            when {
+                !shown || scale <= 0f -> dotOpacity.snapTo(1f)
+                connection == AirConnection.Connecting -> dotOpacity.animateTo(
+                    0.45f,
+                    infiniteRepeatable(tween(750, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                )
+                else -> dotOpacity.animateTo(1f, tween(220))
+            }
+        }
+    }
+    val style = MaterialTheme.typography.labelMedium.copy(
+        color = if (dark) Color(0xFFDCDCDC) else Color(0xFF333333),
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum",
+    )
+
+    Row(
+        modifier = Modifier.background(fill, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 4.dp)
+            .clearAndSetSemantics { text = AnnotatedString(uptime) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(6.dp).graphicsLayer {
+                alpha = dotOpacity.value
+            }.drawBehind { drawCircle(dot.value) },
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val minWidth = remember(measurer, density, zero, style) {
+                val digitWidth = measurer.measure(zero, style, maxLines = 1, softWrap = false).size.width
+                val colonWidth = measurer.measure(":", style, maxLines = 1, softWrap = false).size.width
+                with(density) {
+                    val placeholderWidth = 6 * AirTimerDashWidth.roundToPx() + 3 * AirTimerDashGap.roundToPx() +
+                        2 * AirTimerMarkSize.roundToPx() + 4 * AirTimerColonGap.roundToPx()
+                    maxOf(6 * digitWidth + 2 * colonWidth, placeholderWidth).toDp()
+                }
+            }
+            AnimatedContent(
+                targetState = uptime,
+                contentKey = { it != NO_UPTIME },
+                modifier = Modifier.widthIn(min = minWidth)
+                    .heightIn(min = with(density) { style.lineHeight.toDp() }),
+                contentAlignment = Alignment.Center,
+                transitionSpec = { (fadeIn(tween(180)) togetherWith fadeOut(tween(180))).using(null) },
+                label = "Uptime display",
+            ) { display ->
+                if (display == NO_UPTIME) {
+                    AirTimerPlaceholder(if (dark || oled) Color(0xFF666666) else Color(0xFFA3A3A3))
+                } else {
+                    AirUptimeDigits(display, zero, style)
+                }
+            }
+        }
+    }
+}
+
+private val AirTimerDashWidth = 5.dp
+private val AirTimerDashGap = 2.dp
+private val AirTimerMarkSize = 1.8.dp
+private val AirTimerColonGap = 3.5.dp
+private val AirTimerDashShape = RoundedCornerShape(50)
+
+@Composable
+private fun AirTimerPlaceholder(color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { pair ->
+            if (pair > 0) {
+                Column(
+                    Modifier.padding(horizontal = AirTimerColonGap),
+                    verticalArrangement = Arrangement.spacedBy(2.5.dp),
+                ) {
+                    repeat(2) { Box(Modifier.size(AirTimerMarkSize).background(color, CircleShape)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(AirTimerDashGap)) {
+                repeat(2) {
+                    Box(Modifier.size(AirTimerDashWidth, AirTimerMarkSize).background(color, AirTimerDashShape))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AirUptimeDigits(uptime: String, zero: String, style: TextStyle) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        uptime.forEachIndexed { index, character ->
+            key(index - uptime.length) {
+                if (character == ':') {
+                    Text(text = ":", style = style, maxLines = 1, softWrap = false)
+                } else {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = zero,
+                            modifier = Modifier.drawWithContent {}.clearAndSetSemantics {},
+                            style = style,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        AnimatedContent(
+                            targetState = character,
+                            modifier = Modifier.matchParentSize().clipToBounds(),
+                            contentAlignment = Alignment.Center,
+                            transitionSpec = {
+                                ((slideInVertically(tween(180)) { it } + fadeIn(tween(180))) togetherWith
+                                    (slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)))).using(null)
+                            },
+                            label = "Uptime digit",
+                        ) { digit ->
+                            Text(text = digit.toString(), style = style, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AirConnectionButton(
+    connection: AirConnection,
+    enabled: Boolean,
+    dark: Boolean,
+    oled: Boolean,
+    shown: Boolean,
+    onToggle: () -> Unit,
+) {
+    val active = connection != AirConnection.Off
+    val idleFill = when {
+        oled -> Color(0xFF242424)
+        dark -> Color(0xFF2A2A2A)
+        else -> Color(0xFFEAEAEA)
+    }
+    val fill = animateColorAsState(
+        if (active) if (dark) Color(0xFFC6C6C6) else Color(0xFF464646) else idleFill,
+        tween(200),
+        label = "Power fill",
+    )
+    val depth = animateFloatAsState(
+        targetValue = when (connection) {
+            AirConnection.Off -> 0f
+            AirConnection.Connecting -> AirPowerMaxDepth
+            AirConnection.Connected -> 0.05f
+        },
+        animationSpec = if (connection == AirConnection.Connected) {
+            tween(900, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+        } else {
+            spring(dampingRatio = 0.85f, stiffness = 200f, visibilityThreshold = 0.0001f)
+        },
+        label = "Power lobe depth",
+    )
+    val rotationAngle = airPowerRotation(connection, shown)
+    val press = remember { MutableInteractionSource() }
+    val pressScale = pressScale(press, pressedScale = 0.94f)
+    val stateScale = animateFloatAsState(
+        targetValue = if (active) 1f else 0.90f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f, visibilityThreshold = 0.001f),
+        label = "Power state scale",
+    )
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val action = stringResource(if (active) R.string.ducker_disconnect else R.string.ducker_connect)
+
+    Box(
+        modifier = Modifier.size(AirPowerSize)
+            .semantics { contentDescription = action }
+            .clickable(
+                interactionSource = press,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = action,
+                onClick = {
+                    scope.launch {
+                        press.emit(Dip.Start)
+                        delay(DIP_MS)
+                        press.emit(Dip.End)
+                    }
+                    haptic.performHapticFeedback(if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                    onToggle()
+                },
+            ),
+    ) {
+        Box(
+            Modifier.matchParentSize().graphicsLayer {
+                val scale = stateScale.value * pressScale.value
+                scaleX = scale
+                scaleY = scale
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { rotationZ = rotationAngle.value }
+                    .drawWithCache {
+                        val baseR = (size.minDimension / 2f) / (1f + AirPowerMaxDepth)
+                        val lobeDepth = depth.value.coerceAtLeast(0f)
+                        val outline = if (lobeDepth == 0f) null else connectionOutline(size.center, baseR) { point ->
+                            1f + lobeDepth * ConnectionCookieCosines[point]
+                        }
+                        onDrawBehind {
+                            if (outline == null) drawCircle(fill.value, baseR)
+                            else drawPath(outline, fill.value)
+                        }
+                    },
+            )
+            AnimatedContent(
+                targetState = active,
+                contentAlignment = Alignment.Center,
+                transitionSpec = {
+                    ((scaleIn(tween(200), initialScale = 0.78f) + fadeIn(tween(200))) togetherWith
+                        (scaleOut(tween(200), targetScale = 0.78f) + fadeOut(tween(200)))).using(null)
+                },
+                label = "Power icon",
+            ) { stop ->
+                if (stop) {
+                    Box(Modifier.size(24.dp).background(
+                        if (dark) Color(0xFF141414) else Color.White, RoundedCornerShape(6.dp),
+                    ))
+                } else {
+                    val ink = if (dark) Color(0xFFE0E0E0) else Color(0xFF3A3A3A)
+                    Box(Modifier.size(30.dp).drawWithCache {
+                        val unit = size.minDimension / 30f
+                        val offset = 2.dp.toPx()
+                        val play = Path().apply {
+                            moveTo(3f * unit + offset, unit)
+                            lineTo(28f * unit + offset, 15f * unit)
+                            lineTo(3f * unit + offset, 29f * unit)
+                            close()
+                        }
+                        val paint = Paint().apply {
+                            color = ink
+                            pathEffect = PathEffect.cornerPathEffect(7.dp.toPx())
+                        }
+                        onDrawBehind { drawIntoCanvas { it.drawPath(play, paint) } }
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun airPowerRotation(connection: AirConnection, shown: Boolean): State<Float> {
+    val targetSpeed by rememberUpdatedState(connection.degreesPerSecond)
+    val visible by rememberUpdatedState(shown)
+    val rotationAngle = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val context = coroutineContext
+        var currentSpeed = 0f
+        snapshotFlow { visible && context.motionScale > 0f }.collectLatest { canRotate ->
+            if (!canRotate) return@collectLatest
+            var last = 0L
+            while (isActive) {
+                if (targetSpeed == 0f && currentSpeed < 0.1f) {
+                    currentSpeed = 0f
+                    snapshotFlow { targetSpeed > 0f }.first { it }
+                    last = 0L
+                }
+                withFrameNanos { now ->
+                    val durationScale = context.motionScale
+                    if (last != 0L && durationScale > 0f) {
+                        val elapsed = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                        val dt = (elapsed / durationScale).coerceAtMost(0.05f)
+                        val target = targetSpeed
+                        val damping = if (target > currentSpeed) 6.0f else 2.8f
+                        currentSpeed += (target - currentSpeed) * (1f - exp(-dt * damping))
+                        rotationAngle.floatValue = (rotationAngle.floatValue + currentSpeed * dt) % 360f
+                    }
+                    last = now
+                }
+            }
+        }
+    }
+    return rotationAngle
+}
+
+@Composable
+private fun AirConnectionWave(
+    connection: AirConnection,
+    dark: Boolean,
+    oled: Boolean,
+    shown: Boolean,
+    modifier: Modifier,
+) {
+    val scale = animateFloatAsState(connection.waveScale, AirConnectionWaveSpring, label = "Wave scale")
+    val opacity = animateFloatAsState(connection.waveAlpha, AirConnectionWaveSpring, label = "Wave opacity")
+    val angle = connectionRotation(48_000.takeIf { shown })
+    val color = if (dark) Color.White else Color.Black
+    val activeAlpha = if (oled) 0.06f else if (dark) 0.055f else 0.04f
+
+    Box(modifier.drawWithCache {
+        // Use the button's rounded layout pixels as the origin for the wave offsets.
+        val halfButton = AirPowerSize.roundToPx() / 2f
+        val end = AirHomeControlInset.roundToPx() + halfButton
+        val buttonX = if (layoutDirection == LayoutDirection.Ltr) size.width - end else end
+        val center = Offset(
+            buttonX + 6.dp.toPx(),
+            AirConnectionTopInset.roundToPx() + halfButton - 10.dp.toPx(),
+        )
+        val wave = connectionOutline(center, 268.dp.toPx() / 2f * scale.value) { ConnectionWave[it] }
+        onDrawBehind {
+            rotate(angle.value, pivot = center) {
+                drawPath(wave, color, alpha = (activeAlpha * opacity.value).coerceIn(0f, 1f))
+            }
+        }
+    })
+}
+
+@Composable
+private fun connectionRotation(periodMillis: Int?): State<Float> {
+    val angle = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(periodMillis) {
+        if (periodMillis == null) return@LaunchedEffect
+        val context = coroutineContext
+        snapshotFlow { context.motionScale }.collectLatest { durationScale ->
+            if (durationScale <= 0f) return@collectLatest
+            val start = angle.floatValue
+            val time = MotionTime(previous = withFrameNanos { it })
+            val period = periodMillis * 1_000_000L
+            while (isActive) {
+                val elapsed = time.advance(withFrameNanos { it }, durationScale)
+                angle.floatValue = (start + 360f * (elapsed % period) / period) % 360f
+            }
+        }
+    }
+    return angle
+}
+
+private const val ConnectionOutlinePoints = 96
+private val ConnectionAngles = DoubleArray(ConnectionOutlinePoints) { 2 * PI * it / ConnectionOutlinePoints }
+private val ConnectionDirections = Array(ConnectionOutlinePoints) { index ->
+    val angle = ConnectionAngles[index]
+    Offset(cos(angle).toFloat(), sin(angle).toFloat())
+}
+private val ConnectionCookieCosines = FloatArray(ConnectionOutlinePoints) { cos(7 * ConnectionAngles[it]).toFloat() }
+private val ConnectionWave = connectionRadii(7, 0.08f)
+
+private fun connectionRadii(lobes: Int, depth: Float) = FloatArray(ConnectionOutlinePoints) { index ->
+    (1f + depth * cos(lobes * ConnectionAngles[index]).toFloat()) / (1f + depth)
+}
+
+private inline fun connectionOutline(center: Offset, radius: Float, relativeRadius: (Int) -> Float) = Path().apply {
+    ConnectionDirections.forEachIndexed { index, direction ->
+        val point = center + direction * (radius * relativeRadius(index))
+        if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+    }
+    close()
+}
+
 /** Круг волны. Круг выражен скруглённым прямоугольником — такой контур видеочип режет сам. */
 private class WaveShape(private val center: Offset, private val radius: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
@@ -1521,11 +2112,15 @@ private fun HeroFace(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val solidFill = if (running) scheme.primaryContainer else scheme.surface
+    val air = LocalAirPalette.current
+    val solidFill = heroFill(scheme, air, running)
     val fill = if (isGlass) Color.Transparent else solidFill
     // On glass the card does not turn over when connected: its letters keep the surface's colour.
-    val ink = if (running && !isGlass) scheme.onPrimaryContainer else scheme.onSurface
-    val ringInk = if (ringState && !isGlass) scheme.onPrimaryContainer else scheme.onSurface
+    val ink = if (air == null && running && !isGlass) scheme.onPrimaryContainer else scheme.onSurface
+    val ringInk = if (air == null && ringState && !isGlass) scheme.onPrimaryContainer else scheme.onSurface
+    val padY = if (tight) 12.dp else if (compact) 16.dp else 22.dp
+    val panelInset = if (tight) 12.dp else AirHomeControlInset
+    val side = if (air != null) panelInset else 20.dp
 
     CompositionLocalProvider(LocalContentColor provides ink) {
         Column(
@@ -1533,64 +2128,53 @@ private fun HeroFace(
                 // The card turns over when connected: below Android 10 the ring inside it takes the card's ink.
                 .then(if (LocalTv.current) Modifier.ringInk(ringInk) else Modifier)
                 .background(fill)
-                .padding(horizontal = 20.dp, vertical = if (tight) 12.dp else if (compact) 16.dp else 22.dp),
+                .padding(start = side, end = side, top = padY, bottom = if (air != null) panelInset else padY),
             verticalArrangement = Arrangement.spacedBy(if (tight) 8.dp else if (compact) 12.dp else 16.dp),
         ) {
-            FlowRow(
-                modifier = Modifier.graphicsLayer { alpha = textAlpha() },
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = 2,
-            ) {
-                Column(Modifier.weight(1f).widthIn(min = 160.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val status: @Composable (Modifier) -> Unit = { titleModifier ->
+                Column(titleModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val title = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
-                    val hintStyle = MaterialTheme.typography.bodyMedium
-
-                    // Both copies take the room of every title and hint, so the card keeps one height whatever
-                    // the state (D-389): under a larger font «Нажмите, чтобы включить» took a second line, the
-                    // card grew when VPN went off, and the button jumped down.
-                    Reserved({ HERO_TITLES.forEach { FitLabel(stringResource(it), title) } }) {
-                        FitLabel(
-                            text = stringResource(if (running) R.string.hero_protected else R.string.hero_off),
-                            style = title,
-                        )
+                    val titleText = when {
+                        air != null && running && state.mobile -> R.string.mobile
+                        running -> R.string.hero_protected
+                        else -> R.string.hero_off
                     }
 
-                    // Пока служба не ответила, подпись говорит, что происходит, — и сменяется
-                    // мягко: это единственный текст, который меняет не волна. Старая гаснет,
-                    // потом проявляется новая: одновременно две полупрозрачные строки
-                    // наезжали друг на друга.
-                    val hint = when {
-                        state.busy && running -> R.string.hero_disconnecting
-                        state.busy -> R.string.hero_connecting
-                        // Short as the others: «VPN работает · мобильная сеть» took a second line, and the card grew.
-                        running && state.mobile -> R.string.mobile
-                        running -> R.string.hero_protected_hint
-                        else -> R.string.hero_off_hint
+                    // Reserve the same title line in both copies of the wave, throughout the transition.
+                    Reserved({
+                        (if (air != null) AIR_HERO_TITLES else HERO_TITLES).forEach { FitLabel(stringResource(it), title) }
+                    }) {
+                        FitLabel(text = stringResource(titleText), style = title)
                     }
 
-                    Reserved({ HERO_HINTS.forEach { Text(stringResource(it), style = hintStyle) } }) {
-                        // Копия сменила состояние, когда волна закончилась, — подпись встаёт сразу:
-                        // иначе она доигрывала бы свой переход и на миг пропадала.
-                        key(running) {
-                            AnimatedContent(
-                                targetState = hint,
-                                transitionSpec = {
-                                    fadeIn(tween(HINT_IN_MS, delayMillis = HINT_OUT_MS)) togetherWith
-                                        fadeOut(tween(HINT_OUT_MS))
-                                },
-                                label = "hint",
-                            ) {
-                                Text(
-                                    text = stringResource(it),
-                                    style = hintStyle,
-                                    color = LocalContentColor.current.copy(alpha = 0.7f),
-                                )
+                    if (air == null) {
+                        val hintStyle = MaterialTheme.typography.bodyMedium
+                        val hint = when {
+                            state.busy && running -> R.string.hero_disconnecting
+                            state.busy -> R.string.hero_connecting
+                            running && state.mobile -> R.string.mobile
+                            running -> R.string.hero_protected_hint
+                            else -> R.string.hero_off_hint
+                        }
+
+                        Reserved({ HERO_HINTS.forEach { Text(stringResource(it), style = hintStyle) } }) {
+                            key(running) {
+                                AnimatedContent(
+                                    targetState = hint,
+                                    transitionSpec = {
+                                        fadeIn(tween(HINT_IN_MS, delayMillis = HINT_OUT_MS)) togetherWith
+                                            fadeOut(tween(HINT_OUT_MS))
+                                    },
+                                    label = "hint",
+                                ) {
+                                    Text(text = stringResource(it), style = hintStyle, color = ink.copy(alpha = 0.7f))
+                                }
                             }
                         }
                     }
                 }
-
+            }
+            val clock: @Composable () -> Unit = {
                 // Centred on the title's line, a little below its middle where the letters are: at its top it stood
                 // 5 dp above them (the owner, 23.11: «высоко задран»).
                 val titleLine = MaterialTheme.typography.headlineSmall
@@ -1601,6 +2185,27 @@ private fun HeroFace(
                     contentAlignment = Alignment.Center,
                 ) {
                     UptimePill(running, metrics, isGlass = isGlass)
+                }
+            }
+            val header = Modifier.graphicsLayer { alpha = textAlpha() }
+            if (air != null) {
+                Row(
+                    modifier = header.fillMaxWidth().padding(horizontal = 20.dp - side),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    status(Modifier.weight(1f))
+                    clock()
+                }
+            } else {
+                FlowRow(
+                    modifier = header,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2,
+                ) {
+                    status(Modifier.weight(1f).widthIn(min = 160.dp))
+                    clock()
                 }
             }
 
@@ -1636,7 +2241,16 @@ private fun HeroFace(
     }
 }
 
+private fun heroFill(scheme: ColorScheme, air: AirPalette?, running: Boolean): Color =
+    when {
+        air != null -> scheme.surfaceContainer
+        running -> scheme.primaryContainer
+        else -> scheme.surface
+    }
+
 private val HERO_TITLES = listOf(R.string.hero_protected, R.string.hero_off)
+private val AIR_HERO_TITLES = HERO_TITLES + R.string.mobile
+private val AirHomeControlInset = 14.dp
 private val HERO_HINTS = listOf(
     R.string.hero_protected_hint, R.string.hero_off_hint, R.string.hero_connecting, R.string.hero_disconnecting,
     R.string.mobile,
@@ -1666,6 +2280,12 @@ internal fun Size.farthestFrom(point: Offset): Float = maxOf(
 /** Сколько туннель работает. Прочерк, пока не работает, — плашка не пропадает. */
 @Composable
 private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Boolean = false) {
+    val air = LocalAirPalette.current
+    val ink = when {
+        air == null -> LocalContentColor.current.copy(alpha = if (running) 1f else 0.7f)
+        running -> air.scheme.onSurface
+        else -> air.scheme.onSurfaceVariant
+    }
     val hiFactor = if (isGlass) (LocalGlassStyle.current.highlight / 60f).coerceIn(0f, 1.8f) else 1f
     // Over a picture: a glass pill as the subscription's «Обновить» (the owner, 23.11).
     val backdrop = if (isGlass) LocalGlassBackdrop.current else null
@@ -1677,6 +2297,7 @@ private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Bo
                     backdrop != null -> Modifier.glass(backdrop, GlassMaterial.Control, CircleShape)
                     isGlass -> Modifier.background(LocalContentColor.current.copy(alpha = 0.08f), CircleShape)
                         .border(1.dp, LocalContentColor.current.copy(alpha = 0.30f * hiFactor), CircleShape)
+                    air != null -> Modifier.background(air.scheme.surfaceContainerHigh, CircleShape)
                     else -> Modifier.border(1.dp, LocalContentColor.current.copy(alpha = 0.22f), CircleShape)
                 },
             )
@@ -1687,7 +2308,7 @@ private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Bo
         Box(
             Modifier.size(6.dp)
                 .clip(CircleShape)
-                .background(LocalContentColor.current.copy(alpha = if (running) 1f else 0.4f)),
+                .background(if (running && air != null) air.positive else LocalContentColor.current.copy(alpha = if (running) 1f else 0.4f)),
         )
 
         // Туннель остановился, и счётчик уже обнулён, а волна до плашки ещё не дошла:
@@ -1700,7 +2321,7 @@ private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Bo
         if (!running) last[0] = 0
 
         // Цифры одной ширины: пропорциональные каждую секунду чуть двигали строку.
-        val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+        val style = if (air != null) AirMetric else MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
         val locale = LocalConfiguration.current.locales[0]
 
         // One width in both states: the dashes are narrower than the digits, and the title beside the pill
@@ -1714,7 +2335,7 @@ private fun UptimePill(running: Boolean, metrics: () -> HomeMetrics, isGlass: Bo
                 // иначе стояли бы разные строки, и первая секунда перещёлкивала бы плашку.
                 text = if (running) formatUptime(if (uptime > 0) uptime else last[0], locale) else NO_UPTIME,
                 style = style,
-                color = LocalContentColor.current.copy(alpha = if (running) 1f else 0.7f),
+                color = ink,
                 maxLines = 1,
             )
         }
@@ -1750,11 +2371,21 @@ private fun PowerButton(
     val tv = LocalTv.current
 
     val face = LocalContentColor.current
-    val fill = if (running) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
+    val satin = if (air != null && running) remember(air.graphite) {
+        Brush.verticalGradient(listOf(lerp(air.graphite, Color.White, 0.06f), air.graphite))
+    } else null
+    val buttonInk = when {
+        isGlass -> face
+        air == null -> heroFill(scheme, air, running)
+        running -> if (LocalThemeDark.current) Color(0xFF252525) else Color(0xFFF2F2F2)
+        else -> air.graphite
+    }
 
     // A TV keeps the full-size button with the compact card around it: it is what the remote is there for. Under an
     // announcement it takes the small one, so the subscription card stays on screen.
-    val small = compact && (!LocalTv.current || tight)
+    val small = air != null || (compact && (!tv || tight))
     val diameter = if (small) 96.dp else 112.dp
 
     // The glass style: a disc of the card's glass with a shade of the card's letters over it, the icon in the letters'
@@ -1809,14 +2440,15 @@ private fun PowerButton(
                             blurBoost = INNER_BLUR + POWER_BLUR_BOOST,
                             clipped = true,
                         )
-                    } else Modifier.background(face),
+                    } else if (satin != null) Modifier.background(satin)
+                    else Modifier.background(air?.powerIdle ?: face),
                 )
                 // Пульт входит на главную сразу на кнопку питания (этап 6).
                 .tabEntry()
                 .clickable(
                     interactionSource = press,
                     // On glass no grey ripple inside: it swells, as the cards do (the owner, 22.11).
-                    indication = if (isGlass) null else ripple(color = fill),
+                    indication = if (isGlass) null else ripple(color = buttonInk),
                     // С пульта на время подключения кнопка держит фокус (D-158).
                     enabled = keepFocus(!busy),
                     role = Role.Button,
@@ -1848,8 +2480,7 @@ private fun PowerButton(
                 // Без названия TalkBack читал кнопку питания просто «кнопкой».
                 contentDescription = stringResource(if (running) R.string.ducker_disconnect else R.string.ducker_connect),
                 modifier = Modifier.size(if (small) 44.dp else 48.dp),
-                // Значок — цвета карточки: кружок залит её содержимым наоборот.
-                tint = if (isGlass) face else fill,
+                tint = buttonInk,
             )
         }
     }
@@ -1857,7 +2488,7 @@ private fun PowerButton(
 
 /** The power button's size: dipping while pressed, lifted under the remote's focus; springs between them. */
 @Composable
-private fun pressScale(press: MutableInteractionSource, dips: Boolean = true): State<Float> {
+private fun pressScale(press: MutableInteractionSource, dips: Boolean = true, pressedScale: Float = 0.92f): State<Float> {
     val pressed by press.collectIsPressedAsState()
     // A tap ends before a touch screen shows the press, so on a phone the button did not move; a remote's OK holds
     // it for a moment, and on a TV it dips and springs back. A tap now dips it as long ([Dip], from [PowerButton]).
@@ -1869,7 +2500,7 @@ private fun pressScale(press: MutableInteractionSource, dips: Boolean = true): S
     val lifted = LocalTv.current && press.collectIsFocusedAsState().value
 
     return animateFloatAsState(
-        targetValue = if (dips && (pressed || dipping)) 0.92f else if (lifted) TV_LIFT else 1f,
+        targetValue = if (dips && (pressed || dipping)) pressedScale else if (lifted) TV_LIFT else 1f,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
         label = "press",
     )
@@ -1910,12 +2541,6 @@ private const val NODE_IN_MS = 220
 
 private const val WAVE_MS = 650
 
-/** From one of Home's header icons to the next, centre to centre. */
-private val HEADER_STEP = 36.dp
-
-/** How much further towards the start each header circle left of settings sits than its right neighbour (the owner, 24.11). */
-private val HEADER_PULL = 6.dp
-
 /** The room around «Возможности»'s 40 dp pill to its 48 dp touch target, above and below. */
 private val FEATURES_TOUCH_ROOM = 4.dp
 
@@ -1923,7 +2548,8 @@ private val FEATURES_TOUCH_ROOM = 4.dp
 private val HERO_RING = 1.dp
 
 /** Скругление внутри кольца — на его ширину меньше, чем у карточки (`shapes.large`, 24dp). */
-private val HeroInner = RoundedCornerShape(24.dp - HERO_RING)
+private val HeroInner = RoundedCornerShape(AirCardCorner)
+private val LegacyHeroInner = RoundedCornerShape(24.dp - HERO_RING)
 
 /** Смена приветствия на главную и обратно (D-98). */
 private const val ONBOARDING_MS = 360
@@ -1956,6 +2582,8 @@ private fun NodeRow(
     cardTint: Color = Color.Transparent,
 ) {
     val group = state.groups.firstOrNull()
+    val air = LocalAirPalette.current
+    val scheme = MaterialTheme.colorScheme
 
     // "Нет ответа" under the button is this screen's own verdict — two checks of the connection
     // in a row that failed, the same that brings the "нет связи" card. A check of the list that
@@ -1967,13 +2595,18 @@ private fun NodeRow(
     Row(
         modifier = modifier.fillMaxWidth()
             .glassPress(press, own = true)
-            .clip(if (glass) CircleShape else MaterialTheme.shapes.medium)
+            .clip(if (glass || air != null) CircleShape else MaterialTheme.shapes.medium)
             .then(
-                if (glass) Modifier.glass(LocalGlassBackdrop.current, GlassMaterial.Control, CircleShape, press = press) else Modifier.background(LocalContentColor.current.copy(alpha = PLATE_ALPHA)),
+                when {
+                    glass -> Modifier.glass(LocalGlassBackdrop.current, GlassMaterial.Control, CircleShape, press = press)
+                    air != null -> Modifier.background(scheme.surfaceContainerHigh)
+                    else -> Modifier.background(LocalContentColor.current.copy(alpha = PLATE_ALPHA))
+                },
             )
             .then(if (LocalTv.current) Modifier.ringCorner(NODE_ROW_CORNER) else Modifier)
             .then(
                 if (press != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+                else if (air != null) Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
                 else Modifier.clickable(onClick = onClick)
             )
             .padding(start = if (glass) 16.dp else 14.dp, end = if (glass) 12.dp else 10.dp, top = 12.dp, bottom = 12.dp),
@@ -2020,10 +2653,13 @@ private fun NodeRow(
                             shownDelay == DelayStore.NO_ANSWER -> stringResource(R.string.delay_failed)
                             else -> stringResource(R.string.value_unknown)
                         },
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (air != null) AirMetric else MaterialTheme.typography.labelLarge,
                         modifier = Modifier.widthIn(max = delayRoom),
-                        color = if (shownDelay == DelayStore.NO_ANSWER) failureOn(LocalContentColor.current)
-                        else LocalContentColor.current.copy(alpha = 0.7f),
+                        color = when {
+                            shownDelay == DelayStore.NO_ANSWER -> if (air != null) scheme.error else failureOn(LocalContentColor.current)
+                            air != null -> scheme.onSurfaceVariant
+                            else -> LocalContentColor.current.copy(alpha = 0.7f)
+                        },
                     )
                 }
             }
@@ -2032,7 +2668,7 @@ private fun NodeRow(
         Icon(
             imageVector = Symbols.KeyboardArrowRight,
             contentDescription = null,
-            tint = LocalContentColor.current.copy(alpha = 0.7f),
+            tint = if (air != null) scheme.onSurfaceVariant else LocalContentColor.current.copy(alpha = 0.7f),
         )
     }
 }
@@ -2139,9 +2775,10 @@ private fun AppCard(
 /** The new version Home's header offers after «Позже» on its card. */
 private class HeaderUpdate(val version: String, val onOpen: () -> Unit)
 
-/** The header's update button: a circled arrow with a small green dot, as an app icon's badge. */
+/** The header's update button: a circled arrow with a small status dot. */
 @Composable
 private fun UpdateHeaderButton(update: HeaderUpdate, nudge: Dp, modifier: Modifier) {
+    val dot = LocalAirPalette.current?.scheme?.onSurfaceVariant ?: UPDATE_DOT
     Box(modifier) {
         HeaderButton(
             Symbols.ArrowCircleDown,
@@ -2155,7 +2792,7 @@ private fun UpdateHeaderButton(update: HeaderUpdate, nudge: Dp, modifier: Modifi
             Modifier.align(Alignment.Center)
                 .offset(x = 7.dp + nudge, y = 7.dp)
                 .size(7.dp)
-                .background(UPDATE_DOT, CircleShape),
+                .background(dot, CircleShape),
         )
     }
 }
@@ -2587,6 +3224,7 @@ private fun SubscriptionCard(
     // The remote comes into the card on «Обновить»: from the node row above, both buttons stand equally far from
     // its middle, and a fraction of a pixel picked one or the other.
     val update = remember { FocusRequester() }
+    val air = LocalAirPalette.current
 
     Card(
         Modifier.fillMaxWidth()
@@ -2596,7 +3234,13 @@ private fun SubscriptionCard(
             ),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(
+                start = AirHomeControlInset,
+                top = AirHomeControlInset,
+                end = AirHomeControlInset,
+                // Air's 40 dp pill sits centered in a 48 dp touch target.
+                bottom = if (air != null) AirHomeControlInset - 4.dp else AirHomeControlInset,
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // One line on a TV as well: there the date under its own label cost the short screen a row.
@@ -2631,7 +3275,12 @@ private fun SubscriptionCard(
                             color = LocalContentColor.current,
                             trackColor = LocalContentColor.current.copy(alpha = 0.15f),
                         )
-                    } else ThinBar((used.toFloat() / profile.total).coerceIn(0f, 1f))
+                    } else {
+                        ThinBar(
+                            fraction = (used.toFloat() / profile.total).coerceIn(0f, 1f),
+                            color = air?.graphite ?: scheme.primary,
+                        )
+                    }
 
                     // Сколько израсходовано — под полосой, а не над ней: сначала видно
                     // саму полосу, потом цифры к ней.
@@ -2682,11 +3331,12 @@ private fun SubscriptionCard(
 
 /**
  * «Возможности» (stage 15): a small pill, not a card — Home stays the button, the node and the subscription, and the
- * tools wait one tap away. The card's own white with its shadow, the brand's colour on the mark only.
+ * tools wait one tap away.
  */
 @Composable
 private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
     // The glass style: it lies on the backdrop as the cards do, so it is a pane of the same glass.
     val backdrop = LocalGlassBackdrop.current
     val press = rememberGlassPress()
@@ -2696,10 +3346,14 @@ private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
             .minimumInteractiveComponentSize()
             .glassPress(press, own = true)
             .then(
-                if (backdrop != null) Modifier.glass(backdrop, GlassMaterial.Surface, CircleShape, press = press) else Modifier.airShadow(CircleShape),
+                when {
+                    backdrop != null -> Modifier.glass(backdrop, GlassMaterial.Surface, CircleShape, press = press)
+                    air != null -> Modifier.duckerSoftShadow(CircleShape)
+                    else -> Modifier.airShadow(CircleShape)
+                },
             )
             .clip(CircleShape)
-            .then(if (backdrop != null) Modifier else Modifier.background(scheme.surface))
+            .then(if (backdrop != null) Modifier else Modifier.background(if (air != null) scheme.surfaceContainer else scheme.surface))
             // The pane glass answers a press by swelling and lighting up, as iOS's, not with a ripple.
             .then(
                 if (press != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
@@ -2710,8 +3364,13 @@ private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(Symbols.Widgets, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.primary)
-        Text(stringResource(R.string.features), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Icon(Symbols.Widgets, contentDescription = null, modifier = Modifier.size(18.dp), tint = air?.graphite ?: scheme.primary)
+        val label = MaterialTheme.typography.labelLarge
+        Text(
+            stringResource(R.string.features),
+            style = if (air != null) label.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Medium) else label,
+            maxLines = 1,
+        )
         Icon(Symbols.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
     }
 }
@@ -2768,16 +3427,19 @@ private fun CardPill(
         GlassCardButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         return
     }
-    val fill = MaterialTheme.colorScheme.surfaceVariant
+    val air = LocalAirPalette.current
+    val scheme = MaterialTheme.colorScheme
+    val fill = if (air != null) scheme.surfaceContainerHigh else scheme.surfaceVariant
 
     Button(
         onClick = onClick,
         enabled = enabled,
+        shape = if (air != null) CircleShape else ButtonDefaults.shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = fill,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = air?.graphite ?: scheme.onSurface,
             disabledContainerColor = fill,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContentColor = air?.graphite ?: scheme.onSurface,
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         modifier = modifier.heightIn(min = 40.dp),

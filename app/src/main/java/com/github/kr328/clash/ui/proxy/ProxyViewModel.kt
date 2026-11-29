@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -93,6 +95,7 @@ internal fun overlay(groups: List<ProxyGroupState>, results: Map<String, Int>): 
 class ProxyViewModel : ViewModel() {
     private val _state = MutableStateFlow(ProxyState())
     val state: StateFlow<ProxyState> = _state.asStateFlow()
+    private val manualChecks = Mutex()
 
     private var favorites: Set<String> = emptySet()
 
@@ -543,6 +546,7 @@ class ProxyViewModel : ViewModel() {
      */
     fun healthCheck(context: Context, group: String) {
         viewModelScope.launch {
+            if (_state.value.checking != null) return@launch
             measure(context, group)
 
             refresh(context)
@@ -569,25 +573,24 @@ class ProxyViewModel : ViewModel() {
     }
 
     /** Замер группы с записью итога; отдаёт её узлы с тем, что намерило ядро. */
-    private suspend fun measure(context: Context, group: String): List<NodeState> {
+    private suspend fun measure(context: Context, group: String): List<NodeState> = manualChecks.withLock {
         // The tab does not follow a check by hand with its own, unless nobody answered at all (D-282).
         attempts[group] = 1
-
         _state.update { it.copy(checking = group) }
+        try {
+            checkLive(group)
 
-        checkLive(group)
+            // Store a failed check straight away (D-282).
+            val measured = runCatching { liveGroups(_state.value.sort) }.getOrDefault(emptyList())
+                .firstOrNull { it.name == group }?.proxies.orEmpty()
 
-        // The result is stored as it is: a node that did not answer is marked at once (D-282).
-        val measured = runCatching { liveGroups(_state.value.sort) }.getOrDefault(emptyList())
-            .firstOrNull { it.name == group }?.proxies.orEmpty()
-
-        withContext(Dispatchers.IO) {
-            DelayStore(context).merge(measured.associate { it.name to it.delay })
+            withContext(Dispatchers.IO) {
+                DelayStore(context).merge(measured.associate { it.name to it.delay })
+            }
+            measured
+        } finally {
+            _state.update { it.copy(checking = null) }
         }
-
-        _state.update { it.copy(checking = null) }
-
-        return measured
     }
 
     /**

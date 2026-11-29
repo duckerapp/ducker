@@ -46,6 +46,8 @@
     <string name="clear">清空</string>
     <string name="subscription_default_name">订阅</string>
     <string name="paste">粘贴</string>
+    <string name="subscription_qr_short">二维码</string>
+    <string name="subscription_tv_short">发送到电视</string>
     <string name="scan_qr">扫码</string>
     <string name="add_from_file">文件</string>
     <string name="file_not_subscription">此文件中没有链接或配置</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">手电筒</string>
     <string name="scan_no_camera">无相机权限，请在应用设置中允许访问相机。</string>
     <string name="share_qr">分享二维码</string>
-    <string name="share_qr_hint">在另一部设备上依次点击：ducker → “订阅” → “添加” → “扫码”。也可以截屏后用“从相册选择”识别。</string>
+    <string name="share_qr_caption">在另一台设备上的 ducker 中扫描。此码可访问你的订阅，请勿转给陌生人。</string>
+    <string name="share_qr_hint">在另一部设备上依次点击：ducker → “订阅” → “添加” → “%1$s”。也可以截屏后用“从相册选择”识别。</string>
     <string name="share_qr_warning">任何人扫描此二维码都能使用你的订阅，请仅在自己的设备上使用。</string>
     <string name="receive_hint">用手机相机扫码，在打开的页面里粘贴链接（仅限自己的网络）。在其他网络中请用 ducker：“订阅” → “添加” → “扫码”。也可以直接在此输入链接。</string>
     <string name="receive_code">用于从手机发送订阅的二维码</string>
@@ -277,10 +280,11 @@
     <string name="logs_follow">跳到最新日志</string>
     <string name="edit_subscription">编辑订阅</string>
     <string name="subscription_name">名称</string>
-    <string name="subscription_link_edit_hint">如果服务商更换了链接，请粘贴新链接，订阅将重新下载</string>
+    <string name="subscription_link_edit_hint">更改链接后会重新下载订阅</string>
     <string name="subscription_interval">自动更新</string>
     <string name="interval_manual">手动</string>
     <string name="interval_own">自定义</string>
+    <string name="air_interval_auto">自动</string>
     <string name="interval_provider">跟随服务商</string>
     <string name="interval_hours">%d 小时</string>
     <string name="interval_manual_hint">仅在点击“更新”按钮时更新</string>
@@ -294,6 +298,8 @@
     <string name="external_stopped">ducker 已停止</string>
     <string name="external_vpn_denied">无法启动 VPN：未授予权限</string>
     <string name="subscription_http_warning">此 http:// 链接未加密，订阅内容在传输途中可能被窃取或篡改，因此不会通过它发送你的设备 ID。请向服务商索要以 https:// 开头的链接</string>
+    <string name="subscription_http_warning_title">此 http:// 链接未加密</string>
+    <string name="subscription_http_warning_detail">订阅内容在传输途中可能被窃取或篡改，因此不会通过它发送你的设备 ID。请向服务商索要以 https:// 开头的链接</string>
     <string name="apk_broken_title">安装包已损坏</string>
     <string name="apk_broken_hint">缺少部分应用文件，这通常是因为安装了被他人重新打包的 APK。请从发布页面重新下载 ducker</string>
     <string name="apk_broken_open">打开发布页面</string>
@@ -320,6 +326,7 @@
     <string name="hero_protected">已连接</string>
     <string name="hero_protected_hint">VPN 运行中</string>
     <string name="hero_off">未连接</string>
+    <string name="air_hero_off">已断开</string>
     <string name="hero_off_hint">点击开启</string>
     <string name="config_reload_failed_title">更改未生效</string>
     <string name="node_failure_timeout">节点响应超时</string>
@@ -330,6 +337,9 @@
     <string name="node_failure_no_service">VPN 服务无响应</string>
     <string name="hero_connecting">正在连接…</string>
     <string name="hero_disconnecting">正在断开…</string>
+    <string name="node_picker_ping">延迟</string>
+    <string name="node_picker_sort">排序</string>
+    <string name="node_picker_sort_ping">按延迟</string>
     <string name="proxy_search">节点或协议</string>
     <string name="search_clear">清空</string>
     <string name="proxy_search_empty">未找到结果</string>
@@ -443,6 +453,9 @@
     <string name="app_update_done_title">ducker 已更新至 %s</string>
     <string name="app_update_done_text">点击打开</string>
     <string name="stack_from_profile_value">跟随配置文件：%s</string>
+    <string name="rules_air_hint">优先于订阅规则生效，更新订阅后仍会保留。</string>
+    <string name="rules_air_empty">添加网站、应用或地址。你的规则优先生效，更新订阅后仍会保留。</string>
+    <string name="rule_action">操作</string>
     <string name="rules_title">我的规则</string>
     <string name="rules_hint">适用于“%s”。优先于服务商规则进行匹配，以第一条命中的规则为准。更新订阅后仍会保留</string>
     <string name="rules_empty_title">暂无自定义规则</string>

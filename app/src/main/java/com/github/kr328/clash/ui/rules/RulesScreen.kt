@@ -11,6 +11,7 @@ import com.github.kr328.clash.ui.components.Symbols
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,19 +26,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.imeAnimationSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -67,10 +79,12 @@ import com.github.kr328.clash.service.util.PackageFilter
 import com.github.kr328.clash.ui.apps.AppIcon
 import com.github.kr328.clash.ui.apps.AppRow
 import com.github.kr328.clash.ui.apps.loadApps
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.components.EmptyState
 import com.github.kr328.clash.ui.components.IconBadge
-import com.github.kr328.clash.ui.components.LeaveSheet
+import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 import com.github.kr328.clash.ui.components.LocalTv
 import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.SheetButton
@@ -85,6 +99,8 @@ import androidx.compose.runtime.key
 import com.github.kr328.clash.ui.components.Pill
 import com.github.kr328.clash.ui.components.PillSegments
 import com.github.kr328.clash.ui.components.labelWeights
+import com.github.kr328.clash.ui.theme.AirSizeSpring
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -122,6 +138,16 @@ fun RulesScreen(
     }
 
     val list = rememberLazyListState()
+    val startAdd = {
+        adding = true
+        addShown = true
+    }
+    if (LocalAirPalette.current != null) {
+        AirRulesScreen(name, rules, list, onBack, startAdd, modifier) { rule ->
+            RuleRow(rule, bypass, onRemove = { onRemove(rule) })
+        }
+        return
+    }
 
     TvLazyColumn(
         state = list,
@@ -177,10 +203,7 @@ fun RulesScreen(
                 busy = false,
                 enabled = true,
                 icon = Symbols.Add,
-                onClick = {
-                    adding = true
-                    addShown = true
-                },
+                onClick = startAdd,
             )
         }
     }
@@ -226,6 +249,15 @@ private fun RuleRow(rule: UserRule, bypass: Bypass?, onRemove: () -> Unit) {
             else -> rule.value
         }
     }
+    val outsideLabel = when (outside) {
+        null -> null
+        Bypass.Reason.Access -> stringResource(R.string.rule_app_access)
+        else -> stringResource(R.string.rule_app_provider)
+    }
+    if (LocalAirPalette.current != null) {
+        AirRuleRow(rule, label, stringResource(typeLabel(rule.type)), outsideLabel, onRemove)
+        return
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
@@ -249,13 +281,10 @@ private fun RuleRow(rule: UserRule, bypass: Bypass?, onRemove: () -> Unit) {
             )
             // An app the provider or «Приложения» keeps past the tunnel: the reason takes the target's place, as the
             // target does not apply (the owner, D-474). The lock follows the text.
-            if (outside != null) {
+            if (outsideLabel != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        stringResource(
-                            if (outside == Bypass.Reason.Access) R.string.rule_app_access
-                            else R.string.rule_app_provider
-                        ),
+                        outsideLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f, fill = false),
@@ -289,7 +318,7 @@ private fun RuleRow(rule: UserRule, bypass: Bypass?, onRemove: () -> Unit) {
 }
 
 /** The kind's icon: in the list's rows and on the new rule's tiles alike. */
-private fun typeIcon(type: UserRule.Type) = when (type) {
+internal fun typeIcon(type: UserRule.Type) = when (type) {
     UserRule.Type.Site -> Symbols.Language
     UserRule.Type.App -> Symbols.Apps
     UserRule.Type.Ip -> Symbols.Lan
@@ -332,7 +361,7 @@ data class Bypass(
     fun pickable(packageName: String) = reason(packageName).let { it == null || it == Reason.Reversible }
 }
 
-private fun typeLabel(type: UserRule.Type) = when (type) {
+internal fun typeLabel(type: UserRule.Type) = when (type) {
     UserRule.Type.Site -> R.string.rule_site
     UserRule.Type.App -> R.string.rule_app
     UserRule.Type.Ip -> R.string.rule_ip
@@ -363,12 +392,13 @@ private val BRANDS = mapOf(
     "tiktok" to "TikTok",
 )
 
-private fun targetLabel(target: UserRule.Target) = when (target) {
+internal fun targetLabel(target: UserRule.Target) = when (target) {
     UserRule.Target.Direct -> R.string.rule_direct
     UserRule.Target.Proxy -> R.string.rule_proxy
     UserRule.Target.Block -> R.string.rule_block
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddRuleSheet(
     open: Boolean,
@@ -396,15 +426,17 @@ private fun AddRuleSheet(
     val entered = if (type == UserRule.Type.App) apps.isNotEmpty() else input.isNotBlank()
 
     if (asking) {
-        LeaveSheet(
+        DuckerConfirmSheet(
             title = stringResource(R.string.rule_unsaved),
-            hint = stringResource(R.string.rule_unsaved_hint),
-            leave = stringResource(R.string.rule_discard),
-            onLeave = {
+            description = stringResource(R.string.rule_unsaved_hint),
+            isDestructive = true,
+            cancelLabel = stringResource(R.string.config_stay),
+            confirmLabel = stringResource(R.string.rule_discard),
+            onConfirm = {
                 asking = false
                 onDismiss()
             },
-            onStay = { asking = false },
+            onCancel = { asking = false },
         )
     }
 
@@ -427,11 +459,14 @@ private fun AddRuleSheet(
 
     // Подсказки категорий: пока пусто — частые, по мере ввода — подходящие из базы.
     val needle = input.trim().lowercase()
-    val codes = remember(categories, needle) {
-        if (needle.isEmpty()) POPULAR_SITES
-        else categories.orEmpty().filter { needle in it }
-            .sortedWith(compareBy({ !it.startsWith(needle) }, { it.length }, { it }))
-            .take(SUGGESTIONS)
+    val codes = remember(type, categories, needle) {
+        when {
+            type != UserRule.Type.Geosite -> emptyList()
+            needle.isEmpty() -> POPULAR_SITES
+            else -> categories.orEmpty().filter { needle in it }
+                .sortedWith(compareBy({ !it.startsWith(needle) }, { it.length }, { it }))
+                .take(SUGGESTIONS)
+        }
     }
     // After the recomposition that enables the button: a disabled one takes no focus.
     LaunchedEffect(marked) {
@@ -450,123 +485,186 @@ private fun AddRuleSheet(
         input = ""
     }
 
-    DuckerSheet(
+    val air = LocalAirPalette.current
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.rule_new),
         busy = false,
         onAsk = if (entered) ({ asking = true }) else null,
         onDismiss = onDismiss,
         onClosed = onClosed,
+        scrollable = air == null,
+        compact = true,
     ) {
-        // No «Что» above the kinds: the pills say themselves what is chosen (D-326).
-        KindPills(selected = type, onSelect = ::choose)
+        val floating = LocalFloatingSheet.current
+        val form: @Composable (Boolean) -> Unit = { pinned ->
+            val density = LocalDensity.current
+            val ime = WindowInsets.ime
+            val imeSource = WindowInsets.imeAnimationSource
+            val imeTarget = WindowInsets.imeAnimationTarget
+            val keyboard by remember(density, ime, imeSource, imeTarget) {
+                derivedStateOf { maxOf(ime.getBottom(density), imeSource.getBottom(density), imeTarget.getBottom(density)) > 0 }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (floating && !pinned) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(if (floating) 8.dp else 16.dp),
+            ) {
+                // No «Что» above the kinds: the pills say themselves what is chosen (D-326).
+                if (floating) RuleKindGrid(selected = type, onSelect = ::choose)
+                else KindPills(selected = type, onSelect = ::choose)
 
-        if (type == UserRule.Type.App) {
-            AppPicker(
-                selected = apps,
-                existing = remember(rules) { rules.filter { it.type == UserRule.Type.App }.associate { it.value to it.target } },
-                bypass = bypass,
-                list = appList,
-                marked = marked,
-                markedFocus = appFocus,
-                // A tap marks an app, a second one lets it go (D-326).
-                onSelect = {
-                    val add = it !in apps
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (pinned) Modifier.weight(1f, fill = false) else Modifier)
+                        .then(if (floating && !keyboard) Modifier.animateContentSize(AirSizeSpring) else Modifier)
+                        .then(if (pinned && type != UserRule.Type.App) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                ) {
+                    if (type == UserRule.Type.App) {
+                        AppPicker(
+                            selected = apps,
+                            existing = remember(rules) { rules.filter { it.type == UserRule.Type.App }.associate { it.value to it.target } },
+                            bypass = bypass,
+                            list = appList,
+                            marked = marked,
+                            markedFocus = appFocus,
+                            pinned = pinned,
+                            // A tap marks an app, a second one lets it go (D-326).
+                            onSelect = {
+                                val add = it !in apps
 
-                    apps = if (add) apps + it else apps - it
-                    if (tv) marked = it.takeIf { add }
-                },
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SheetField(
-                    value = input,
-                    onValue = { input = it },
-                    placeholder = stringResource(
-                        when (type) {
-                            UserRule.Type.Site -> R.string.rule_site_hint
-                            UserRule.Type.Keyword -> R.string.rule_keyword_hint
-                            UserRule.Type.Geosite -> R.string.rule_geosite_hint
-                            UserRule.Type.Geoip -> R.string.rule_geoip_hint
-                            else -> R.string.rule_ip_hint
-                        },
-                    ),
-                    enabled = true,
-                    error = invalid,
-                    next = addFocus,
-                    machine = true,
-                )
+                                apps = if (add) apps + it else apps - it
+                                if (tv) marked = it.takeIf { add }
+                            },
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SheetField(
+                                value = input,
+                                onValue = { input = it },
+                                placeholder = stringResource(
+                                    when (type) {
+                                        UserRule.Type.Site -> R.string.rule_site_hint
+                                        UserRule.Type.Keyword -> R.string.rule_keyword_hint
+                                        UserRule.Type.Geosite -> R.string.rule_geosite_hint
+                                        UserRule.Type.Geoip -> R.string.rule_geoip_hint
+                                        else -> R.string.rule_ip_hint
+                                    },
+                                ),
+                                enabled = true,
+                                error = invalid,
+                                next = addFocus,
+                                machine = true,
+                            )
 
-                val note = when {
-                    invalid -> when (type) {
-                        UserRule.Type.Site -> R.string.rule_invalid_site
-                        UserRule.Type.Keyword -> R.string.rule_invalid_keyword
-                        UserRule.Type.Geosite -> R.string.rule_invalid_geosite
-                        UserRule.Type.Geoip -> R.string.rule_invalid_geoip
-                        else -> R.string.rule_invalid_ip
+                            val note = when {
+                                invalid -> when (type) {
+                                    UserRule.Type.Site -> R.string.rule_invalid_site
+                                    UserRule.Type.Keyword -> R.string.rule_invalid_keyword
+                                    UserRule.Type.Geosite -> R.string.rule_invalid_geosite
+                                    UserRule.Type.Geoip -> R.string.rule_invalid_geoip
+                                    else -> R.string.rule_invalid_ip
+                                }
+                                floating -> null
+                                choosing -> R.string.rule_geosite_choose
+                                type == UserRule.Type.Geosite -> R.string.rule_geosite_about
+                                type == UserRule.Type.Geoip -> R.string.rule_geoip_about
+                                else -> null
+                            }
+
+                            if (note != null) {
+                                Text(
+                                    text = stringResource(note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+
+                            if (type == UserRule.Type.Geosite) {
+                                if (floating) {
+                                    RulePresetGrid(
+                                        POPULAR_SITES.map { it to categoryLabel(context, it) },
+                                        selected = needle,
+                                        wideFirstPreset = true,
+                                        onPick = { input = it },
+                                    )
+                                    val matches = codes.filterNot { it in POPULAR_SITES }
+                                    if (matches.isNotEmpty()) {
+                                        RulePresetGrid(
+                                            matches.map { it to categoryLabel(context, it) },
+                                            selected = value,
+                                            onPick = { input = it },
+                                        )
+                                    }
+                                } else {
+                                    Suggestions(codes.map { it to categoryLabel(context, it) }, selected = value, onPick = { input = it })
+                                }
+                            }
+
+                            if (type == UserRule.Type.Geoip) {
+                                val options = COUNTRIES.map { it to Locale.Builder().setRegion(it).build().displayCountry }
+                                if (floating) RulePresetGrid(options, selected = value, onPick = { input = it })
+                                else Suggestions(options, selected = value, onPick = { input = it })
+                            }
+                        }
                     }
-                    choosing -> R.string.rule_geosite_choose
-                    type == UserRule.Type.Geosite -> R.string.rule_geosite_about
-                    type == UserRule.Type.Geoip -> R.string.rule_geoip_about
-                    else -> null
                 }
 
-                if (note != null) {
-                    Text(
-                        text = stringResource(note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                Labeled(
+                    stringResource(if (floating) R.string.rule_action else R.string.rule_where),
+                    modifier = if (floating) Modifier.padding(top = 8.dp) else Modifier,
+                ) {
+                    val targets = listOf(UserRule.Target.Direct, UserRule.Target.Proxy, UserRule.Target.Block)
+                    val scheme = MaterialTheme.colorScheme
+                    val block = target == UserRule.Target.Block
+
+                    PillSegments(
+                        labels = targets.map { stringResource(targetLabel(it)) },
+                        selected = targets.indexOf(target),
+                        onSelect = { target = targets[it] },
+                        selectedContainerColor = if (floating) {
+                            if (block) scheme.error.copy(alpha = 0.10f) else scheme.primaryContainer
+                        } else null,
+                        selectedContentColor = if (floating) {
+                            if (block) scheme.error else scheme.onPrimaryContainer
+                        } else null,
+                        // Only to a row still composed: the list may have scrolled it away since, then Up goes as usual.
+                        modifier = Modifier.onPreviewKeyEvent { event ->
+                            val back = marked?.takeIf { app ->
+                                type == UserRule.Type.App && appList.layoutInfo.visibleItemsInfo.any { it.key == app }
+                            }
+
+                            if (back == null || event.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                            if (event.type == KeyEventType.KeyDown) appFocus.requestFocus()
+                            true
+                        },
                     )
                 }
 
-                if (type == UserRule.Type.Geosite) {
-                    Suggestions(codes.map { it to categoryLabel(context, it) }, selected = value, onPick = { input = it })
-                }
+                // Several apps: the count on the button, as the picked rows may be scrolled away.
+                val count = if (type == UserRule.Type.App) picked.size else 0
 
-                if (type == UserRule.Type.Geoip) {
-                    Suggestions(
-                        COUNTRIES.map { it to Locale("", it).displayCountry },
-                        selected = value,
-                        onPick = { input = it },
-                    )
-                }
+                SheetButton(
+                    text = stringResource(R.string.add) + if (count > 1) stringResource(R.string.separator) + formatCount(count) else "",
+                    busyText = "",
+                    busy = false,
+                    enabled = value != null,
+                    onClick = {
+                        if (type == UserRule.Type.App) onAdd(picked.map { UserRule(type, it, target) })
+                        else value?.let { onAdd(listOf(UserRule(type, it, target))) }
+                    },
+                    modifier = Modifier.focusRequester(addFocus),
+                )
             }
         }
-
-        Labeled(stringResource(R.string.rule_where)) {
-            val targets = listOf(UserRule.Target.Direct, UserRule.Target.Proxy, UserRule.Target.Block)
-
-            PillSegments(
-                labels = targets.map { stringResource(targetLabel(it)) },
-                selected = targets.indexOf(target),
-                onSelect = { target = targets[it] },
-                // Only to a row still composed: the list may have scrolled it away since, then Up goes as usual.
-                modifier = Modifier.onPreviewKeyEvent { event ->
-                    val back = marked?.takeIf { app ->
-                        type == UserRule.Type.App && appList.layoutInfo.visibleItemsInfo.any { it.key == app }
-                    }
-
-                    if (back == null || event.key != Key.DirectionUp) return@onPreviewKeyEvent false
-                    if (event.type == KeyEventType.KeyDown) appFocus.requestFocus()
-                    true
-                },
-            )
+        if (floating) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Below this the fixed sections would leave no tappable list area.
+                form(maxHeight >= 330.dp && LocalDensity.current.fontScale <= 1.4f)
+            }
+        } else {
+            form(false)
         }
-
-        // Several apps: the count on the button, as the picked rows may be scrolled away.
-        val count = if (type == UserRule.Type.App) picked.size else 0
-
-        SheetButton(
-            text = stringResource(R.string.add) + if (count > 1) stringResource(R.string.separator) + formatCount(count) else "",
-            busyText = "",
-            busy = false,
-            enabled = value != null,
-            onClick = {
-                if (type == UserRule.Type.App) onAdd(picked.map { UserRule(type, it, target) })
-                else value?.let { onAdd(listOf(UserRule(type, it, target))) }
-            },
-            modifier = Modifier.focusRequester(addFocus),
-        )
     }
 }
 
@@ -574,7 +672,10 @@ private fun AddRuleSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Suggestions(options: List<Pair<String, String>>, selected: String?, onPick: (String) -> Unit) {
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         options.forEach { (code, label) ->
             Pill(text = label, onClick = { onPick(code) }, selected = code == selected, role = Role.RadioButton)
         }
@@ -648,9 +749,11 @@ private fun AppPicker(
     /** The app the remote marked last; its row takes [markedFocus]. */
     marked: String?,
     markedFocus: FocusRequester,
+    pinned: Boolean,
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val air = LocalAirPalette.current?.takeIf { LocalFloatingSheet.current }
     val apps by produceState<List<AppRow>?>(null) {
         value = withContext(Dispatchers.IO) {
             loadApps(context).sortedWith(compareBy<AppRow> { it.system }.thenBy { it.label.lowercase() })
@@ -661,123 +764,155 @@ private fun AppPicker(
     // «Готово» on a TV takes the frame to the first app found (D-377).
     val first = remember { FocusRequester() }
 
-    // In the search's row: a row of its own would make the sheet taller, and «Добавить» went under its edge once.
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KIND_PILL_GAP)) {
-        Box(Modifier.weight(1f)) {
-            SheetField(
-                value = query,
-                onValue = { query = it },
-                placeholder = stringResource(R.string.rule_find_app),
-                enabled = true,
-                next = first,
+    Column(verticalArrangement = Arrangement.spacedBy(if (air != null) 8.dp else 16.dp)) {
+        // Share a row so the app list can use the remaining height.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KIND_PILL_GAP)) {
+            Box(Modifier.weight(1f)) {
+                SheetField(
+                    value = query,
+                    onValue = { query = it },
+                    placeholder = stringResource(R.string.rule_find_app),
+                    enabled = true,
+                    next = first,
+                    compact = air != null,
+                )
+            }
+
+            if (air != null) {
+                RuleSystemFilter(stringResource(R.string.apps_system_short), system) { system = !system }
+            } else Pill(
+                text = stringResource(R.string.apps_system_short),
+                onClick = { system = !system },
+                selected = system,
+                role = Role.Switch,
+                fit = true,
             )
         }
 
-        Pill(
-            text = stringResource(R.string.apps_system_short),
-            onClick = { system = !system },
-            selected = system,
-            role = Role.Switch,
-            fit = true,
-        )
-    }
+        Box(
+            Modifier.fillMaxWidth()
+                .then(if (pinned) Modifier.weight(1f, fill = false) else Modifier)
+                .then(
+                    if (air != null) Modifier.heightIn(min = 140.dp, max = PICKER_HEIGHT)
+                        .fillMaxHeight()
+                        .sheetSurface(RoundedCornerShape(20.dp))
+                    else Modifier.height(PICKER_HEIGHT),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val shown = apps
 
-    Box(Modifier.fillMaxWidth().height(PICKER_HEIGHT), contentAlignment = Alignment.Center) {
-        val shown = apps
-
-        if (shown == null) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        } else {
-            val needle = query.trim()
-            val filtered = remember(shown, needle, system) {
-                shown.filter {
-                    (system || !it.system) &&
-                        (needle.isEmpty() || it.label.contains(needle, true) || it.packageName.contains(needle, true))
+            if (shown == null) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            } else {
+                val needle = query.trim()
+                val filtered = remember(shown, needle, system) {
+                    shown.filter {
+                        (system || !it.system) &&
+                            (needle.isEmpty() || it.label.contains(needle, true) || it.packageName.contains(needle, true))
+                    }
                 }
-            }
 
-            // A gap between the rows, or several marked one after another merge into one black block (D-326).
-            val chosenColor = chosenFill()
-            LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(filtered, key = { it.packageName }) { app ->
-                    val chosen = app.packageName in selected
-                    val reason = bypass?.reason(app.packageName)
-                    // The provider's rows open for a rule stand as any other, with their note (D-471).
-                    val outside = reason?.takeIf { it != Bypass.Reason.Reversible }
-                    val rule = existing[app.packageName]
-                    val note = when {
-                        outside == Bypass.Reason.Provider -> stringResource(R.string.rule_app_provider)
-                        outside == Bypass.Reason.Access -> stringResource(R.string.rule_app_access)
-                        reason == Bypass.Reason.Reversible -> stringResource(R.string.rule_app_provider_open)
-                        rule != null -> stringResource(R.string.rule_app_exists, stringResource(targetLabel(rule)))
-                        bypass != null && !bypass.locked && app.packageName in bypass.reversed -> stringResource(R.string.apps_changed_by_you)
-                        else -> null
-                    }
+                // A gap between the rows, or several marked one after another merge into one black block (D-326).
+                val chosenColor = air?.proxySelectedSurface ?: chosenFill()
+                LazyColumn(
+                    Modifier.fillMaxSize().then(if (air != null) Modifier.ruleScrollFade(list, air.sheetNestedSurface) else Modifier),
+                    state = list,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(filtered, key = { it.packageName }) { app ->
+                        val chosen = app.packageName in selected
+                        val reason = bypass?.reason(app.packageName)
+                        // The provider's rows open for a rule stand as any other, with their note (D-471).
+                        val outside = reason?.takeIf { it != Bypass.Reason.Reversible }
+                        val rule = existing[app.packageName]
+                        val note = when {
+                            outside == Bypass.Reason.Provider -> stringResource(R.string.rule_app_provider)
+                            outside == Bypass.Reason.Access -> stringResource(R.string.rule_app_access)
+                            reason == Bypass.Reason.Reversible -> stringResource(R.string.rule_app_provider_open)
+                            rule != null -> stringResource(R.string.rule_app_exists, stringResource(targetLabel(rule)))
+                            bypass != null && !bypass.locked && app.packageName in bypass.reversed -> stringResource(R.string.apps_changed_by_you)
+                            else -> null
+                        }
 
-                    // The chosen row is filled like the chosen subscription (D-101): the former grey
-                    // was next to invisible on the sheet in both themes. The fill flows in, and the
-                    // text changes color exactly halfway.
-                    val fill by animateFloatAsState(if (chosen) 1f else 0f, tween(240), label = "appFill")
-                    val filled = fill > 0.5f
-                    val ink = when {
-                        filled -> MaterialTheme.colorScheme.onPrimaryContainer
-                        outside == null -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    val quiet = if (filled) ink else MaterialTheme.colorScheme.onSurfaceVariant
+                        // The chosen row is filled like the chosen subscription (D-101): the former grey
+                        // was next to invisible on the sheet in both themes. The fill flows in, and the
+                        // text changes color exactly halfway.
+                        val fill by animateFloatAsState(if (chosen) 1f else 0f, tween(240), label = "appFill")
+                        val filled = fill > 0.5f
+                        val ink = when {
+                            filled -> MaterialTheme.colorScheme.onPrimaryContainer
+                            outside == null -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val quiet = if (filled) ink else MaterialTheme.colorScheme.onSurfaceVariant
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(MaterialTheme.shapes.small)
-                            .background(chosenColor.copy(alpha = chosenColor.alpha * fill))
-                            .then(if (app.packageName == marked) Modifier.focusRequester(markedFocus) else Modifier)
-                            .then(if (app === filtered.first()) Modifier.focusRequester(first) else Modifier)
-                            // No press wave: it is tinted for the unfilled row, played over the fresh fill
-                            // and dimmed the text for a third of a second (D-292). The fill is the answer.
-                            .toggleable(
-                                value = chosen,
-                                interactionSource = null,
-                                indication = null,
-                                enabled = outside == null,
-                                role = Role.Checkbox,
-                            ) { onSelect(app.packageName) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        AppIcon(
-                            app.packageName,
-                            32.dp,
-                            Modifier.clip(MaterialTheme.shapes.small).alpha(if (outside == null) 1f else DIMMED),
-                        )
-
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                app.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(chosenColor.copy(alpha = chosenColor.alpha * fill))
+                                .then(if (app.packageName == marked) Modifier.focusRequester(markedFocus) else Modifier)
+                                .then(if (app === filtered.first()) Modifier.focusRequester(first) else Modifier)
+                                // No press wave: it is tinted for the unfilled row, played over the fresh fill
+                                // and dimmed the text for a third of a second (D-292). The fill is the answer.
+                                .toggleable(
+                                    value = chosen,
+                                    interactionSource = null,
+                                    indication = null,
+                                    enabled = outside == null,
+                                    role = Role.Checkbox,
+                                ) { onSelect(app.packageName) }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AppIcon(
+                                app.packageName,
+                                32.dp,
+                                Modifier.clip(MaterialTheme.shapes.small).alpha(if (outside == null) 1f else DIMMED),
                             )
 
-                            if (note != null) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = quiet,
+                                    app.label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = ink,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                            }
-                        }
 
-                        if (outside != null) {
-                            Icon(
-                                Symbols.Lock,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = quiet,
-                            )
+                                if (note != null) {
+                                    Text(
+                                        note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = quiet,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            if (air != null) {
+                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                                    if (outside != null) {
+                                        Icon(Symbols.Lock, null, Modifier.size(18.dp), tint = quiet)
+                                    } else if (fill > 0f) {
+                                        Box(
+                                            Modifier.fillMaxSize().alpha(fill).background(air.proxySelectionBadge, CircleShape),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(Symbols.Check, null, Modifier.size(14.dp), tint = air.onProxySelectionBadge)
+                                        }
+                                    }
+                                }
+                            } else if (outside != null) {
+                                Icon(
+                                    Symbols.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = quiet,
+                                )
+                            }
                         }
                     }
                 }
@@ -787,8 +922,8 @@ private fun AppPicker(
 }
 
 @Composable
-private fun Labeled(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Labeled(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,

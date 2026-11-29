@@ -2,6 +2,7 @@ package com.github.kr328.clash.ui.theme
 
 import com.github.kr328.clash.ui.components.SheetGlass
 import com.github.kr328.clash.ui.components.LocalSheetGlass
+import com.github.kr328.clash.ui.components.LocalFloatingSheetCount
 import com.github.kr328.clash.ui.components.LocalRingInk
 import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.ui.components.GlassStyle
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,13 +34,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.annotation.RequiresApi
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
-import kotlin.math.min
 
 /**
  * Палитра ducker: чёрно-белая (D-65).
@@ -138,17 +137,10 @@ private val DarkColors = darkColorScheme(
  * own, so a grey wallpaper gives a grey app. The error colors stay as they are.
  */
 private fun wallpaperTinted(base: ColorScheme, wallpaper: Int, dark: Boolean): ColorScheme {
-    val seed = FloatArray(3).also { ColorUtils.colorToM3HCT(wallpaper, it) }
-    val hue = seed[0]
-    val greyChroma = min(seed[1], 4f)
+    val tint = WallpaperTint(wallpaper)
+    fun grey(color: Color) = tint.neutral(color)
 
-    fun hct(chroma: Float, tone: Float) = Color(ColorUtils.M3HCTToColor(hue, chroma, tone))
-    fun grey(color: Color): Color {
-        val own = FloatArray(3).also { ColorUtils.colorToM3HCT(color.toArgb(), it) }
-        return hct(greyChroma, own[2])
-    }
-
-    val ink = hct(min(seed[1], 16f), if (dark) 90f else 20f)
+    val ink = tint.atTone(if (dark) 90f else 20f, maxChroma = 16f)
     val onInk = grey(base.onPrimary)
 
     return base.copy(
@@ -186,7 +178,7 @@ private fun wallpaperTinted(base: ColorScheme, wallpaper: Int, dark: Boolean): C
 
 /**
  * The home screen wallpaper's main color, and again whenever it changes; `null` when the wallpaper
- * gives none (a live one may not) — then the palette stays black and white. API 27, no permission.
+ * gives none (a live one may not), the selected appearance uses its fixed palette. API 27, no permission.
  */
 @RequiresApi(Build.VERSION_CODES.O_MR1)
 @Composable
@@ -292,7 +284,14 @@ fun DuckerTheme(
         // or captions such as «Безлимит» merged with leaves and snow.
         return if (glass.enabled) scheme.copy(onSurfaceVariant = lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.5f)) else scheme
     }
-    val schemes = remember(wallpaper, oled, glass.enabled) { schemeFor(false) to schemeFor(true) }
+    val air = !tv && !glass.enabled
+    val airSchemes = remember(air, wallpaper, oled) {
+        if (air) airPalette(false, oled, wallpaper) to airPalette(true, oled, wallpaper) else null
+    }
+    val schemes = remember(airSchemes, wallpaper, oled, glass.enabled) {
+        airSchemes?.let { it.first.scheme to it.second.scheme } ?: (schemeFor(false) to schemeFor(true))
+    }
+    val airColors = if (dark) airSchemes?.second else airSchemes?.first
     val colors = if (dark) schemes.second else schemes.first
 
     val view = androidx.compose.ui.platform.LocalView.current
@@ -311,13 +310,20 @@ fun DuckerTheme(
     }
 
     val sheetGlass = if (glass.enabled) remember { SheetGlass() } else null
+    val floatingSheets = if (air) remember { mutableIntStateOf(0) } else null
 
-    MaterialTheme(colorScheme = colors, shapes = DuckerShapes, typography = DuckerTypography) {
+    MaterialTheme(
+        colorScheme = colors,
+        shapes = if (air) AirShapes else DuckerShapes,
+        typography = if (air) AirTypography else DuckerTypography,
+    ) {
         CompositionLocalProvider(
+            LocalAirPalette provides airColors,
             LocalTv provides tv,
             LocalRingInk provides colors.onBackground,
             LocalGlassStyle provides glass,
             LocalSheetGlass provides sheetGlass,
+            LocalFloatingSheetCount provides floatingSheets,
             LocalThemeDark provides dark,
             LocalSchemes provides schemes,
         ) {

@@ -93,6 +93,7 @@ data class SubscriptionsState(
     /** Название от провайдера — подсказка в пустом поле имени: оно вернётся, если стереть своё. */
     val editTitle: String = "",
     val editLink: String = "",
+    val editInitialLink: String = "",
     /** The person's own hours; 0 — “Вручную”. */
     val editInterval: Long = 0,
     /** “Провайдер” is chosen; it shows only while [editProviderInterval] is above zero (D-286). */
@@ -833,6 +834,7 @@ class SubscriptionsViewModel : ViewModel() {
                     editName = profile.shownName,
                     editTitle = profile.profileTitle,
                     editLink = profile.source,
+                    editInitialLink = profile.source,
                     editInterval = profile.interval,
                     editFollow = profile.followProvider,
                     editProviderInterval = profile.providerInterval,

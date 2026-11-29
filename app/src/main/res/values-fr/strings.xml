@@ -46,6 +46,8 @@
     <string name="clear">Effacer</string>
     <string name="subscription_default_name">Abonnement</string>
     <string name="paste">Coller</string>
+    <string name="subscription_qr_short">Code QR</string>
+    <string name="subscription_tv_short">Vers la TV</string>
     <string name="scan_qr">Scanner un QR</string>
     <string name="add_from_file">Fichier</string>
     <string name="file_not_subscription">Ce fichier ne contient ni lien ni configuration</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">Lampe torche</string>
     <string name="scan_no_camera">L’accès à la caméra n’est pas autorisé. Accordez-le dans les paramètres de l’application.</string>
     <string name="share_qr">Partager par code QR</string>
-    <string name="share_qr_hint">Sur l’autre téléphone : ducker → Abonnements → « Ajouter » → « Scanner un QR ». Une capture de cet écran fonctionne aussi : choisissez « Depuis la galerie ».</string>
+    <string name="share_qr_caption">Scannez-le dans ducker sur un autre appareil. Ce code donne accès à votre abonnement. Gardez-le privé.</string>
+    <string name="share_qr_hint">Sur l’autre téléphone : ducker → Abonnements → « Ajouter » → « %1$s ». Une capture de cet écran fonctionne aussi : choisissez « Depuis la galerie ».</string>
     <string name="share_qr_warning">Toute personne qui scanne ce code peut utiliser votre abonnement. Réservez ce code à vos propres appareils.</string>
     <string name="receive_hint">Visez le code avec l’appareil photo du téléphone et collez le lien sur la page qui s’ouvre, uniquement sur votre propre réseau. Sur un autre réseau, passez par ducker : Abonnements → « Ajouter » → « Scanner un QR ». Vous pouvez aussi saisir le lien ici.</string>
     <string name="receive_code">Code QR pour envoyer un abonnement depuis votre téléphone</string>
@@ -279,10 +282,11 @@
     <string name="logs_follow">Aller aux dernières entrées</string>
     <string name="edit_subscription">Modifier l’abonnement</string>
     <string name="subscription_name">Nom</string>
-    <string name="subscription_link_edit_hint">Si votre fournisseur a changé le lien, collez le nouveau. L’abonnement sera téléchargé à nouveau</string>
+    <string name="subscription_link_edit_hint">Changer le lien relance le téléchargement</string>
     <string name="subscription_interval">Mise à jour automatique</string>
     <string name="interval_manual">Manuelle</string>
     <string name="interval_own">Personnalisée</string>
+    <string name="air_interval_auto">Auto</string>
     <string name="interval_provider">Selon le fournisseur</string>
     <string name="interval_hours">%d h</string>
     <string name="interval_manual_hint">Uniquement avec le bouton « Mettre à jour »</string>
@@ -299,6 +303,8 @@
     <string name="external_stopped">ducker arrêté</string>
     <string name="external_vpn_denied">Impossible de lancer le VPN : autorisation refusée</string>
     <string name="subscription_http_warning">Ce lien http:// n’est pas chiffré : l’abonnement peut être lu ou modifié pendant le transfert. L’identifiant de votre appareil n’est pas envoyé via ce lien. Demandez à votre fournisseur un lien commençant par https://</string>
+    <string name="subscription_http_warning_title">Ce lien http:// n’est pas chiffré</string>
+    <string name="subscription_http_warning_detail">L’abonnement peut être lu ou modifié pendant le transfert. L’identifiant de votre appareil n’est pas envoyé via ce lien. Demandez à votre fournisseur un lien commençant par https://</string>
     <string name="apk_broken_title">Fichier d’installation endommagé</string>
     <string name="apk_broken_hint">Certains fichiers de l’application sont manquants. Cela peut arriver avec des APK réassemblés par un tiers. Téléchargez à nouveau ducker depuis la page des versions</string>
     <string name="apk_broken_open">Ouvrir la page des versions</string>
@@ -325,6 +331,7 @@
     <string name="hero_protected">Connecté</string>
     <string name="hero_protected_hint">Le VPN est actif</string>
     <string name="hero_off">Déconnecté</string>
+    <string name="air_hero_off">Déconnecté</string>
     <string name="hero_off_hint">Appuyez pour activer</string>
     <string name="config_reload_failed_title">Les modifications n’ont pas été appliquées</string>
     <string name="node_failure_timeout">Le serveur n’a pas répondu à temps</string>
@@ -335,6 +342,9 @@
     <string name="node_failure_no_service">Le service VPN n’a pas répondu</string>
     <string name="hero_connecting">Connexion…</string>
     <string name="hero_disconnecting">Déconnexion…</string>
+    <string name="node_picker_ping">Ping</string>
+    <string name="node_picker_sort">Trier</string>
+    <string name="node_picker_sort_ping">Par ping</string>
     <string name="proxy_search">Serveur ou protocole</string>
     <string name="search_clear">Effacer</string>
     <string name="proxy_search_empty">Aucun résultat</string>
@@ -450,6 +460,9 @@
     <string name="app_update_done_title">ducker a été mis à jour vers %s</string>
     <string name="app_update_done_text">Appuyez pour ouvrir</string>
     <string name="stack_from_profile_value">selon le profil : %s</string>
+    <string name="rules_air_hint">Elles passent avant les règles de l’abonnement et sont conservées après sa mise à jour.</string>
+    <string name="rules_air_empty">Ajoutez un site, une application ou une adresse. Vos règles passent en premier et sont conservées après la mise à jour de l’abonnement.</string>
+    <string name="rule_action">Action</string>
     <string name="rules_title">Mes règles</string>
     <string name="rules_hint">Pour « %s ». Vérifiées avant celles du fournisseur : la première règle qui correspond s’applique. Conservées lors des mises à jour de l’abonnement</string>
     <string name="rules_empty_title">Aucune règle pour le moment</string>

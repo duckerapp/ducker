@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,11 +36,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -54,7 +61,10 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.components.BrandAvatar
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.theme.AirSheetGroupShape
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.liquidGlass
 import com.github.kr328.clash.ui.components.chosenGlassTint
@@ -76,6 +86,30 @@ import java.util.UUID
 @Composable
 internal fun AnnouncementsBell(fresh: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
+    if (air != null) {
+        val status = stringResource(R.string.announcement_new)
+        Box(
+            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { if (fresh) stateDescription = status },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    AirBell,
+                    contentDescription = stringResource(R.string.announcements_bell),
+                    modifier = Modifier.size(20.dp),
+                    tint = air.graphite,
+                )
+                if (fresh) {
+                    Box(Modifier.align(Alignment.TopEnd).size(6.dp).background(air.positive, CircleShape))
+                }
+            }
+        }
+        return
+    }
+
     val tint = if (fresh) scheme.onPrimaryContainer else scheme.onSurface
     val backdrop = if (fresh) LocalGlassBackdrop.current else null
     val press = if (backdrop != null) rememberGlassPress() else null
@@ -111,6 +145,23 @@ internal fun AnnouncementsBell(fresh: Boolean, onClick: () -> Unit) {
         }
     }
 }
+
+private val AirBell = ImageVector.Builder("Air bell", 20.dp, 20.dp, 24f, 24f).path(
+    stroke = SolidColor(Color.Black),
+    strokeLineWidth = 2.2f,
+    strokeLineCap = StrokeCap.Round,
+    strokeLineJoin = StrokeJoin.Round,
+) {
+    moveTo(17.5f, 8.5f)
+    curveTo(17.5f, 5.46f, 15.04f, 3f, 12f, 3f)
+    curveTo(8.96f, 3f, 6.5f, 5.46f, 6.5f, 8.5f)
+    curveTo(6.5f, 13.25f, 5.4f, 15.5f, 4f, 17f)
+    lineTo(20f, 17f)
+    curveTo(18.6f, 15.5f, 17.5f, 13.25f, 17.5f, 8.5f)
+    close()
+    moveTo(10f, 20f)
+    curveTo(10.8f, 21.1f, 13.2f, 21.1f, 14f, 20f)
+}.build()
 
 /** One subscription's part of the sheet: whose announcements they are, the newest first. */
 internal data class AnnouncementGroup(val profile: Profile, val favorite: Boolean, val items: List<AnnouncementItem>)
@@ -161,14 +212,16 @@ internal fun AnnouncementsSheet(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.announcements),
         busy = false,
         onDismiss = onDismiss,
         onClosed = onClosed,
+        expandable = true,
     ) {
         val collapse = groups.size > 1
+        val floating = LocalFloatingSheet.current
 
         groups.forEach { group ->
             key(group.profile.uuid) {
@@ -179,24 +232,31 @@ internal fun AnnouncementsSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GroupHeader(group.profile, group.favorite)
 
-                    // One backing with inset lines, as the subscription's addresses (D-326). On the pane glass it swells
-                    // under a touch its links and «more» do not take, as Home's cards (the owner, 19.11: no life in it).
-                    val press = rememberGlassPress()
-                    Column(
-                        modifier = Modifier.fillMaxWidth()
-                            .glassPress(press, own = false)
-                            .sheetSurface(RoundedCornerShape(20.dp), press)
-                            .padding(vertical = 4.dp),
-                    ) {
-                        shown.forEachIndexed { index, item ->
-                            if (index > 0) Divider()
-
-                            AnnouncementRow(item, onOpenLink)
+                    if (floating) {
+                        shown.forEach { item ->
+                            AnnouncementRow(item, onOpenLink, Modifier.sheetSurface(AirSheetGroupShape))
                         }
-
                         if (hidden > 0) {
-                            Divider()
-                            MoreRow(hidden) { expanded = true }
+                            Box(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
+                                MoreRow(hidden) { expanded = true }
+                            }
+                        }
+                    } else {
+                        val press = rememberGlassPress()
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .glassPress(press, own = false)
+                                .sheetSurface(RoundedCornerShape(20.dp), press)
+                                .padding(vertical = 4.dp),
+                        ) {
+                            shown.forEachIndexed { index, item ->
+                                if (index > 0) Divider()
+                                AnnouncementRow(item, onOpenLink)
+                            }
+                            if (hidden > 0) {
+                                Divider()
+                                MoreRow(hidden) { expanded = true }
+                            }
                         }
                     }
                 }
@@ -280,13 +340,13 @@ private fun GroupHeader(profile: Profile, favorite: Boolean) {
 }
 
 @Composable
-private fun AnnouncementRow(item: AnnouncementItem, onOpenLink: (String) -> Unit) {
+private fun AnnouncementRow(item: AnnouncementItem, onOpenLink: (String) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val linkStyle = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
 
     // On a TV each announcement takes the remote's frame, and the sheet scrolls to it.
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .then(if (LocalTv.current) Modifier.focusable() else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -46,6 +46,8 @@
     <string name="clear">مسح</string>
     <string name="subscription_default_name">اشتراك</string>
     <string name="paste">لصق</string>
+    <string name="subscription_qr_short">رمز QR</string>
+    <string name="subscription_tv_short">إلى التلفاز</string>
     <string name="scan_qr">مسح QR</string>
     <string name="add_from_file">ملف</string>
     <string name="file_not_subscription">لا يحتوي هذا الملف على رابط أو إعدادات</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">المصباح</string>
     <string name="scan_no_camera">لا يوجد إذن للوصول إلى الكاميرا. امنحه من إعدادات التطبيق.</string>
     <string name="share_qr">مشاركة رمز QR</string>
-    <string name="share_qr_hint">على الهاتف الآخر: افتح ducker، ثم «الاشتراكات»، ثم «إضافة»، ثم «مسح QR». يمكن أيضًا استخدام لقطة شاشة لهذه الصفحة عبر «من المعرض».</string>
+    <string name="share_qr_caption">امسحه في ducker على جهاز آخر. يتيح الرمز الوصول إلى اشتراكك، فلا تشاركه مع الغرباء.</string>
+    <string name="share_qr_hint">على الهاتف الآخر: افتح ducker، ثم «الاشتراكات»، ثم «إضافة»، ثم «%1$s». يمكن أيضًا استخدام لقطة شاشة لهذه الصفحة عبر «من المعرض».</string>
     <string name="share_qr_warning">يمكن لأي شخص يمسح هذا الرمز استخدام اشتراكك. اعرضه على أجهزتك فقط.</string>
     <string name="receive_hint">وجّه كاميرا الهاتف إلى الرمز والصق الرابط في الصفحة التي تفتح، في شبكتك الخاصة فقط. وفي شبكة أخرى استخدم ducker: «الاشتراكات»، ثم «إضافة»، ثم «مسح QR». أو أدخل الرابط هنا.</string>
     <string name="receive_code">رمز QR لإرسال اشتراك من الهاتف</string>
@@ -282,10 +285,11 @@
     <string name="logs_follow">الانتقال إلى أحدث السجلات</string>
     <string name="edit_subscription">تعديل الاشتراك</string>
     <string name="subscription_name">الاسم</string>
-    <string name="subscription_link_edit_hint">إذا غيّر مزوّد الخدمة الرابط، الصق الرابط الجديد وسيُنزّل الاشتراك مجددًا</string>
+    <string name="subscription_link_edit_hint">عند تغيير الرابط، يُنزّل الاشتراك مجددًا</string>
     <string name="subscription_interval">التحديث التلقائي</string>
     <string name="interval_manual">يدوي</string>
     <string name="interval_own">مخصص</string>
+    <string name="air_interval_auto">تلقائي</string>
     <string name="interval_provider">حسب المزوّد</string>
     <string name="interval_hours">%d س</string>
     <string name="interval_manual_hint">فقط عبر زر «تحديث»</string>
@@ -304,6 +308,8 @@
     <string name="external_stopped">تم إيقاف ducker</string>
     <string name="external_vpn_denied">تعذّر تشغيل VPN: لم يُمنح الإذن</string>
     <string name="subscription_http_warning">رابط http://\u200E غير مشفّر: يمكن قراءة الاشتراك أو تغييره أثناء النقل. لا يُرسل معرّف الجهاز عبره. اطلب من مزوّد الخدمة رابطًا يبدأ بـ https://\u200E</string>
+    <string name="subscription_http_warning_title">رابط http://\u200E غير مشفّر</string>
+    <string name="subscription_http_warning_detail">يمكن قراءة الاشتراك أو تغييره أثناء النقل. لا يُرسل معرّف الجهاز عبره. اطلب من مزوّد الخدمة رابطًا يبدأ بـ https://\u200E</string>
     <string name="apk_broken_title">ملف التثبيت تالف</string>
     <string name="apk_broken_hint">بعض ملفات التطبيق مفقودة. قد يحدث ذلك مع ملفات APK التي أعاد شخص آخر تجميعها. نزّل ducker مجددًا من صفحة الإصدارات</string>
     <string name="apk_broken_open">فتح صفحة الإصدارات</string>
@@ -330,6 +336,7 @@
     <string name="hero_protected">متصل</string>
     <string name="hero_protected_hint">VPN نشط</string>
     <string name="hero_off">غير متصل</string>
+    <string name="air_hero_off">غير متصل</string>
     <string name="hero_off_hint">اضغط للتشغيل</string>
     <string name="config_reload_failed_title">لم تُطبق التغييرات</string>
     <string name="node_failure_timeout">لم يستجب الخادم في الوقت المحدد</string>
@@ -340,6 +347,9 @@
     <string name="node_failure_no_service">خدمة VPN لم تستجب</string>
     <string name="hero_connecting">جارٍ الاتصال…</string>
     <string name="hero_disconnecting">جارٍ قطع الاتصال…</string>
+    <string name="node_picker_ping">زمن الاستجابة</string>
+    <string name="node_picker_sort">الترتيب</string>
+    <string name="node_picker_sort_ping">حسب زمن الاستجابة</string>
     <string name="proxy_search">خادم أو بروتوكول</string>
     <string name="search_clear">مسح</string>
     <string name="proxy_search_empty">لا توجد نتائج</string>
@@ -458,6 +468,9 @@
     <string name="app_update_done_title">تم تحديث ducker إلى %s</string>
     <string name="app_update_done_text">اضغط للفتح</string>
     <string name="stack_from_profile_value">من ملف التعريف: %s</string>
+    <string name="rules_air_hint">تُطبَّق قبل قواعد الاشتراك وتبقى بعد تحديثه.</string>
+    <string name="rules_air_empty">أضف موقعًا أو تطبيقًا أو عنوانًا. تُطبَّق قواعدك أولًا وتبقى بعد تحديث الاشتراك.</string>
+    <string name="rule_action">الإجراء</string>
     <string name="rules_title">قواعدي</string>
     <string name="rules_hint">للاشتراك «%s». تُفحص قبل قواعد مزوّد الخدمة، وتحدد أول قاعدة مطابقة الإجراء. تُحفظ عند تحديث الاشتراك</string>
     <string name="rules_empty_title">لا توجد قواعد بعد</string>

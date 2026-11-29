@@ -1,5 +1,33 @@
 package com.github.kr328.clash.ui.proxy
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.github.kr328.clash.ui.theme.AirPalette
+import com.github.kr328.clash.ui.theme.AirCardCorner
+import com.github.kr328.clash.ui.theme.AirTravelColorSpring
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.AirProxyTileColors
+import com.github.kr328.clash.ui.theme.AirProxyTileShape
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.proxyTiles
+
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -46,11 +74,16 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +96,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -123,22 +157,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.kr328.clash.core.model.ProxySort
 import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.R
 import com.github.kr328.clash.store.DelayStore
 import com.github.kr328.clash.ui.components.EmptyState
+import com.github.kr328.clash.ui.components.drawDuckerSoftShadow
 import com.github.kr328.clash.ui.components.PullToRefresh
 import com.github.kr328.clash.ui.components.ScreenHeader
+import com.github.kr328.clash.ui.components.TabHeaderGap
+import com.github.kr328.clash.ui.components.FitLabel
+import com.github.kr328.clash.ui.components.HeaderAction
+import com.github.kr328.clash.ui.components.HeaderPull
+import com.github.kr328.clash.ui.components.HeaderStep
 import com.github.kr328.clash.ui.components.FloatingSearch
 import com.github.kr328.clash.ui.components.glassSourceOver
 import com.github.kr328.clash.ui.components.rememberGlassBackdrop
 import com.github.kr328.clash.ui.components.ProxySortToggle
+import com.github.kr328.clash.ui.components.AirProxySortButton
 import com.github.kr328.clash.ui.components.ProxyCheckButton
 import com.github.kr328.clash.ui.components.SearchField
 import com.github.kr328.clash.ui.components.Skeleton
@@ -183,6 +226,8 @@ fun ProxyScreen(
      */
     shown: () -> Boolean = { true },
 ) {
+    val air = LocalAirPalette.current
+    val light = !LocalThemeDark.current
     val columns = if (LocalDensity.current.fontScale > 1.15f) 1 else 2
     val scope = rememberCoroutineScope()
     // The groups unrolling or rolling up now ([Fold]), their jobs, and the rows' measured height.
@@ -218,6 +263,17 @@ fun ProxyScreen(
     }
 
     val searchable = state.loaded && state.groups.isNotEmpty()
+    val showMode = state.running && state.modeSwitch
+    var searchFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    if (air != null) {
+        BackHandler(enabled = shown() && (searchFocused || query.isNotEmpty())) {
+            onQuery("")
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
     val start = 16.dp + contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val end = 16.dp + contentPadding.calculateEndPadding(LocalLayoutDirection.current)
 
@@ -263,12 +319,10 @@ fun ProxyScreen(
         val header = rowMeasure.header
         val row = rowMeasure.height
         if (shown <= 0f || header <= 0 || row <= 0 || rowMeasure.title <= 0) return 0f to 0f
-        // Every item's height in list order, as the list lays them out now: the title, the search's slot, then each
-        // group's header and rows. With the keyboard up the list is scrolled past the title, and «as far as it can» read
-        // as no limit, the travel overran the scroll and the rows stopped short, the rest snapped away at the end.
+        // Include the title and search slot, even after both have scrolled above the viewport.
         val heights = buildList {
             add(rowMeasure.title.toFloat())
-            if (searchable) add(rowMeasure.search.toFloat())
+            if (air != null || searchable) add(rowMeasure.search.toFloat())
             groups.forEachIndexed { index, group ->
                 val fold = if (query.isBlank()) folds[group.name] else null
                 val open = query.isNotBlank() || ((index == 0) != (group.name in flipped))
@@ -289,7 +343,9 @@ fun ProxyScreen(
 
     fun foldGroup(name: String, total: Int, closing: Boolean) {
         if (total == 0) return
-        val estimate = rowMeasure.height.takeIf { it > 0 } ?: with(density) { ROW_ESTIMATE.roundToPx() }
+        val estimate = rowMeasure.height.takeIf { it > 0 } ?: with(density) {
+            if (air == null) ROW_ESTIMATE.roundToPx() else (AirTileMinHeight + GroupInset).roundToPx()
+        }
         val fold = folds[name] ?: run {
             // The rows a screen can show, and two more: a big group's hundreds stay out of the list meanwhile.
             val cap = minOf(total, viewportHeight / estimate + 2)
@@ -360,7 +416,7 @@ fun ProxyScreen(
     var searchHeight by remember { mutableFloatStateOf(with(density) { 48.dp.toPx() }) }
     // Анимация читается только при раскладке и отрисовке строки: смена «показать/спрятать»
     // не пересобирает весь экран.
-    val typed by rememberUpdatedState(query.isNotEmpty())
+    val keepSearchOpen by rememberUpdatedState(query.isNotEmpty() || (air != null && searchFocused))
     val reveal = remember { Animatable(0f) }
     // С пульта строка не выезжает (D-158): только путала бы, пока ходишь по узлам. Стоит на своём
     // месте в начале списка; фокус пришёл на неё — список сам доезжает до начала.
@@ -371,11 +427,12 @@ fun ProxyScreen(
     val column = remember { intArrayOf(0) }
 
     LaunchedEffect(search) {
-        snapshotFlow { !keys && (search.shown || typed) }.collectLatest {
+        snapshotFlow { !keys && (search.shown || keepSearchOpen) }.collectLatest {
             reveal.animateTo(if (it) 1f else 0f, tween(SEARCH_MS))
         }
     }
     val searchTop = 12.dp + contentPadding.calculateTopPadding()
+    val searchSlotGap = if (air != null) 0.dp else ITEM_GAP
 
     val overscroll = overscrollFor(listState)
 
@@ -384,12 +441,19 @@ fun ProxyScreen(
         val info = listState.layoutInfo
         // Пружина на краю сдвигает список слоем, мимо раскладки, — строка едет вместе с ним.
         val slot = info.visibleItemsInfo.firstOrNull { it.key == SEARCH_KEY }
-            ?.let { it.offset + ITEM_GAP.roundToPx() + info.beforeContentPadding + (overscroll?.offset ?: 0f).toInt() }
+            ?.let { it.offset + searchSlotGap.roundToPx() + info.beforeContentPadding + (overscroll?.offset ?: 0f).toInt() }
             ?: Int.MIN_VALUE
         val hidden = -searchHeight - 1f
 
         return slot to (hidden + (searchTop.roundToPx() - hidden) * reveal.value).toInt()
     }
+
+    fun Modifier.placeSearch(): Modifier = onSizeChanged { searchHeight = it.height.toFloat() }
+        .offset {
+            val (slot, floating) = searchPlace()
+            IntOffset(0, maxOf(slot, floating))
+        }
+        .semantics { traversalIndex = -1f }
 
     // The pane glass, as on Home (F-550).
     GlassPanes {
@@ -414,7 +478,11 @@ fun ProxyScreen(
                     state = listState,
                     overscrollEffect = overscroll,
                     modifier = Modifier.fillMaxSize().glassSourceOver(listBackdrop, tabBackdrop).screenInsets().focusRequester(listFocus)
-                        .onSizeChanged { viewportHeight = it.height },
+                        .onSizeChanged { viewportHeight = it.height }
+                        .then(
+                            if (air != null) Modifier.airGroupPanels(air, listState, listPadding, light) { overscroll?.offset ?: 0f }
+                            else Modifier,
+                        ),
                     // The 12 dp between the items lies inside each but the first ([ITEM_GAP]): a folding row takes its
                     // gap with it to nothing.
                     // Отступы списка, а не самого экрана: тогда карточки уходят под плавающую
@@ -424,27 +492,39 @@ fun ProxyScreen(
                     item {
                         ScreenHeader(
                             stringResource(R.string.proxies_tab),
-                            modifier = Modifier.onSizeChanged { rowMeasure.title = it.height }.then(
-                                if (tv && searchable) {
-                                    Modifier.focusRequester(headerFocus).focusProperties { down = searchFocus }
-                                } else Modifier,
-                            ),
+                            stackActionsWhenNeeded = air != null,
+                            modifier = Modifier.onSizeChanged { rowMeasure.title = it.height }
+                                .then(if (air != null) Modifier.padding(bottom = TabHeaderGap) else Modifier)
+                                .then(
+                                    if (tv && searchable) {
+                                        Modifier.focusRequester(headerFocus).focusProperties { down = searchFocus }
+                                    } else Modifier,
+                                ),
                         ) {
-                            // Global — в шапке, а не отдельным рядом над списком (D-136).
-                            if (state.running && state.modeSwitch) GlobalChip(state.mode, onMode)
-
-                            // With the VPN off too: the tab loads the profile into the core without the
-                            // tunnel, and the core sorts that list by delay as well (D-319).
-                            // Plain text in the glass style too: a text toggle gets no pane (the owner, 17.11).
-                            ProxySortToggle(state.sort, onSort)
+                            if (showMode) {
+                                if (air != null) {
+                                    Box(Modifier.clip(CircleShape).background(air.scheme.surfaceContainer)) {
+                                        GlobalChip(state.mode, onMode)
+                                    }
+                                } else {
+                                    GlobalChip(state.mode, onMode)
+                                }
+                            }
+                            if (air != null) {
+                                AirProxySortButton(state.sort, enabled = searchable, onSort = onSort)
+                            } else {
+                                ProxySortToggle(state.sort, onSort)
+                            }
                         }
                     }
 
-                    if (searchable) {
+                    if (air != null || searchable) {
                         item(key = SEARCH_KEY) {
                             Spacer(
                                 Modifier.onSizeChanged { rowMeasure.search = it.height }
-                                    .padding(top = ITEM_GAP).fillMaxWidth().height(with(density) { searchHeight.toDp() }),
+                                    .padding(top = searchSlotGap)
+                                    .fillMaxWidth()
+                                    .height(with(density) { searchHeight.toDp() }),
                             )
                         }
                     }
@@ -487,8 +567,17 @@ fun ProxyScreen(
                         // При поиске группы раскрыты: свёрнутый список прятал бы найденное.
                         val open = query.isNotBlank() || ((index == 0) != (group.name in flipped))
                         val rows = group.proxies.chunked(columns)
+                        val fold = if (query.isBlank()) folds[group.name] else null
+                        val visibleRows = when {
+                            fold != null -> rows.take(fold.rows)
+                            open -> rows
+                            else -> emptyList()
+                        }
 
-                        item(key = "header-${group.name}") {
+                        item(
+                            key = "header-${group.name}",
+                            contentType = if (air == null) null else if (visibleRows.isEmpty()) AirGroupPart.Header else AirGroupPart.OpenHeader,
+                        ) {
                             GroupHeader(
                                 group = group,
                                 open = open,
@@ -520,29 +609,39 @@ fun ProxyScreen(
                         // Rows are keyed by position: a starred node moving up changes the cards in place
                         // rather than crossfading every row below it (D-359). While the group unrolls or rolls up,
                         // only the rows that can be seen stay in the list ([Fold.rows]).
-                        val fold = if (query.isBlank()) folds[group.name] else null
                         itemsIndexed(
-                            when {
-                                fold != null -> rows.take(fold.rows)
-                                open -> rows
-                                else -> emptyList()
-                            },
+                            visibleRows,
                             key = { i, _ -> "${group.name}-$i" },
+                            contentType = { i, _ ->
+                                if (air == null) null else if (i == visibleRows.lastIndex) AirGroupPart.LastRow else AirGroupPart.Row
+                            },
                         ) { row, proxies ->
                             val rowFold = if (query.isBlank()) folds[group.name] else null
                             ProxyRow(
                                 group = group, proxies = proxies, columns = columns, column = column,
                                 onSelect = onSelect, onFavorite = onFavorite,
-                                narrow = rowFold?.let { fold -> { with(density) { fold.narrowing(row, rowMeasure, ITEM_GAP.toPx(), FOLD_NARROW.toPx()) } } },
-                                modifier = Modifier.foldRow(rowFold, row, rowMeasure)
-                                    .padding(top = ITEM_GAP)
+                                narrow = if (air == null) rowFold?.let { fold ->
+                                    { with(density) { fold.narrowing(row, rowMeasure, ITEM_GAP.toPx(), FOLD_NARROW.toPx()) } }
+                                } else null,
+                                modifier = Modifier.foldRow(rowFold, row, rowMeasure, nested = air != null)
+                                    .then(
+                                        if (air == null) Modifier.padding(top = ITEM_GAP)
+                                        else Modifier.padding(start = GroupInset, end = GroupInset, bottom = GroupInset),
+                                    )
                                     .then(if (index == 0 && row == 0) Modifier.focusRequester(firstRow) else Modifier),
                             )
                         }
                     }
                 }
 
-                if (searchable) {
+                if (air != null) {
+                    AirProxySearch(
+                        query = query,
+                        onQuery = onQuery,
+                        onSearchFocus = { searchFocused = it },
+                        modifier = Modifier.screenInsets().padding(start = start, end = end).placeSearch(),
+                    )
+                } else if (searchable) {
                     SearchField(
                         value = query,
                         onValue = onQuery,
@@ -571,14 +670,7 @@ fun ProxyScreen(
                                 column[0] = 0
                                 scope.launch { listState.tvScrollToStart() }
                             }
-                            .onSizeChanged { searchHeight = it.height.toFloat() }
-                            .offset {
-                                val (slot, floating) = searchPlace()
-
-                                IntOffset(0, maxOf(slot, floating))
-                            }
-                            // Поверх списка, но озвучивается раньше него, а не после всех узлов.
-                            .semantics { traversalIndex = -1f },
+                            .placeSearch(),
                     )
                 }
             }
@@ -626,7 +718,7 @@ private fun ProxyRow(
                     }.focusGroup()
                 } else Modifier.focusGroup(),
             ),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (LocalAirPalette.current != null) GroupInset else 10.dp),
     ) {
         proxies.forEachIndexed { i, proxy ->
             ProxyOption(
@@ -657,6 +749,89 @@ private fun ProxyRow(
     }
 }
 
+private val GroupShape = RoundedCornerShape(AirCardCorner)
+private val GroupInset = 10.dp
+private val AirTileMinHeight = 94.dp
+
+private enum class AirGroupPart { Header, OpenHeader, Row, LastRow }
+
+/** One panel clip covers the header and grid while the list still measures individual rows lazily. */
+private fun Modifier.airGroupPanels(
+    air: AirPalette,
+    list: LazyListState,
+    padding: PaddingValues,
+    shadow: Boolean,
+    overscroll: () -> Float,
+): Modifier = drawWithCache {
+    val panels = Path()
+    val content = Path()
+    val panel = Path()
+    val left = padding.calculateLeftPadding(layoutDirection).roundToPx().toFloat()
+    val width = size.width - left - padding.calculateRightPadding(layoutDirection).roundToPx()
+    val corner = AirCardCorner.toPx()
+    val headerGap = ITEM_GAP.roundToPx()
+
+    onDrawWithContent {
+        val info = list.layoutInfo
+        if (width <= 0f || info.visibleItemsInfo.isEmpty()) {
+            drawContent()
+            return@onDrawWithContent
+        }
+
+        panels.rewind()
+        content.rewind()
+        val origin = info.beforeContentPadding + overscroll()
+        var top = Float.NaN
+        var bottom = 0f
+
+        fun finishPanel() {
+            if (top.isNaN()) return
+            if (bottom > top) {
+                panel.rewind()
+                val outline = GroupShape.createOutline(Size(width, bottom - top), layoutDirection, this)
+                if (shadow) {
+                    val radius = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+                    drawDuckerSoftShadow(Rect(left, top, left + width, bottom), radius)
+                }
+                panel.addOutline(outline)
+                panels.addPath(panel, Offset(left, top))
+            }
+            top = Float.NaN
+        }
+
+        for (item in info.visibleItemsInfo) {
+            val y = item.offset + origin
+            when (item.contentType) {
+                AirGroupPart.Header, AirGroupPart.OpenHeader -> {
+                    finishPanel()
+                    top = y + headerGap
+                    bottom = y + item.size
+                    if (item.contentType == AirGroupPart.Header) finishPanel()
+                }
+                AirGroupPart.Row, AirGroupPart.LastRow -> {
+                    // A visible middle row has no top corner in this viewport.
+                    if (top.isNaN()) top = minOf(y, -corner)
+                    bottom = y + item.size
+                    if (item.contentType == AirGroupPart.LastRow) finishPanel()
+                }
+                else -> {
+                    finishPanel()
+                    content.addRect(Rect(0f, y, size.width, y + item.size))
+                }
+            }
+        }
+        // The final visible item can precede the group's real bottom.
+        if (!top.isNaN()) {
+            bottom = maxOf(bottom, size.height + corner)
+            finishPanel()
+        }
+
+        drawPath(panels, air.scheme.surfaceContainer)
+        content.addPath(panels)
+        clipPath(content) { this@onDrawWithContent.drawContent() }
+    }
+}
+
 private const val SEARCH_KEY = "search"
 private const val SEARCH_MS = 180
 
@@ -668,6 +843,8 @@ private const val SEARCH_MS = 180
 @Composable
 private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Unit) {
     val global = mode == TunnelState.Mode.Global
+    val air = LocalAirPalette.current
+    val toggle = { onMode(if (global) TunnelState.Mode.Rule else TunnelState.Mode.Global) }
     val label: @Composable () -> Unit = {
         AnimatedContent(
             targetState = global,
@@ -676,8 +853,27 @@ private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Un
             },
             label = "mode",
         ) {
-            Text(stringResource(if (it) R.string.mode_global else R.string.mode_rule))
+            val title = stringResource(if (it) R.string.mode_global else R.string.mode_rule)
+            if (air != null) {
+                FitLabel(
+                    title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = air.graphite,
+                )
+            } else {
+                Text(title)
+            }
         }
+    }
+
+    if (air != null) {
+        HeaderAction(
+            onClick = toggle,
+            modifier = Modifier.width(HeaderStep + HeaderPull),
+            enabled = mode != null,
+            content = label,
+        )
+        return
     }
 
     // On the pane glass in the chosen card's glass, as the bell (F-579): the solid accent pill stood out of the glass
@@ -694,7 +890,7 @@ private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Un
                 .liquidGlass(backdrop, base = scheme.background, tint = chosenGlassTint(), shape = CircleShape, press = press, fixedTint = true)
                 .clip(CircleShape)
                 .clickable(enabled = mode != null, role = Role.Button, interactionSource = null, indication = null) {
-                    onMode(if (global) TunnelState.Mode.Rule else TunnelState.Mode.Global)
+                    toggle()
                 }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
@@ -709,7 +905,7 @@ private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Un
 
     AssistChip(
         enabled = mode != null,
-        onClick = { onMode(if (global) TunnelState.Mode.Rule else TunnelState.Mode.Global) },
+        onClick = toggle,
         label = label,
         shape = MaterialTheme.shapes.extraLarge,
         border = null,
@@ -741,93 +937,128 @@ private fun GroupHeader(
     val tv = LocalTv.current
 
     val expandLabel = stringResource(if (open) R.string.ducker_collapse_group else R.string.ducker_expand_group)
+    val air = LocalAirPalette.current
+    val softControl = air != null && !tv
+    val shape = if (air != null) RectangleShape else MaterialTheme.shapes.large
+    val press = if (air != null) remember { MutableInteractionSource() } else null
 
     // The header is the card's own click, so under the pane glass the card swells for it but not for the check's.
     Card(
         modifier.fillMaxWidth().focusGroup(),
-        surfaceModifier = Modifier.clip(MaterialTheme.shapes.large)
+        colors = if (air != null) CardDefaults.cardColors(
+            containerColor = Color.Transparent,
+            contentColor = air.scheme.onSurface,
+        ) else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = shape,
+        surfaceModifier = Modifier.clip(shape)
             // The card's 24 dp: by its size the frame took the usual 20 and stood off the card's corners.
             .then(if (tv) Modifier.ringCorner(24.dp) else Modifier)
             .focusRequester(head)
             .focusProperties { if (tv && canCheck) end = ping }
             .clickable(
-                interactionSource = null,
-                indication = paneIndication(),
+                interactionSource = press,
+                indication = if (air == null) paneIndication() else null,
                 role = Role.Button,
                 onClickLabel = expandLabel,
                 onClick = onExpand,
             ),
         ownClick = true,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Без подложки: картинку группы задаёт провайдер, её поля и форму мы не
-            // знаем, и любая плашка под ней вылезает по краям. Не загрузилась — глобус,
-            // а не пустое место.
-            var failed by remember(group.icon) { mutableStateOf(false) }
-            val icon = remember(group.icon) { logoModel(group.icon) }
+        Box {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Без подложки: картинку группы задаёт провайдер, её поля и форму мы не
+                // знаем, и любая плашка под ней вылезает по краям. Не загрузилась — глобус,
+                // а не пустое место.
+                var failed by remember(group.icon) { mutableStateOf(false) }
+                val icon = remember(group.icon) { logoModel(group.icon) }
 
-            if (icon != null && !failed) {
-                AsyncImage(model = icon, contentDescription = null,
-                    modifier = Modifier.size(34.dp), onError = { failed = true })
-            } else {
-                Icon(Symbols.Language, contentDescription = null,
-                    modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                val title = MaterialTheme.typography.titleMedium
-
-                // A name on two lines with the style's leading (1.5) read as two separate lines; tighter here,
-                // while one line keeps its old height and place. The old line is the font size times the style's
-                // ratio, as text lays it out: under a larger font `lineHeight.toDp()` scales 24 sp less than 16.
-                val line = with(LocalDensity.current) {
-                    (title.fontSize.toPx() * title.lineHeight.value / title.fontSize.value).toDp()
+                if (icon != null && !failed) {
+                    AsyncImage(model = icon, contentDescription = null,
+                        modifier = Modifier.size(34.dp), onError = { failed = true })
+                } else {
+                    Icon(Symbols.Language, contentDescription = null,
+                        modifier = Modifier.size(28.dp), tint = air?.graphite ?: MaterialTheme.colorScheme.primary)
                 }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    val title = MaterialTheme.typography.titleMedium
 
-                Text(
-                    group.name.isolated(),
-                    modifier = Modifier.heightIn(min = line).wrapContentHeight(),
-                    style = title.copy(lineHeight = 1.25.em),
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(group.now.isolated(), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                // У групп, которые выбирают сами, узлы не нажимаются — говорим об
-                // этом здесь, иначе выглядит как сломанное нажатие. A plain group's node count said nothing useful
-                // (the owner, 19.11).
-                if (!group.selectable) {
+                    // A name on two lines with the style's leading (1.5) read as two separate lines; tighter here,
+                    // while one line keeps its old height and place. The old line is the font size times the style's
+                    // ratio, as text lays it out: under a larger font `lineHeight.toDp()` scales 24 sp less than 16.
+                    val line = with(LocalDensity.current) {
+                        (title.fontSize.toPx() * title.lineHeight.value / title.fontSize.value).toDp()
+                    }
+
                     Text(
-                        text = stringResource(R.string.group_auto, group.proxies.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        group.name.isolated(),
+                        modifier = Modifier.heightIn(min = line).wrapContentHeight(),
+                        style = title.copy(lineHeight = 1.25.em),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = if (softControl) 2 else Int.MAX_VALUE,
+                        overflow = if (softControl) TextOverflow.Ellipsis else TextOverflow.Clip,
                     )
+                    Text(
+                        group.now.isolated(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (softControl) 1 else Int.MAX_VALUE,
+                        overflow = if (softControl) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    )
+                    // У групп, которые выбирают сами, узлы не нажимаются — говорим об
+                    // этом здесь, иначе выглядит как сломанное нажатие. A plain group's node count said nothing useful
+                    // (the owner, 19.11).
+                    if (!group.selectable) {
+                        Text(
+                            text = stringResource(R.string.group_auto, group.proxies.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (softControl) {
+                    AirProxyGroupControl(
+                        open = open,
+                        checking = checking,
+                        checkEnabled = canCheck && checkEnabled,
+                        onExpand = onExpand,
+                        onCheck = onHealthCheck,
+                    )
+                } else {
+                    // The check and the arrow closer, 8 dp between their glass circles: the name took two lines. Air's too (the owner,
+                    // 23.11).
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Замер — кружком рядом со стрелкой, а не кнопкой во всю ширину (D-120): та
+                        // занимала строку в каждой раскрытой группе. Замерять нечем, пока ядро не работает.
+                        if (canCheck) {
+                            ProxyCheckButton(
+                                checking = checking,
+                                enabled = checkEnabled,
+                                onClick = onHealthCheck,
+                                // Its own Left: the header holds it, and the page sent Left to the dock.
+                                modifier = Modifier.focusRequester(ping).then(if (tv) Modifier.ownLeft(head) else Modifier),
+                            )
+                        }
+                        // On the pane glass a round glass button beside the check, as Home's buttons on its cards; else the bare arrow
+                        // of the header's own click.
+                        val arrow = if (open) Symbols.KeyboardArrowUp else Symbols.KeyboardArrowDown
+                        if (glassPanesOn()) {
+                            PaneIconButton(onClick = onExpand) { Icon(arrow, contentDescription = expandLabel) }
+                        } else {
+                            Icon(arrow, contentDescription = null, tint = air?.graphite ?: MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
             }
-            // The check and the arrow closer, 8 dp between their glass circles: the name took two lines. Air's too (the owner,
-            // 23.11).
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Замер — кружком рядом со стрелкой, а не кнопкой во всю ширину (D-120): та
-            // занимала строку в каждой раскрытой группе. Замерять нечем, пока ядро не работает.
-            if (canCheck) {
-                ProxyCheckButton(
-                    checking = checking,
-                    enabled = checkEnabled,
-                    onClick = onHealthCheck,
-                    // Its own Left: the header holds it, and the page sent Left to the dock.
-                    modifier = Modifier.focusRequester(ping).then(if (tv) Modifier.ownLeft(head) else Modifier),
+            if (press != null) {
+                Box(
+                    Modifier.matchParentSize().padding(horizontal = 6.dp, vertical = 4.dp)
+                        .clip(CircleShape)
+                        .indication(press, ripple()),
                 )
-            }
-            // On the pane glass a round glass button beside the check, as Home's buttons on its cards; else the bare arrow
-            // of the header's own click.
-            val arrow = if (open) Symbols.KeyboardArrowUp else Symbols.KeyboardArrowDown
-            if (glassPanesOn()) {
-                PaneIconButton(onClick = onExpand) { Icon(arrow, contentDescription = expandLabel) }
-            } else {
-                Icon(arrow, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-            }
             }
         }
     }
@@ -881,8 +1112,10 @@ private class RowMeasure {
  * card covers it: cut straight along the slot's top, the rows had sharp torn edges and lay over the header's shadow
  * (the owner, 24.11). Without a fold, the row as it is.
  */
-private fun Modifier.foldRow(fold: Fold?, row: Int, measure: RowMeasure): Modifier =
-    (if (fold == null) this else zIndex(-1f - row).drawWithContent {
+private fun Modifier.foldRow(fold: Fold?, row: Int, measure: RowMeasure, nested: Boolean): Modifier =
+    (if (fold == null) this else if (nested) drawWithContent {
+        if (size.height > 0f) clipRect { this@drawWithContent.drawContent() }
+    } else zIndex(-1f - row).drawWithContent {
         // A row not out yet is not drawn at all: cut to nothing, its glass panes still rendered their layers, and a
         // fold on glass took twice the GPU of a scroll.
         if (size.height <= 0f) return@drawWithContent
@@ -900,7 +1133,7 @@ private fun Modifier.foldRow(fold: Fold?, row: Int, measure: RowMeasure): Modifi
         val full = placeable.height
         measure.height = full
         val shown = if (fold == null) full else (fold.shown - row * full).coerceIn(0f, full.toFloat()).roundToInt()
-        layout(placeable.width, shown) { placeable.place(0, shown - full) }
+        layout(placeable.width, shown) { placeable.place(0, if (nested) 0 else shown - full) }
     }
 
 /**
@@ -945,6 +1178,18 @@ private val FavoriteCornerShape = GenericShape { size, direction ->
     close()
 }
 
+private val ProxyTileText = PlatformTextStyle(includeFontPadding = false)
+internal val ProxyTileCheck = ImageVector.Builder("Proxy tile check", 11.dp, 11.dp, 11f, 11f)
+    .path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2.3f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(1.5f, 5.2f)
+        lineTo(4.4f, 8.25f)
+        lineTo(9.5f, 2.75f)
+    }.build()
 
 @Composable
 private fun ProxyOption(
@@ -967,13 +1212,24 @@ private fun ProxyOption(
 ) {
     val focusManager = LocalFocusManager.current
     val tv = LocalTv.current
+    val air = LocalAirPalette.current
+    val tile = air?.proxyTiles(LocalThemeDark.current)
+    val scheme = MaterialTheme.colorScheme
+    val shape = if (tile != null) AirProxyTileShape else MaterialTheme.shapes.medium
+    val glyph = if (tile != null) 15.dp else 20.dp
+    val horizontalPad = 12.dp
+    val verticalPad = if (tile != null) 10.dp else 12.dp
+    val starTarget = if (tile != null) 48.dp else 56.dp
+    val starStart = starTarget - glyph - horizontalPad
+    val starBottom = starTarget - glyph - verticalPad
+    val starIndication = if (tile == null) LocalIndication.current else null
     val context = LocalContext.current
     // Along the row: to the left in a right-to-left language.
     val onward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
 
     Card(
         modifier = modifier,
-        surfaceModifier = Modifier.clip(MaterialTheme.shapes.medium)
+        surfaceModifier = Modifier.clip(shape)
             .then(if (tv) Modifier.onFocusChanged { if (it.hasFocus) onFocused() } else Modifier)
             .focusRequester(card)
             .focusProperties {
@@ -994,45 +1250,73 @@ private fun ProxyOption(
                 role = Role.RadioButton,
                 onClick = { if (enabled) onSelect() else groupPicks(context) },
             ),
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
+        border = null,
         // Swells for a touch on the card, not on its star.
         ownClick = true,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        colors = if (tile != null) CardDefaults.cardColors(
+            containerColor = animateColorAsState(
+                if (selected) tile.selectedSurface else tile.surface,
+                AirTravelColorSpring,
+                label = "Proxy tile fill",
+            ).value,
+            contentColor = scheme.onSurface,
+        ) else CardDefaults.cardColors(
+            containerColor = if (selected) scheme.primaryContainer else scheme.surface,
         ),
     ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .then(if (tile != null) Modifier.defaultMinSize(minHeight = AirTileMinHeight) else Modifier)
+                .padding(horizontal = horizontalPad, vertical = verticalPad),
+            verticalArrangement = if (tile != null) Arrangement.SpaceBetween else Arrangement.spacedBy(5.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val nameStyle = MaterialTheme.typography.bodyMedium.named()
                 Text(
                     text = proxy.name.asName(),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium.named(),
-                    // The filled surface carries selection; keep the name lighter than screen headings.
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                    // Ровно две строки всегда: у провайдеров имена разной длины, и без
-                    // этого соседние карточки выходят разной высоты. Длинное имя
-                    // помещается целиком, короткое оставляет пустую строку.
+                    style = if (tile != null) nameStyle.copy(
+                        fontSize = 13.5.sp,
+                        lineHeight = 17.sp,
+                        platformStyle = ProxyTileText,
+                    ) else nameStyle,
+                    fontWeight = when {
+                        selected && tile != null -> FontWeight.SemiBold
+                        selected || tile != null -> FontWeight.Medium
+                        else -> FontWeight.Normal
+                    },
+                    color = if (tile != null) animateColorAsState(
+                        if (selected) tile.selectedName else tile.name,
+                        AirTravelColorSpring,
+                        label = "Proxy tile name",
+                    ).value else Color.Unspecified,
+                    // A fixed number of lines keeps the lazy rows at one height.
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                // Галочки нет: выбранный узел и так выделен цветом и рамкой, а для
-                // озвучки выбор объявляет сама карточка (role = RadioButton).
-                // Звёздочка стоит в правом верхнем углу, на одной линии с названием,
-                // и не ездит вслед за его длиной.
+                // Keep the favorite action in a fixed slot beside the name.
                 Icon(
                     imageVector = if (proxy.favorite) Symbols.Star else Symbols.StarOutline,
                     contentDescription = stringResource(if (proxy.favorite) R.string.unfavorite else R.string.favorite),
-                    modifier = Modifier.size(20.dp)
-                        // Anchor the sector to the card's top/end while retaining the 20 dp icon slot.
+                    modifier = Modifier.size(glyph)
+                        // Anchor the larger sector to the card's top/end without growing the icon slot.
                         // The real clipped target also keeps surrounding star taps off the card.
                         .then(if (tv) Modifier else Modifier.layout { measurable, _ ->
-                            val icon = 20.dp.roundToPx()
-                            val target = icon + 24.dp.roundToPx() + 12.dp.roundToPx()
-                            val placeable = measurable.measure(Constraints.fixed(target, target))
+                            val icon = glyph.roundToPx()
+                            val placeable = measurable.measure(
+                                Constraints.fixed(
+                                    icon + starStart.roundToPx() + horizontalPad.roundToPx(),
+                                    icon + verticalPad.roundToPx() + starBottom.roundToPx(),
+                                ),
+                            )
                             layout(icon, icon) {
-                                placeable.placeRelative(-24.dp.roundToPx(), -12.dp.roundToPx())
+                                placeable.placeRelative(-starStart.roundToPx(), -verticalPad.roundToPx())
                             }
                         })
                         .focusRequester(star)
@@ -1054,37 +1338,111 @@ private fun ProxyOption(
                             true
                         }
                         .clip(if (tv) MaterialTheme.shapes.small else FavoriteCornerShape)
-                        .toggleable(value = proxy.favorite, role = Role.Checkbox, onValueChange = { onFavorite() })
-                        .then(if (tv) Modifier else Modifier.padding(start = 24.dp, top = 12.dp, end = 12.dp, bottom = 24.dp)),
-                    tint = if (proxy.favorite) LocalContentColor.current
+                        .toggleable(
+                            value = proxy.favorite,
+                            interactionSource = null,
+                            indication = starIndication,
+                            role = Role.Checkbox,
+                            onValueChange = { onFavorite() },
+                        )
+                        .then(
+                            if (tv) Modifier else Modifier.padding(
+                                start = starStart, top = verticalPad, end = horizontalPad, bottom = starBottom,
+                            ),
+                        ),
+                    tint = if (tile != null) animateColorAsState(
+                        if (proxy.favorite) tile.favorite else tile.favoriteOutline,
+                        AirTravelColorSpring,
+                        label = "Proxy favorite",
+                    ).value else if (proxy.favorite) LocalContentColor.current
                     else LocalContentColor.current.copy(alpha = 0.4f),
                 )
             }
-            // Строки рисуем всегда, даже когда значения нет: иначе карточки без замера
-            // выходят ниже соседних, и список выглядит рваным.
-            Text(
-                text = proxy.type.ifEmpty { stringResource(R.string.value_unknown) },
-                style = MaterialTheme.typography.labelSmall,
-                // Выбранная карточка заливается чёрным, поэтому вложенные цвета берём
-                // от неё самой: иначе серый текст пропадает на чёрном.
-                color = LocalContentColor.current.copy(alpha = 0.6f),
-            )
-
-            // «Нет ответа» — свойство самого узла, а не группы: значение приходит из
-            // хранилища замеров и означает, что замер был и не удался (D-72).
+            val protocol = proxy.type.ifEmpty { stringResource(R.string.value_unknown) }
             val failed = proxy.delay == DelayStore.NO_ANSWER
+            val delay = when {
+                proxy.delay >= DelayStore.SLOW -> stringResource(R.string.delay_slow, proxy.delay / 1000)
+                proxy.delay > 0 -> stringResource(R.string.delay_ms, proxy.delay)
+                failed -> stringResource(R.string.delay_failed)
+                else -> stringResource(R.string.value_unknown)
+            }
+            if (tile != null) {
+                Spacer(Modifier.height(8.dp))
+                AirProxyTileDetails(protocol, delay, selected, tile)
+            } else {
+                Text(
+                    text = protocol,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalContentColor.current.copy(alpha = 0.6f),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = delay,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (failed) failureOn(LocalContentColor.current) else LocalContentColor.current,
+                    )
+                }
+            }
+        }
+    }
+}
 
+@Composable
+private fun AirProxyTileDetails(protocol: String, delay: String, selected: Boolean, colors: AirProxyTileColors) {
+    val badgeColor by animateColorAsState(colors.badge, AirTravelColorSpring, label = "Proxy selection circle")
+    val checkColor by animateColorAsState(colors.check, AirTravelColorSpring, label = "Proxy selection check")
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = protocol,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+                platformStyle = ProxyTileText,
+            ),
+            fontWeight = FontWeight.Normal,
+            color = animateColorAsState(colors.protocol, AirTravelColorSpring, label = "Proxy protocol").value,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            Modifier.fillMaxWidth().height(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(
-                text = when {
-                    proxy.delay >= DelayStore.SLOW -> stringResource(R.string.delay_slow, proxy.delay / 1000)
-                    proxy.delay > 0 -> stringResource(R.string.delay_ms, proxy.delay)
-                    failed -> stringResource(R.string.delay_failed)
-                    else -> stringResource(R.string.value_unknown)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                // A selected card is filled in the accent: the red of its own letters' side, not the screen's.
-                color = if (failed) failureOn(LocalContentColor.current) else LocalContentColor.current,
+                text = delay,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 11.5.sp,
+                    fontFeatureSettings = "tnum",
+                    platformStyle = ProxyTileText,
+                ),
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = animateColorAsState(
+                    if (selected) colors.selectedDelay else colors.delay,
+                    AirTravelColorSpring,
+                    label = "Proxy delay",
+                ).value,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            Box(
+                Modifier.size(18.dp).background(if (selected) badgeColor else Color.Transparent, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Icon(
+                        ProxyTileCheck,
+                        contentDescription = null,
+                        modifier = Modifier.size(11.dp),
+                        tint = checkColor,
+                    )
+                }
+            }
         }
     }
 }

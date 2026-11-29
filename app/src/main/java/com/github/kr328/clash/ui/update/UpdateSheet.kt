@@ -1,6 +1,6 @@
 package com.github.kr328.clash.ui.update
 
-import com.github.kr328.clash.ui.components.GlassTextButton
+import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 import com.github.kr328.clash.ui.components.sheetSurface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.BackHandler
@@ -70,10 +70,27 @@ fun UpdateSheet(
     // Android refused ducker's own install (MIUI, F-630): the main button hands the file to Android's installer.
     val refused = !ask && state.error == UpdateError.Install && !state.busy
 
-    DuckerSheet(
+    DuckerConfirmSheet(
         open = open,
         title = stringResource(R.string.app_update_title, release.version),
-        busy = false,
+        confirmLabel = stringResource(
+            when {
+                ask -> R.string.app_update_auto_yes
+                refused -> R.string.app_update_system_install
+                else -> R.string.update
+            },
+        ),
+        cancelLabel = stringResource(if (ask) R.string.app_update_auto_no else R.string.not_now),
+        busyLabel = stringResource(if (state.installing) R.string.app_update_installing else R.string.app_update_downloading),
+        busy = state.busy,
+        progress = if (state.installing) 1f else state.progress,
+        cancelWhileBusy = true,
+        onConfirm = when {
+            ask -> ({ onAuto(true) })
+            refused -> onSystemInstall
+            else -> onInstall
+        },
+        onCancel = if (ask) ({ onAuto(false) }) else onDismiss,
         onDismiss = onDismiss,
         onClosed = onClosed,
     ) {
@@ -154,32 +171,6 @@ fun UpdateSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-
-        SheetButton(
-            text = stringResource(
-                when {
-                    ask -> R.string.app_update_auto_yes
-                    refused -> R.string.app_update_system_install
-                    else -> R.string.update
-                },
-            ),
-            busyText = stringResource(
-                if (state.installing) R.string.app_update_installing else R.string.app_update_downloading,
-            ),
-            busy = state.busy,
-            enabled = true,
-            onClick = when {
-                ask -> ({ onAuto(true) })
-                refused -> onSystemInstall
-                else -> onInstall
-            },
-            // Установка — кнопка залита целиком: скачивание позади.
-            progress = if (state.installing) 1f else state.progress,
-        )
-
-        GlassTextButton(onClick = if (ask) ({ onAuto(false) }) else onDismiss, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (ask) R.string.app_update_auto_no else R.string.not_now))
         }
     }
 }

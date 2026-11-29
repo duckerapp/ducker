@@ -2,13 +2,17 @@ package com.github.kr328.clash.ui.subscriptions
 
 import com.github.kr328.clash.ui.components.sheetSurface
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -16,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -26,7 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.theme.AirSheetGroupShape
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.isolated
 
@@ -71,7 +79,7 @@ internal fun ConfigTemplateSheet(
     val scheme = MaterialTheme.colorScheme
     val marked = switching ?: chosen
 
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.config_template),
         hint = name.isolated(),
@@ -79,8 +87,52 @@ internal fun ConfigTemplateSheet(
         onDismiss = onDismiss,
         onClosed = onClosed,
     ) {
-        // One backing with inset lines, as «Адреса подписки».
-        Column(
+        val air = LocalAirPalette.current?.takeIf { LocalFloatingSheet.current }
+        val applying = stringResource(R.string.config_template_applying)
+        if (air != null) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OPTIONS.forEach { option ->
+                    val selected = option.id == marked
+                    val running = option.id == switching
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(AirSheetGroupShape)
+                            .background(if (selected) air.proxySelectedSurface else air.sheetNestedSurface)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onChoose(option.id) })
+                            .then(if (running) Modifier.semantics { stateDescription = applying } else Modifier)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(option.title),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                            if (running) {
+                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else if (selected) {
+                                Box(
+                                    Modifier.size(20.dp).background(air.proxySelectionBadge, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Symbols.Check, null, Modifier.size(14.dp), tint = air.onProxySelectionBadge)
+                                }
+                            }
+                        }
+                        Text(
+                            text = stringResource(option.hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (selected) scheme.onSurface.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else Column(
             modifier = Modifier.fillMaxWidth()
                 .sheetSurface(RoundedCornerShape(20.dp))
                 .padding(vertical = 4.dp),
@@ -95,7 +147,6 @@ internal fun ConfigTemplateSheet(
 
                 val selected = option.id == marked
                 val running = option.id == switching
-                val applying = stringResource(R.string.config_template_applying)
 
                 Row(
                     modifier = Modifier.fillMaxWidth()

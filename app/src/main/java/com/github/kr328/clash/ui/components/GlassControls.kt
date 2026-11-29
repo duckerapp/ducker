@@ -12,6 +12,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Easing
@@ -45,6 +49,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -59,6 +64,8 @@ import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.composed
+import com.github.kr328.clash.ui.theme.AirTravelSpring
+import com.github.kr328.clash.ui.theme.LocalThemeDark
 
 /**
  * A switch that only shows [checked]; the row around it takes taps and speaks for it. [onDrag]: the thumb dragged by a
@@ -376,6 +383,11 @@ internal fun DuckerSlider(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (LocalFloatingSheet.current) {
+        AirSlider(value, onValueChange, valueRange, steps, modifier, enabled)
+        return
+    }
+
     val scheme = MaterialTheme.colorScheme
     val glass = LocalGlassBackdrop.current != null || LocalFrosted.current
     val lensGlass = remember(glass) { if (glass) lensShader() else null }
@@ -487,6 +499,70 @@ internal fun DuckerSlider(
                         track(0f, size.width, split, SLIDER_TRACK.toPx())
                     },
             )
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AirSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    modifier: Modifier,
+    enabled: Boolean,
+) {
+    val dark = LocalThemeDark.current
+    val inactive = if (dark) Color(0xFF2E2E2E) else Color(0xFFE2E2E2)
+    val active = if (dark) Color(0xFFE6E6E6) else Color(0xFF333333)
+    val thumbColor = if (dark) active else Color.White
+    val interactions = remember { MutableInteractionSource() }
+    val dragged by interactions.collectIsDraggedAsState()
+    val thumbScale by animateFloatAsState(
+        if (dragged) 1.1f else 1f,
+        AirTravelSpring,
+        label = "Air slider thumb",
+    )
+    val haptics = LocalHapticFeedback.current
+    val previous = remember(value) { floatArrayOf(value) }
+
+    Slider(
+        value = value,
+        onValueChange = { next ->
+            if (steps > 0 && next != previous[0]) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            previous[0] = next
+            onValueChange(next)
+        },
+        valueRange = valueRange,
+        steps = steps,
+        enabled = enabled,
+        interactionSource = interactions,
+        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        thumb = {
+            Box(
+                Modifier.size(20.dp)
+                    .graphicsLayer {
+                        scaleX = thumbScale
+                        scaleY = thumbScale
+                        shape = CircleShape
+                        shadowElevation = if (dark) 0f else 2.dp.toPx()
+                        clip = true
+                    }
+                    .background(thumbColor),
+            )
+        },
+        track = { state ->
+            Box(Modifier.fillMaxWidth().height(SLIDER_TRACK).drawBehind {
+                val range = state.valueRange
+                val spread = range.endInclusive - range.start
+                val fraction = if (spread > 0f) ((state.value - range.start) / spread).coerceIn(0f, 1f) else 0f
+                val fill = size.width * fraction
+                val corner = CornerRadius(size.height / 2f)
+                val start = if (layoutDirection == LayoutDirection.Rtl) size.width - fill else 0f
+                drawRoundRect(inactive, cornerRadius = corner)
+                if (fill > 0f) drawRoundRect(active, Offset(start, 0f), Size(fill, size.height), corner)
+            })
         },
     )
 }

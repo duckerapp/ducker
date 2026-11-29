@@ -17,6 +17,8 @@ import com.github.kr328.clash.ui.components.screenWallSource
 import androidx.activity.result.PickVisualMediaRequest
 import com.github.kr328.clash.ui.components.backdropTopDark
 import com.github.kr328.clash.ui.theme.LocalBackdropTone
+import com.github.kr328.clash.ui.theme.AirDockTravelSpring
+import com.github.kr328.clash.ui.theme.AirTravelSpring
 import androidx.compose.runtime.SideEffect
 import com.github.kr328.clash.ui.components.glassSupported
 import com.github.kr328.clash.ui.components.GLASS_TUNING_PACKAGE
@@ -60,7 +62,7 @@ import androidx.compose.ui.focus.focusRequester
 import com.github.kr328.clash.ui.home.ThemeButton
 import com.github.kr328.clash.ui.home.BrandTitle
 import com.github.kr328.clash.ui.components.TvTool
-import com.github.kr328.clash.ui.components.LeaveSheet
+import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 import com.github.kr328.clash.ui.components.tvCanvas
 import com.github.kr328.clash.ui.components.focusRoom
 import com.github.kr328.clash.ui.components.pageBoundary
@@ -917,33 +919,33 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 var exitAsk by remember { mutableStateOf(false) }
 
                 if (exitAsk) {
-                    LeaveSheet(
+                    DuckerConfirmSheet(
                         title = stringResource(R.string.exit_title),
-                        hint = stringResource(if (state.running) R.string.exit_vpn_on else R.string.exit_vpn_off),
-                        leave = stringResource(R.string.exit_yes),
-                        stay = stringResource(R.string.exit_no),
-                        danger = false,
+                        description = stringResource(if (state.running) R.string.exit_vpn_on else R.string.exit_vpn_off),
+                        confirmLabel = stringResource(R.string.exit_yes),
+                        cancelLabel = stringResource(R.string.exit_no),
+                        isDestructive = false,
                         // As the system's own Back on the first screen: the app goes to the background.
-                        onLeave = {
+                        onConfirm = {
                             exitAsk = false
                             moveTaskToBack(true)
                         },
-                        onStay = { exitAsk = false },
+                        onCancel = { exitAsk = false },
                     )
                 }
 
                 if (birdAsk) {
-                    LeaveSheet(
+                    DuckerConfirmSheet(
                         title = stringResource(R.string.bird_title),
-                        hint = stringResource(R.string.bird_hint),
-                        leave = stringResource(R.string.bird_yes),
-                        stay = stringResource(R.string.bird_no),
-                        danger = false,
-                        onLeave = {
+                        description = stringResource(R.string.bird_hint),
+                        confirmLabel = stringResource(R.string.bird_yes),
+                        cancelLabel = stringResource(R.string.bird_no),
+                        isDestructive = false,
+                        onConfirm = {
                             birdAsk = false
                             showBird = true
                         },
-                        onStay = { birdAsk = false },
+                        onCancel = { birdAsk = false },
                     )
                 }
 
@@ -1082,7 +1084,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     // вкладке, к которой лента едет: пока она едет, осевшая ещё прежняя, и возврат
                     // фокуса на неё не считался сменой вкладки (D-159).
                     selected = { if (tv) tvTarget else pagerState.settledPage },
+                    airTarget = { pagerState.targetPage },
                     position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                    scrolling = { pagerState.isScrollInProgress },
                     onSelect = { tab ->
                         // Перезапуск ядра после правки списка приложений и остановку
                         // журнала запускает только нажатие: палец, который просто листает
@@ -1135,7 +1139,14 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 // On glass the page travels with the dock's lens, on its stiffness but without its
                                 // overshoot: one motion, slower than Air's (the owner, 17.11: Home→Profiles flew off).
                                 else if (glassOn) pagerState.glide(tab, flight)
-                                else pagerState.animateScrollToPage(tab, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                                else pagerState.animateScrollToPage(
+                                    tab,
+                                    animationSpec = when {
+                                        tv -> spring(stiffness = Spring.StiffnessMediumLow)
+                                        low -> AirTravelSpring
+                                        else -> AirDockTravelSpring
+                                    },
+                                )
                             }
                         }
                     },
@@ -1254,7 +1265,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                     } ?: Modifier,
                                 ),
                         ) {
-                            ScreenFrame(entry = tvFocus?.entries?.get(page)) {
+                            ScreenFrame(entry = tvFocus?.entries?.get(page), mainTab = true) {
                                 // Главную не видно — её часы стоят. Иначе раз в секунду пересобиралась и
                                 // перерисовывалась страница за краем экрана, и телефон рисовал ради неё
                                 // кадр на любой вкладке и поверх любого экрана (F-231). Пока ленту
@@ -1400,6 +1411,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                         pickerState = proxyState,
                                         onSortNodes = { proxyViewModel.setSort(this@HomeActivity, it) },
                                         onCheckNodes = { proxyViewModel.healthCheck(this@HomeActivity, it) },
+                                        onFavoriteNode = { proxyViewModel.toggleFavorite(this@HomeActivity, it) },
                                         shown = noOverlay && settledHome.value,
                                         onOpenPicker = { proxyViewModel.refresh(this@HomeActivity) },
                                         onPickerShown = { proxyViewModel.sheetShown = it },
@@ -1858,6 +1870,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         },
                         local = editLocal,
                         link = subscriptionsState.editLink,
+                        initialLink = subscriptionsState.editInitialLink,
                         interval = subscriptionsState.editInterval,
                         follow = subscriptionsState.editFollow,
                         providerInterval = subscriptionsState.editProviderInterval,

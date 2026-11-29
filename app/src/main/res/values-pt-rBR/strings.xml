@@ -46,6 +46,8 @@
     <string name="clear">Limpar</string>
     <string name="subscription_default_name">Assinatura</string>
     <string name="paste">Colar</string>
+    <string name="subscription_qr_short">Código QR</string>
+    <string name="subscription_tv_short">Para a TV</string>
     <string name="scan_qr">Ler QR</string>
     <string name="add_from_file">Arquivo</string>
     <string name="file_not_subscription">Este arquivo não contém um link nem uma configuração</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">Lanterna</string>
     <string name="scan_no_camera">Sem acesso à câmera. Conceda a permissão nas configurações do aplicativo.</string>
     <string name="share_qr">Compartilhar código QR</string>
-    <string name="share_qr_hint">No outro celular: ducker → Assinaturas → “Adicionar” → “Ler QR”. Uma captura desta tela também funciona: use “Da galeria”.</string>
+    <string name="share_qr_caption">Escaneie no ducker em outro dispositivo. Este código dá acesso à sua assinatura. Não o compartilhe com estranhos.</string>
+    <string name="share_qr_hint">No outro celular: ducker → Assinaturas → “Adicionar” → “%1$s”. Uma captura desta tela também funciona: use “Da galeria”.</string>
     <string name="share_qr_warning">Qualquer pessoa que ler este código poderá usar sua assinatura. Mostre-o apenas aos seus próprios dispositivos.</string>
     <string name="receive_hint">Aponte a câmera do celular para o código e cole o link na página que abrir — só na sua própria rede. Em outra rede, use o ducker: Assinaturas → “Adicionar” → “Ler QR”. Ou digite o link aqui.</string>
     <string name="receive_code">Código QR para enviar uma assinatura pelo celular</string>
@@ -279,10 +282,11 @@
     <string name="logs_follow">Ir aos registros mais recentes</string>
     <string name="edit_subscription">Editar assinatura</string>
     <string name="subscription_name">Nome</string>
-    <string name="subscription_link_edit_hint">Se o provedor mudou o link, cole o novo: a assinatura será baixada novamente</string>
+    <string name="subscription_link_edit_hint">Ao mudar o link, a assinatura será baixada novamente</string>
     <string name="subscription_interval">Atualização automática</string>
     <string name="interval_manual">Manual</string>
     <string name="interval_own">Personalizado</string>
+    <string name="air_interval_auto">Auto</string>
     <string name="interval_provider">Seguir o provedor</string>
     <string name="interval_hours">%d h</string>
     <string name="interval_manual_hint">Somente pelo botão “Atualizar”</string>
@@ -299,6 +303,8 @@
     <string name="external_stopped">ducker parado</string>
     <string name="external_vpn_denied">Não foi possível iniciar a VPN: permissão não concedida</string>
     <string name="subscription_http_warning">Este link http:// não é criptografado: o conteúdo da assinatura pode ser lido ou alterado durante a transmissão. O ID do dispositivo não é enviado por ele. Peça ao provedor um link que comece com https://</string>
+    <string name="subscription_http_warning_title">Este link http:// não é criptografado</string>
+    <string name="subscription_http_warning_detail">O conteúdo da assinatura pode ser lido ou alterado durante a transmissão. O ID do dispositivo não é enviado por ele. Peça ao provedor um link que comece com https://</string>
     <string name="apk_broken_title">O arquivo de instalação está danificado</string>
     <string name="apk_broken_hint">Alguns arquivos do aplicativo estão ausentes. Isso pode acontecer com APKs reempacotados por terceiros. Baixe o ducker novamente pela página de versões</string>
     <string name="apk_broken_open">Abrir página de versões</string>
@@ -325,6 +331,7 @@
     <string name="hero_protected">Conectado</string>
     <string name="hero_protected_hint">A VPN está ativa</string>
     <string name="hero_off">Desconectado</string>
+    <string name="air_hero_off">Desconectado</string>
     <string name="hero_off_hint">Toque para ativar</string>
     <string name="config_reload_failed_title">As alterações não foram aplicadas</string>
     <string name="node_failure_timeout">O servidor não respondeu a tempo</string>
@@ -335,6 +342,9 @@
     <string name="node_failure_no_service">O serviço de VPN não respondeu</string>
     <string name="hero_connecting">Conectando…</string>
     <string name="hero_disconnecting">Desconectando…</string>
+    <string name="node_picker_ping">Ping</string>
+    <string name="node_picker_sort">Ordenar</string>
+    <string name="node_picker_sort_ping">Por ping</string>
     <string name="proxy_search">Servidor ou protocolo</string>
     <string name="search_clear">Limpar</string>
     <string name="proxy_search_empty">Nenhum resultado encontrado</string>
@@ -450,6 +460,9 @@
     <string name="app_update_done_title">O ducker foi atualizado para %s</string>
     <string name="app_update_done_text">Toque para abrir</string>
     <string name="stack_from_profile_value">do perfil: %s</string>
+    <string name="rules_air_hint">Valem antes das regras da assinatura e são mantidas após a atualização.</string>
+    <string name="rules_air_empty">Adicione um site, aplicativo ou endereço. Suas regras valem primeiro e são mantidas ao atualizar a assinatura.</string>
+    <string name="rule_action">Ação</string>
     <string name="rules_title">Minhas regras</string>
     <string name="rules_hint">Para “%s”. São verificadas antes das regras do provedor; a primeira correspondência decide. São mantidas ao atualizar a assinatura</string>
     <string name="rules_empty_title">Ainda não há regras</string>

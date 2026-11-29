@@ -113,7 +113,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.DuckerSheet
 import com.github.kr328.clash.ui.components.resizingShadow
-import com.github.kr328.clash.ui.components.LeaveSheet
+import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.SheetButton
 import com.github.kr328.clash.ui.components.SheetField
@@ -756,14 +756,15 @@ fun ConfigScreen(
     }
 
     if (state.draft != null && state.text != null && editor != null) {
-        LeaveSheet(
+        DuckerConfirmSheet(
             title = stringResource(R.string.config_draft),
-            hint = stringResource(R.string.config_draft_hint),
-            leave = stringResource(R.string.config_draft_drop),
-            stay = stringResource(R.string.config_draft_restore),
-            onLeave = { onDraft(false) },
+            description = stringResource(R.string.config_draft_hint),
+            isDestructive = true,
+            confirmLabel = stringResource(R.string.config_draft_drop),
+            cancelLabel = stringResource(R.string.config_draft_restore),
+            onConfirm = { onDraft(false) },
             // Закрыли окно жестом — тоже вернуть: правка в редакторе отменяется, удалённая — нет.
-            onStay = {
+            onCancel = {
                 editor?.let { replaceAll(it, state.draft) }
                 onDraft(true)
             },
@@ -771,15 +772,17 @@ fun ConfigScreen(
     }
 
     if (state.askLeave) {
-        LeaveSheet(
+        DuckerConfirmSheet(
             title = stringResource(R.string.config_unsaved),
-            hint = stringResource(R.string.config_unsaved_hint),
-            leave = stringResource(R.string.config_leave),
-            onLeave = {
+            description = stringResource(R.string.config_unsaved_hint),
+            isDestructive = true,
+            cancelLabel = stringResource(R.string.config_stay),
+            confirmLabel = stringResource(R.string.config_leave),
+            onConfirm = {
                 onAskLeave(false)
                 onClose()
             },
-            onStay = { onAskLeave(false) },
+            onCancel = { onAskLeave(false) },
         )
     }
 }

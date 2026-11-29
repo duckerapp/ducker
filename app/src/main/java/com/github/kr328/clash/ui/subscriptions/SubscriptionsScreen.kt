@@ -36,13 +36,19 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -50,6 +56,7 @@ import androidx.compose.foundation.clickable
 import com.github.kr328.clash.ui.components.Pill
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -58,6 +65,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.positionInRoot
 import com.github.kr328.clash.ui.components.GlassBackdrop
 import com.github.kr328.clash.ui.components.glassSourceOver
@@ -66,14 +74,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.components.SheetButton
+import com.github.kr328.clash.ui.components.sheetButton
+import com.github.kr328.clash.ui.components.sheetSurface
+import com.github.kr328.clash.ui.theme.AirSheetGroupShape
+import com.github.kr328.clash.ui.theme.AirCardCorner
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.LocalThemeDark
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -82,6 +103,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +128,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CardDefaults
@@ -115,6 +140,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -126,13 +152,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.components.ACTION_SIZE
-import com.github.kr328.clash.ui.components.BrandAvatar
+import com.github.kr328.clash.ui.components.logoModel
 import com.github.kr328.clash.ui.components.EmptyState
 import com.github.kr328.clash.ui.components.PullToRefresh
 import com.github.kr328.clash.ui.components.ScreenHeader
+import com.github.kr328.clash.ui.components.TabHeaderGap
 import com.github.kr328.clash.ui.components.Skeleton
 import com.github.kr328.clash.ui.components.ThinBar
 import com.github.kr328.clash.ui.components.FitLabel
@@ -148,6 +176,8 @@ import com.github.kr328.clash.ui.components.formatDate
 import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.components.airShadow
+import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.components.LocalAirTabCards
 import java.util.UUID
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 
@@ -341,7 +371,7 @@ fun SubscriptionsScreen(
     val end = 16.dp + contentPadding.calculateEndPadding(direction)
 
     // The pane glass, as on Home (F-550); the sheets above keep the other glass for now.
-    GlassPanes {
+    GlassPanes { CompositionLocalProvider(LocalAirTabCards provides true) {
         PullToRefresh(
             refreshing = refreshing,
             onRefresh = onRefresh,
@@ -371,7 +401,7 @@ fun SubscriptionsScreen(
                 item(key = HEADER_KEY) {
                     // From the title to the first card as on «Прокси» to its search: one step. Two (D-104) matched the
                     // modes row «Прокси» had under its title until it went into the header (D-136).
-                    ScreenHeader(stringResource(R.string.subscriptions_tab), Modifier.padding(bottom = GAP)) {
+                    ScreenHeader(stringResource(R.string.subscriptions_tab), Modifier.padding(bottom = TabHeaderGap)) {
                         if (state.announcements.isNotEmpty()) {
                             AnnouncementsBell(fresh = state.announcements.any(state::fresh), onClick = { showAnnouncements(null) })
                         }
@@ -415,7 +445,6 @@ fun SubscriptionsScreen(
                             focus = cardFocus,
                             onUpdate = onUpdate,
                             onEdit = onEdit,
-                            onShare = share,
                             onMenu = openMenu,
                             onAddresses = onAddresses,
                             onRules = onRules,
@@ -495,7 +524,7 @@ fun SubscriptionsScreen(
                 // Идентификатор устройства переехал в настройки, в самый низ (D-103).
             }
         }
-    }
+    } }
 }
 
 /**
@@ -511,7 +540,6 @@ private fun ActiveCard(
     focus: FocusRequester,
     onUpdate: (UUID) -> Unit,
     onEdit: (Profile) -> Unit,
-    onShare: (Profile) -> Unit,
     onMenu: (Profile) -> Unit,
     onAddresses: (Profile) -> Unit,
     onRules: (Profile) -> Unit,
@@ -519,6 +547,7 @@ private fun ActiveCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val tv = LocalTv.current
+    val air = LocalAirPalette.current
     // «Активна» is no longer written on the card (Q-83): its place and fill say it; TalkBack still hears it.
     val activeText = stringResource(R.string.ducker_active)
 
@@ -526,16 +555,19 @@ private fun ActiveCard(
     // inverted pane stood apart from every other one. Its place, the big card, says it is the active one (the owner, 17.11).
     val glassCard = LocalGlassBackdrop.current != null
     val container = when {
+        air != null -> scheme.surfaceContainer
         profile.hwidBlocked -> scheme.errorContainer
         glassCard -> scheme.surface
         else -> scheme.primaryContainer
     }
     val content = when {
+        air != null -> scheme.onSurface
         profile.hwidBlocked -> scheme.onErrorContainer
         glassCard -> scheme.onSurface
         else -> scheme.onPrimaryContainer
     }
 
+    val shape = MaterialTheme.shapes.large
     Card(
         // Повторное касание по выбранной ничего не делает: смена профиля перезагружает конфиг
         // в работающем туннеле. Пульт входит на «Подписки» на неё (этап 6), но сама она фокус
@@ -545,10 +577,12 @@ private fun ActiveCard(
             // Its buttons lie on the card's fill: below Android 10 the ring around them takes the card's ink (D-483).
             .then(if (tv) Modifier.ringInk(content) else Modifier)
             .tabEntry()
-            .focusProperties { if (tv) canFocus = false }
+            .focusProperties { if (tv) canFocus = false },
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+        surfaceModifier = Modifier.clip(shape)
             .selectable(selected = true, interactionSource = null, indication = paneIndication(), role = Role.RadioButton, onClick = {})
             .semantics { stateDescription = activeText },
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
         resizing = true,
         // Swells where no button of it is touched, as Home's card does.
         ownClick = true,
@@ -565,58 +599,90 @@ private fun ActiveCard(
             },
             label = "activeCard",
         ) { shown ->
+            val cardPadding = if (air != null) {
+                PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 16.dp)
+            } else PaddingValues(14.dp)
             Column(
-                modifier = Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)).padding(cardPadding),
+                verticalArrangement = Arrangement.spacedBy(if (air != null) 18.dp else 12.dp),
             ) {
-                // No gap before the QR button: its icon keeps 12 dp of its touch area on each side, which
-                // is gap enough, and the line under the name needs the room (Q-83).
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // The logo is on the active card only: the provider's, else ours (D-45).
-                    BrandAvatar(shown.brandLogo, Modifier.size(44.dp))
-                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        // The rules go to the line below (Q-83): beside the name they took its room.
-                        ProfileName(
-                            shown,
-                            favorite = shown.uuid in state.favorites,
-                            rules = 0,
-                            // A step larger than in the rows.
-                            style = LocalTextStyle.current.let { it.copy(fontSize = (it.fontSize.value + 1).sp) },
-                        )
-
-                        // Домена под названием больше нет (D-102). Строка остаётся только для
-                        // отказа — у него своя причина: лимит устройств и «панель требует
-                        // идентификатор» — разные вещи, и чинятся по-разному.
-                        if (shown.hwidBlocked || shown.hwidReason == "not_supported") {
-                            Text(
-                                text = stringResource(hwidLimit(shown)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalContentColor.current.copy(alpha = 0.7f),
+                val showHwidWarning = shown.hwidBlocked || shown.hwidReason == "not_supported"
+                val controlFill = if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFF1F1F1)
+                val titleInset = 12.dp
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = if (air != null) 0.dp else 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ActiveSubscriptionAvatar(shown.shownName, shown.brandLogo)
+                        Column(
+                            modifier = Modifier.weight(1f).padding(start = titleInset),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val template = templateLabel(shown).takeIf { shown.template.isNotEmpty() || shown.templateRequested.isNotEmpty() }
+                            val rules = state.ruleCounts[shown.uuid] ?: 0
+                            val backups = if (shown.imported) shown.backups else 0
+                            ProfileName(
+                                shown,
+                                favorite = shown.uuid in state.favorites,
+                                rules = 0,
+                                style = if (air != null) MaterialTheme.typography.titleMedium
+                                else LocalTextStyle.current.let { it.copy(fontSize = (it.fontSize.value + 1).sp) },
                             )
+                            if (air != null) {
+                                ActiveStatusPill(
+                                    template = template,
+                                    onTemplate = { onTemplate(shown) },
+                                    rules = rules,
+                                    onRules = { onRules(shown) },
+                                    backups = backups,
+                                    onAddresses = { onAddresses(shown) },
+                                    fill = controlFill,
+                                    ink = air.graphite,
+                                )
+                            } else {
+                                if (showHwidWarning) {
+                                    ActiveHwidWarning(shown, LocalContentColor.current.copy(alpha = 0.7f))
+                                }
+                                CardFacts(
+                                    template = template,
+                                    onTemplate = { onTemplate(shown) },
+                                    rules = rules,
+                                    backups = backups,
+                                    onRules = { onRules(shown) },
+                                    onAddresses = { onAddresses(shown) },
+                                )
+                            }
                         }
 
-                        CardFacts(
-                            // Source mode is today's default and not written on the card.
-                            template = templateLabel(shown).takeIf { shown.template.isNotEmpty() || shown.templateRequested.isNotEmpty() },
-                            onTemplate = { onTemplate(shown) },
-                            rules = state.ruleCounts[shown.uuid] ?: 0,
-                            backups = if (shown.imported) shown.backups else 0,
-                            onRules = { onRules(shown) },
-                            onAddresses = { onAddresses(shown) },
-                        )
+                        if (air != null) {
+                            Row(
+                                modifier = Modifier.padding(start = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                val editFocus = focus.takeIf { shown.local && shown.uuid == profile.uuid }
+                                ActiveCardIconButton(
+                                    icon = Symbols.Edit,
+                                    description = stringResource(R.string.edit),
+                                    ink = air.graphite,
+                                    onClick = { onEdit(shown) },
+                                    modifier = (editFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                                        .size(34.dp).background(controlFill, CircleShape),
+                                    iconSize = 16.dp,
+                                )
+                                ActiveCardIconButton(
+                                    icon = ActiveCardMenuGlyph,
+                                    description = stringResource(R.string.more_actions),
+                                    ink = air.graphite,
+                                    onClick = { onMenu(shown) },
+                                    modifier = Modifier.size(34.dp).background(controlFill, CircleShape),
+                                    iconSize = 18.dp,
+                                )
+                            }
+                        }
                     }
-
-                    // «Поделиться» — в свободном углу; своему конфигу делиться нечем. The button's
-                    // icon sits 12 dp inside its touch area: moved by that, the icon's edge is on the
-                    // card's content edge, as the logo's and the «⋯» button's are (Q-83).
-                    if (!shown.local) {
-                        // On the pane glass the circle's edge is there instead.
-                        PaneIconButton(onClick = { onShare(shown) }, modifier = Modifier.offset(x = if (glassPanesOn()) GLASS_ICON_INSET else 12.dp)) {
-                            Icon(Symbols.QrCode2, contentDescription = stringResource(R.string.share_qr))
-                        }
+                    if (air != null && showHwidWarning) {
+                        ActiveHwidWarning(shown, scheme.error, Modifier.padding(start = ActiveAvatarSize + titleInset))
                     }
                 }
 
@@ -629,6 +695,50 @@ private fun ActiveCard(
                     onUpdate = { onUpdate(shown.uuid) },
                     onEdit = { onEdit(shown) },
                     onMenu = { onMenu(shown) },
+                )
+            }
+        }
+    }
+}
+
+private val ActiveAvatarSize = 48.dp
+
+@Composable
+private fun ActiveSubscriptionAvatar(name: String, logo: String?) {
+    val dark = LocalThemeDark.current
+    val fill = when {
+        !dark -> Color(0xFFF0F0F0)
+        MaterialTheme.colorScheme.background == Color.Black -> Color(0xFF222222)
+        else -> Color(0xFF272727)
+    }
+    val model = remember(logo) { logoModel(logo) }
+    var failed by remember(model) { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier.size(ActiveAvatarSize).clip(CircleShape).background(fill),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (model == null || failed) {
+            val initial = name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "#"
+            Text(
+                text = initial,
+                modifier = Modifier.clearAndSetSemantics {},
+                color = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                ),
+            )
+        } else {
+            key(model) {
+                AsyncImage(
+                    model = model,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                    onError = { failed = true },
                 )
             }
         }
@@ -668,9 +778,10 @@ private fun ProfileRow(
     val up = lifted || (reorder.settling == key && reorder.arrived != key)
     val lift by animateFloatAsState(if (up) 1f else 0f, tween(LIFT_MS), label = "lift")
     val raised = lifted || reorder.settling == key || lift > 0f
-    val shape = MaterialTheme.shapes.large
     val backdrop = LocalGlassBackdrop.current
     val glass = backdrop != null
+    val air = LocalAirPalette.current
+    val shape = if (air != null) AirProfileRowShape else MaterialTheme.shapes.large
     val liftedCard = if (moved != null) {
         val layer = rememberGraphicsLayer()
         remember(layer) { LiftedCard(layer) }.also { card ->
@@ -723,19 +834,21 @@ private fun ProfileRow(
                     translationY = reorder.offset(key)
                     scaleX = 1f + LIFT_SCALE * lift
                     scaleY = scaleX
-                    shadowElevation = LIFT_SHADOW.toPx() * lift
+                    shadowElevation = if (air == null) LIFT_SHADOW.toPx() * lift else 0f
                     this.shape = shape
                 }
                 .glassPressSwell(swell)
                 .then(
                     if (glass) {
                         Modifier.glass(if (onList) moved?.backdrop else backdrop, GlassMaterial.Surface, shape, press = swell)
+                    } else if (air != null) {
+                        Modifier.duckerSoftShadow(shape)
                     } else {
                         Modifier.airShadow(shape)
                     }
                 )
                 .clip(shape)
-                .then(if (!glass) Modifier.background(scheme.surface) else Modifier)
+                .then(if (!glass) Modifier.background(if (air != null) scheme.surfaceContainer else scheme.surface) else Modifier)
                 .then(if (tv) Modifier.ringCorner(ROW_CORNER) else Modifier)
                 .focusRequester(self)
                 .focusProperties {
@@ -755,7 +868,7 @@ private fun ProfileRow(
                 // Outside the reordering, which takes the whole gesture once the row is lifted: it lets go then.
                 .glassPressOwnTouch(swell)
                 .reorderable(reorder, key, scale = { 1f + LIFT_SCALE * lift }, onLift = onLift, onStep = onStep)
-                .heightIn(min = ROW_HEIGHT)
+                .heightIn(min = if (air != null) 66.dp else ROW_HEIGHT)
                 // On the pane glass «⋯» is a circle, as far from the row's end as from its top and bottom.
                 .padding(start = ROW_INSET, end = if (glassPanesOn()) (ROW_HEIGHT - GLASS_ICON_BUTTON) / 2 - GLASS_ICON_INSET else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -763,11 +876,14 @@ private fun ProfileRow(
         ) {
             CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
                 Column(
-                    modifier = Modifier.weight(1f).padding(vertical = 15.dp),
+                    modifier = Modifier.weight(1f).padding(vertical = if (air != null) 12.dp else 15.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    ProfileName(profile, favorite, rules, style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight(450))
+                    ProfileName(
+                        profile, favorite, rules,
+                        style = if (air != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (air != null) FontWeight.SemiBold else FontWeight(450),
+                    )
 
                     Text(
                         text = profileSummary(profile, updating),
@@ -818,7 +934,12 @@ private fun ProfileName(
         )
 
         if (favorite) {
-            Icon(Symbols.Star, contentDescription = stringResource(R.string.favorite_marked), modifier = Modifier.size(14.dp))
+            Icon(
+                Symbols.Star,
+                contentDescription = stringResource(R.string.favorite_marked),
+                modifier = Modifier.size(14.dp),
+                tint = LocalAirPalette.current?.graphite ?: LocalContentColor.current,
+            )
         }
         if (rules > 0) RulesBadge(rules)
     }
@@ -827,11 +948,143 @@ private fun ProfileName(
 private fun hwidLimit(profile: Profile): Int =
     if (profile.hwidReason == "not_supported") R.string.limit_hwid_required else R.string.limit_max_devices
 
-/**
- * Under the active card's name (Q-83): the template in use, the subscription's own rules and the provider's backup
- * addresses, only what there is — most subscriptions have neither, and the line is not there. A touch opens them.
- */
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ActiveHwidWarning(profile: Profile, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(hwidLimit(profile)),
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+    )
+}
+
+private val ActiveStatusHeight = 24.dp
+private val ActiveStatusIconSize = 14.dp
+private val ActiveStatusGap = 6.dp
+private val ActiveStatusEdgePadding = 8.dp
+private const val ActiveStatusDamping = 0.80f
+private const val ActiveStatusStiffness = 380f
+private val ActiveStatusSizeSpring = spring<IntSize>(dampingRatio = ActiveStatusDamping, stiffness = ActiveStatusStiffness)
+private val ActiveStatusAlphaSpring = spring<Float>(dampingRatio = ActiveStatusDamping, stiffness = ActiveStatusStiffness)
+
+@Composable
+private fun ActiveStatusPill(
+    template: String?,
+    onTemplate: () -> Unit,
+    rules: Int,
+    onRules: () -> Unit,
+    backups: Int,
+    onAddresses: () -> Unit,
+    fill: Color,
+    ink: Color,
+) {
+    val hasTemplate = template != null
+    val hasRules = rules > 0
+    val hasBackups = backups > 0
+    val statusCount = listOf(hasTemplate, hasRules, hasBackups).count { it }
+    AnimatedVisibility(
+        visible = statusCount > 0,
+        enter = expandIn(ActiveStatusSizeSpring, expandFrom = Alignment.TopStart) + fadeIn(ActiveStatusAlphaSpring),
+        exit = shrinkOut(ActiveStatusSizeSpring, shrinkTowards = Alignment.TopStart) + fadeOut(ActiveStatusAlphaSpring),
+    ) {
+        val circleFraction by animateFloatAsState(
+            targetValue = if (statusCount <= 1) 1f else 0f,
+            animationSpec = ActiveStatusAlphaSpring,
+            label = "Active subscription status shape",
+        )
+        val fraction = circleFraction.coerceIn(0f, 1f)
+        Row(
+            // Keep the header's height stable as visible statuses enter and leave.
+            modifier = Modifier.height(ActiveStatusHeight).clip(CircleShape).background(fill),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ActiveStatus(
+                Symbols.Category, template, ink, onTemplate,
+                circleFraction = fraction, first = true, last = !hasRules && !hasBackups,
+            )
+            ActiveStatus(
+                Symbols.Tune,
+                if (hasRules) pluralStringResource(R.plurals.subscription_rules_count, rules, rules) else null,
+                ink,
+                onRules,
+                circleFraction = fraction, first = !hasTemplate, last = !hasBackups,
+            )
+            ActiveStatus(
+                Symbols.AltRoute,
+                if (hasBackups) pluralStringResource(R.plurals.subscription_backup_addresses, backups, backups) else null,
+                ink,
+                onAddresses,
+                circleFraction = fraction, first = !hasTemplate && !hasRules, last = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActiveStatus(
+    icon: ImageVector,
+    description: String?,
+    ink: Color,
+    onClick: () -> Unit,
+    circleFraction: Float,
+    first: Boolean,
+    last: Boolean,
+) {
+    AnimatedVisibility(
+        visible = description != null,
+        enter = expandHorizontally(ActiveStatusSizeSpring, expandFrom = Alignment.Start) + fadeIn(ActiveStatusAlphaSpring),
+        exit = shrinkHorizontally(ActiveStatusSizeSpring, shrinkTowards = Alignment.Start) + fadeOut(ActiveStatusAlphaSpring),
+    ) {
+        val leadingEdge by animateFloatAsState(if (first) 1f else 0f, ActiveStatusAlphaSpring, label = "Status start inset")
+        val trailingEdge by animateFloatAsState(if (last) 1f else 0f, ActiveStatusAlphaSpring, label = "Status end inset")
+        val segmentWidth = lerp(ActiveStatusIconSize + ActiveStatusGap, ActiveStatusHeight, circleFraction)
+        val edgeInset = lerp(ActiveStatusEdgePadding - ActiveStatusGap / 2, 0.dp, circleFraction)
+        val startInset = edgeInset * leadingEdge.coerceIn(0f, 1f)
+        val endInset = edgeInset * trailingEdge.coerceIn(0f, 1f)
+        val tapping = if (description != null) {
+            Modifier.clickable(interactionSource = null, indication = ripple(), role = Role.Button, onClick = onClick)
+        } else Modifier
+        // The edge inset belongs to the touch target. The pill clips all status ripples to its outline.
+        Box(
+            modifier = Modifier.size(width = segmentWidth + startInset + endInset, height = ActiveStatusHeight)
+                .then(tapping)
+                .padding(start = startInset, end = endInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = description, modifier = Modifier.size(ActiveStatusIconSize), tint = ink)
+        }
+    }
+}
+
+private val ActiveCardMenuGlyph = ImageVector.Builder("Active subscription menu", 18.dp, 18.dp, 24f, 24f)
+    .path(fill = SolidColor(Color.Black)) {
+        val radius = 1.65f
+        for (center in listOf(5f, 12f, 19f)) {
+            moveTo(center - radius, 12f)
+            arcTo(radius, radius, 0f, false, true, center + radius, 12f)
+            arcTo(radius, radius, 0f, false, true, center - radius, 12f)
+            close()
+        }
+    }.build()
+
+@Composable
+private fun ActiveCardIconButton(
+    icon: ImageVector,
+    description: String?,
+    ink: Color,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    iconSize: Dp,
+) {
+    Box(
+        modifier = modifier.clip(CircleShape)
+            .then(if (description != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(iconSize), tint = ink)
+    }
+}
+
 @Composable
 private fun CardFacts(
     template: String?,
@@ -919,8 +1172,9 @@ private fun ActiveDetails(
     onMenu: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (air != null) 16.dp else 12.dp)) {
         // Подписка, которая ни разу не загрузилась, лежит в списке наравне с рабочими,
         // и раньше отличалась от них только нулевым трафиком (D-83). Говорим прямо:
         // цифр у неё нет и не будет, пока не починят ссылку.
@@ -948,7 +1202,7 @@ private fun ActiveDetails(
             val used = profile.upload + profile.download
 
             // The plan as one block (Q-83): how much on the left, until when on the right, the bar under them.
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (air != null) 10.dp else 8.dp)) {
                 // The date goes under the traffic when the two do not fit on one line: in a row it took its full
                 // width first, and under the largest font the traffic was left a column one word wide.
                 FlowRow(
@@ -978,26 +1232,34 @@ private fun ActiveDetails(
                 if (profile.total > 0) {
                     ThinBar(
                         fraction = (used.toFloat() / profile.total).coerceIn(0f, 1f),
-                        color = LocalContentColor.current,
-                        trackColor = LocalContentColor.current.copy(alpha = 0.15f),
+                        color = air?.graphite ?: LocalContentColor.current,
+                        trackColor = (air?.graphite ?: LocalContentColor.current).copy(alpha = 0.15f),
                     )
                 }
             }
         }
-        // Действия одной строкой вместо карандаша в углу (D-101). Последнее — «⋯» на месте
-        // корзины (stage 19, package 4): удаление, избранное, «Продлить» и остальное — в меню.
-        //
+        if (air != null && profile.local) return@Column
+
         // Кнопки залиты (D-102): прозрачные с тонкой обводкой сливались с чёрной
         // карточкой — белые (в тёмной теме — чёрные).
-        val action = if (profile.hwidBlocked) scheme.surface else scheme.onPrimaryContainer
-        val onAction = if (profile.hwidBlocked) scheme.onSurface else scheme.primaryContainer
+        val action = when {
+            air != null -> scheme.surfaceContainerHigh
+            profile.hwidBlocked -> scheme.surface
+            else -> scheme.onPrimaryContainer
+        }
+        val onAction = when {
+            air != null -> air.graphite
+            profile.hwidBlocked -> scheme.onSurface
+            else -> scheme.primaryContainer
+        }
         val first = focus?.let { Modifier.focusRequester(it) } ?: Modifier
-        // The glass buttons' sizes and layout on the phone's Air too (the owner, 23.11); the TV keeps its labelled ones.
-        val round = LocalGlassBackdrop.current != null || !LocalTv.current
-
         // Half as much air again above and below the buttons as the card's other steps.
         // Centred: «Обновить» takes 48 dp for its 40 dp pane, the round ones 40, which stood 4 dp higher (the owner, 19.11).
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 7.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().then(if (air == null) Modifier.padding(top = 6.dp, bottom = 7.dp) else Modifier),
+        ) {
             // Своему конфигу обновляться неоткуда: «Обновить» шло по пустой ссылке с ошибкой.
             // Итог — в самой кнопке, как на главной (D-119): «Обновлено» или «Не удалось».
             if (!profile.local) {
@@ -1012,9 +1274,12 @@ private fun ActiveDetails(
                 }
             }
 
+            if (air != null) return@Row
+
             // «Обновить» alone is wide and the pencil is round, as «⋯» (glass, the phone's Air): a labelled middle button stood off the
             // card's centre and read as shifted (the owner, 17.11). A config of one's own has no «Обновить».
             // Round, 40 dp as the rows' «⋯»: 48 wide on the 40 dp tall row, they were ovals (the owner, 19.11).
+            val round = LocalGlassBackdrop.current != null || !LocalTv.current
             val roundSize = if (round) Modifier.size(GLASS_ICON_BUTTON) else Modifier.width(48.dp)
             if (round && !profile.local) {
                 CardAction(onClick = onEdit, container = action, content = onAction, modifier = roundSize) {
@@ -1040,7 +1305,18 @@ private fun ActiveDetails(
     }
 }
 
-private enum class MenuAction { Update, Edit, Template, Renew, Support, Announcements, Share, SendTv, Favorite, Delete }
+private enum class MenuAction(val icon: ImageVector, val label: Int) {
+    Update(Symbols.Refresh, R.string.update),
+    Edit(Symbols.Edit, R.string.edit),
+    Template(Symbols.Category, R.string.config_template),
+    Renew(Symbols.CreditCard, R.string.renew),
+    Support(Symbols.SupportAgent, R.string.support),
+    Announcements(Symbols.Notifications, R.string.announcements),
+    Share(Symbols.QrCode2, R.string.share_qr),
+    SendTv(Symbols.Send, R.string.send_tv_title),
+    Favorite(Symbols.StarOutline, R.string.favorite),
+    Delete(Symbols.DeleteOutline, R.string.delete_subscription_action),
+}
 
 /** The same actions apply to active and inactive subscriptions. */
 @Composable
@@ -1055,46 +1331,107 @@ private fun ProfileMenu(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    DuckerSheet(open = open, title = name.isolated(), busy = false, onDismiss = onDismiss, onClosed = onClosed) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (action in actions) {
-                val icon = when (action) {
-                    MenuAction.Update -> Symbols.Refresh
-                    MenuAction.Edit -> Symbols.Edit
-                    MenuAction.Template -> Symbols.Category
-                    MenuAction.Share -> Symbols.QrCode2
-                    MenuAction.SendTv -> Symbols.Send
-                    MenuAction.Favorite -> if (favorite) Symbols.Star else Symbols.StarOutline
-                    MenuAction.Renew -> Symbols.CreditCard
-                    MenuAction.Support -> Symbols.SupportAgent
-                    MenuAction.Announcements -> Symbols.Notifications
-                    MenuAction.Delete -> Symbols.DeleteOutline
+    val favoriteIcon = if (favorite) Symbols.Star else MenuAction.Favorite.icon
+    val favoriteLabel = stringResource(if (favorite) R.string.unfavorite else R.string.favorite)
+    val titleAction: (@Composable () -> Unit)? = if (LocalAirPalette.current != null) {
+        {
+            Box(
+                modifier = Modifier.minimumInteractiveComponentSize().size(38.dp)
+                    .sheetButton(CircleShape) { onAction(MenuAction.Favorite) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(favoriteIcon, contentDescription = favoriteLabel, modifier = Modifier.size(20.dp))
+            }
+        }
+    } else null
+
+    DuckerFloatingSheet(
+        open = open,
+        title = name.isolated(),
+        busy = false,
+        onDismiss = onDismiss,
+        onClosed = onClosed,
+        titleAction = titleAction,
+    ) {
+        if (LocalFloatingSheet.current) {
+            val quick = listOf(MenuAction.Update, MenuAction.Edit, MenuAction.Share, MenuAction.SendTv).filter(actions::contains)
+            if (quick.size > 1) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    quick.forEach { action ->
+                        val short = when (action) {
+                            MenuAction.Share -> R.string.subscription_qr_short
+                            MenuAction.SendTv -> R.string.subscription_tv_short
+                            else -> action.label
+                        }
+                        SubscriptionQuickAction(
+                            action.icon,
+                            stringResource(short),
+                            enabled = true,
+                            onClick = { onAction(action) },
+                            modifier = Modifier.weight(1f),
+                            actionLabel = stringResource(action.label),
+                        )
+                    }
                 }
-                val label = when (action) {
-                    MenuAction.Update -> R.string.update
-                    MenuAction.Edit -> R.string.edit
-                    MenuAction.Template -> R.string.config_template
-                    MenuAction.Share -> R.string.share_qr
-                    MenuAction.SendTv -> R.string.send_tv_title
-                    MenuAction.Favorite -> if (favorite) R.string.unfavorite else R.string.favorite
-                    MenuAction.Renew -> R.string.renew
-                    MenuAction.Support -> R.string.support
-                    MenuAction.Announcements -> R.string.announcements
-                    MenuAction.Delete -> R.string.delete_subscription_action
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                val rows = listOf(MenuAction.Template, MenuAction.Renew, MenuAction.Support, MenuAction.Announcements)
+                    .filter(actions::contains)
+                if (rows.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
+                        rows.forEachIndexed { index, action ->
+                            if (index > 0) SubscriptionSheetDivider()
+                            SubscriptionSheetRow(
+                                action.icon,
+                                stringResource(action.label),
+                                onClick = { onAction(action) },
+                                detail = template.takeIf { action == MenuAction.Template },
+                                compact = true,
+                            )
+                        }
+                    }
                 }
 
-                if (action == MenuAction.Delete) {
-                    MenuLine(icon, stringResource(label), MaterialTheme.colorScheme.error) { onAction(action) }
-                } else {
-                    // The line is the card's own click: on the pane glass the card swells under a finger.
-                    Card(
-                        Modifier.fillMaxWidth(),
-                        surfaceModifier = Modifier.clip(MaterialTheme.shapes.large).clickable(
-                            interactionSource = null, indication = paneIndication(), role = Role.Button, onClick = { onAction(action) },
-                        ),
-                        ownClick = true,
-                    ) {
-                        MenuLine(icon, stringResource(label), detail = template.takeIf { action == MenuAction.Template }, onClick = null)
+                quick.singleOrNull()?.let { action ->
+                    SheetButton(
+                        text = stringResource(action.label),
+                        busyText = "",
+                        busy = false,
+                        enabled = true,
+                        tonal = true,
+                        icon = action.icon,
+                        onClick = { onAction(action) },
+                    )
+                }
+
+                SheetButton(
+                    text = stringResource(MenuAction.Delete.label),
+                    busyText = "",
+                    busy = false,
+                    enabled = true,
+                    danger = true,
+                    icon = MenuAction.Delete.icon,
+                    onClick = { onAction(MenuAction.Delete) },
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (action in actions) {
+                    val icon = if (action == MenuAction.Favorite) favoriteIcon else action.icon
+                    val label = if (action == MenuAction.Favorite) favoriteLabel else stringResource(action.label)
+                    if (action == MenuAction.Delete) {
+                        MenuLine(icon, label, MaterialTheme.colorScheme.error) { onAction(action) }
+                    } else {
+                        Card(
+                            Modifier.fillMaxWidth(),
+                            surfaceModifier = Modifier.clip(MaterialTheme.shapes.large).clickable(
+                                interactionSource = null, indication = paneIndication(), role = Role.Button, onClick = { onAction(action) },
+                            ),
+                            ownClick = true,
+                        ) {
+                            MenuLine(icon, label, detail = template.takeIf { action == MenuAction.Template }, onClick = null)
+                        }
                     }
                 }
             }
@@ -1146,22 +1483,27 @@ private fun CardAction(
         return
     }
 
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        // On the phone 40 dp, as the glass ones, the touch still 48 dp; 48 read heavy (the owner, 23.11).
-        modifier = modifier.heightIn(min = if (LocalTv.current) 48.dp else 40.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = content,
-            // Выключается только «Обновить» на время обновления — и не сереет, как на главной:
-            // кольцо и так говорит, что идёт.
-            disabledContainerColor = container,
-            disabledContentColor = content,
-        ),
-        content = label,
-    )
+    val air = LocalAirPalette.current
+    // Air has room for expanded touches within the card's padding and between controls.
+    val interactiveSize = if (air != null) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides interactiveSize) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = if (air != null) CircleShape else ButtonDefaults.shape,
+            modifier = modifier.heightIn(min = if (LocalTv.current) 48.dp else 40.dp),
+            contentPadding = if (air != null) PaddingValues(horizontal = 8.dp, vertical = 0.dp) else PaddingValues(horizontal = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = container,
+                contentColor = content,
+                // Выключается только «Обновить» на время обновления — и не сереет, как на главной:
+                // кольцо и так говорит, что идёт.
+                disabledContainerColor = container,
+                disabledContentColor = content,
+            ),
+            content = label,
+        )
+    }
 }
 
 /**
@@ -1328,6 +1670,7 @@ private fun Modifier.drawLifted(lifted: LiftedCards?, reorder: ProfileReorder): 
     }
 
 /** Text inset and spacing for the compact subscription cards. */
+private val AirProfileRowShape = RoundedCornerShape(AirCardCorner)
 private val ROW_INSET = 16.dp
 private val ROW_HEIGHT = 74.dp
 private val ROW_GAP = 10.dp

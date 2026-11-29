@@ -9,10 +9,17 @@ import com.github.kr328.clash.ui.components.SecureWindow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +63,8 @@ import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.SheetField
 import com.github.kr328.clash.ui.components.SheetButton
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
 import com.github.kr328.clash.ui.components.ringAnchor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -71,7 +79,7 @@ import kotlin.math.roundToInt
 private val STOPS = listOf(2L, 3L, 4L, 6L, 8L, 12L, 24L, 48L, 72L, 144L).map { TimeUnit.HOURS.toMillis(it) }
 
 /** Where “Свой” starts when it was not chosen before (D-286). */
-private val OWN_START = TimeUnit.HOURS.toMillis(8)
+internal val OWN_START = TimeUnit.HOURS.toMillis(8)
 
 /**
  * How the subscription is reached: the provider's backup addresses (Q-82) and its move of the link
@@ -108,6 +116,7 @@ fun EditSubscriptionDialog(
     /** Свой конфиг без ссылки (D-125): ни ссылки, ни автообновления у него нет. */
     local: Boolean,
     link: String,
+    initialLink: String,
     /** The person's own hours; 0 — “Вручную”. */
     interval: Long,
     /** “Провайдер” is chosen; it counts only while [providerInterval] is above zero. */
@@ -136,53 +145,72 @@ fun EditSubscriptionDialog(
     // «Готово» on a TV takes the frame to «Сохранить» (D-377).
     val save = remember { FocusRequester() }
 
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.edit_subscription),
         busy = busy,
+        softShadow = true,
         onDismiss = onDismiss,
         onClosed = onClosed,
     ) {
         SecureWindow(secure)
 
-        Labeled(stringResource(R.string.subscription_name)) {
-            SheetField(
-                value = name,
-                onValue = onName,
-                placeholder = title.ifEmpty { stringResource(R.string.subscription_name) },
-                enabled = !busy,
-                next = save,
-                // «🦆 Утка в пруду — …» in a Persian sheet showed from its end, the start past the field's edge.
-                named = true,
-            )
-        }
-
-        if (!local) Labeled(stringResource(R.string.subscription_link)) {
-            SheetField(
-                value = link,
-                onValue = onLink,
-                placeholder = stringResource(R.string.subscription_link_placeholder),
-                enabled = !busy,
-                error = error.isNotEmpty(),
-                maxLines = 4,
-                next = save,
-                machine = true,
-            )
-
-            if (error.isNotEmpty()) {
-                FailureText(error)
-            } else {
-                Text(
-                    text = stringResource(R.string.subscription_link_edit_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+        val air = LocalFloatingSheet.current
+        val nameField: @Composable () -> Unit = {
+            Labeled(stringResource(R.string.subscription_name), compact = air) {
+                SheetField(
+                    value = name,
+                    onValue = onName,
+                    placeholder = title.ifEmpty { stringResource(R.string.subscription_name) },
+                    enabled = !busy,
+                    next = save,
+                    named = true,
+                    compactEdit = air,
                 )
             }
+        }
+        val linkField: @Composable () -> Unit = {
+            if (!local) Labeled(stringResource(R.string.subscription_link), compact = air) {
+                val hint = stringResource(R.string.subscription_link_edit_hint)
+                val field: @Composable () -> Unit = {
+                    SheetField(
+                        value = link,
+                        onValue = onLink,
+                        placeholder = stringResource(R.string.subscription_link_placeholder),
+                        enabled = !busy,
+                        error = error.isNotEmpty(),
+                        maxLines = 4,
+                        next = save,
+                        machine = true,
+                        compactEdit = air,
+                    )
+                }
+                if (air) {
+                    Column {
+                        field()
+                        AirSubscriptionFieldNotices(link, error, hint, showHint = link.trim() != initialLink.trim())
+                    }
+                } else {
+                    field()
+                    if (error.isNotEmpty()) FailureText(error)
+                    else Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
-            ReachLines(reach)
+                ReachLines(reach)
+            }
         }
 
-        if (!local && keyShown) Labeled(stringResource(R.string.subscription_age_key)) {
+        if (air) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                nameField()
+                linkField()
+            }
+        } else {
+            nameField()
+            linkField()
+        }
+
+        if (!local && keyShown) Labeled(stringResource(R.string.subscription_age_key), compact = air) {
             SheetField(
                 value = key,
                 onValue = onKey,
@@ -190,30 +218,50 @@ fun EditSubscriptionDialog(
                 enabled = !busy,
                 next = save,
                 machine = true,
+                compactEdit = air,
             )
         }
 
-        if (!local) SubscriptionHttpWarning(link)
+        if (!local && !air) SubscriptionHttpWarning(link)
 
-        if (!local) Labeled(stringResource(R.string.subscription_interval)) {
-            IntervalPicker(
+        val separator = stringResource(R.string.separator)
+        val addresses = if (!local && reach.backups > 0) {
+            stringResource(R.string.subscription_backups_row) + separator + formatCount(reach.backups)
+        } else null
+        val personalRules = stringResource(R.string.rules_title) + if (rules > 0) separator + formatCount(rules) else ""
+        val config = stringResource(R.string.config_open)
+        if (air) {
+            AirSubscriptionEditActions(
+                showInterval = !local,
                 interval = interval,
                 follow = follow,
                 providerInterval = providerInterval,
                 enabled = !busy,
                 onInterval = onInterval,
                 onFollow = onFollow,
+                personalRules = personalRules,
+                onRules = onRules,
+                config = config,
+                onConfig = onConfig,
             )
+            if (addresses != null) {
+                AirSubscriptionAddresses(addresses, enabled = !busy, onAddresses)
+            }
+        } else {
+            if (!local) Labeled(stringResource(R.string.subscription_interval)) {
+                IntervalPicker(
+                    interval = interval,
+                    follow = follow,
+                    providerInterval = providerInterval,
+                    enabled = !busy,
+                    onInterval = onInterval,
+                    onFollow = onFollow,
+                )
+            }
+            if (addresses != null) SheetLink(Symbols.AltRoute, addresses, !busy, onAddresses)
+            SheetLink(Symbols.Tune, personalRules, !busy, onRules)
+            SheetLink(Symbols.Code, config, !busy, onConfig)
         }
-
-        // Only where the provider gave mirrors (Q-82).
-        if (!local && reach.backups > 0) {
-            SheetLink(Symbols.AltRoute, stringResource(R.string.subscription_backups_row) + stringResource(R.string.separator) + formatCount(reach.backups), !busy, onAddresses)
-        }
-
-        // Свои правила поверх правил провайдера (D-123) и сам конфиг (D-124) — своими экранами.
-        SheetLink(Symbols.Tune, stringResource(R.string.rules_title) + if (rules > 0) stringResource(R.string.separator) + formatCount(rules) else "", !busy, onRules)
-        SheetLink(Symbols.Code, stringResource(R.string.config_open), !busy, onConfig)
 
         // The line's gap is its own padding, not the sheet's spacing: it unfolds with the line.
         Column {
@@ -227,7 +275,7 @@ fun EditSubscriptionDialog(
                 modifier = Modifier.focusRequester(save),
             )
 
-            Unfold(visible = busy && backup) {
+            val backupMessage: @Composable () -> Unit = {
                 Text(
                     text = stringResource(R.string.subscription_trying_backup),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -235,6 +283,18 @@ fun EditSubscriptionDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+            }
+            if (air) {
+                AnimatedVisibility(
+                    visible = busy && backup,
+                    enter = expandVertically(tween(200, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
+                        fadeIn(tween(160)),
+                    exit = shrinkVertically(tween(180, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
+                        fadeOut(tween(110)),
+                    label = "Trying a subscription backup",
+                ) { backupMessage() }
+            } else {
+                Unfold(visible = busy && backup, content = backupMessage)
             }
         }
     }
@@ -270,11 +330,12 @@ private fun SheetLink(icon: ImageVector, text: String, enabled: Boolean, onClick
 
 /** Подпись над полем: поля заполнены, и подсказка внутри них не видна. */
 @Composable
-private fun Labeled(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Labeled(label: String, compact: Boolean = false, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            modifier = if (compact) Modifier.padding(start = 4.dp) else Modifier,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
@@ -343,8 +404,30 @@ private fun IntervalPicker(
     BackHandler(enabled = tv && choosing) { fold() }
     LaunchedEffect(choosing) { if (choosing) slider.requestFocus() }
 
-    // The gaps are paddings, not the column's spacing: the slider's gap comes and goes with it,
-    // instead of jumping when the slider leaves the layout.
+    val showOwn = selected == 1 && (!tv || choosing)
+    val ownSlider: @Composable () -> Unit = {
+        OwnSlider(
+            interval = if (selected == 1) interval else lastOwn[0],
+            enabled = enabled,
+            onInterval = onInterval,
+            modifier = Modifier.padding(top = 8.dp).then(
+                if (tv) Modifier.focusRequester(slider).onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+
+                    when (event.key) {
+                        Key.DirectionUp, Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> fold()
+                        Key.DirectionDown -> {
+                            if (!focusManager.moveFocus(FocusDirection.Down)) pills.requestFocus()
+                            choosing = false
+                        }
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    true
+                } else Modifier,
+            ),
+        )
+    }
+
     Column {
         PillSegments(
             labels = labels.take(count),
@@ -362,28 +445,7 @@ private fun IntervalPicker(
             modifier = Modifier.focusRequester(pills),
         )
 
-        Unfold(visible = selected == 1 && (!tv || choosing)) {
-            OwnSlider(
-                interval = if (selected == 1) interval else lastOwn[0],
-                enabled = enabled,
-                onInterval = onInterval,
-                modifier = Modifier.padding(top = 8.dp).then(
-                    if (tv) Modifier.focusRequester(slider).onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-
-                        when (event.key) {
-                            Key.DirectionUp, Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> fold()
-                            Key.DirectionDown -> {
-                                if (!focusManager.moveFocus(FocusDirection.Down)) pills.requestFocus()
-                                choosing = false
-                            }
-                            else -> return@onPreviewKeyEvent false
-                        }
-                        true
-                    } else Modifier,
-                ),
-            )
-        }
+        Unfold(visible = showOwn, content = ownSlider)
 
         val hours = when (selected) {
             0 -> 0
@@ -391,15 +453,16 @@ private fun IntervalPicker(
             else -> wholeHours(providerInterval)
         }
 
-        Crossfade(hours, label = "intervalHint") { hours ->
+        val hint: @Composable (Int) -> Unit = { hintHours ->
             Text(
-                text = if (hours == 0) stringResource(R.string.interval_manual_hint)
-                else pluralStringResource(R.plurals.interval_auto_hint, hours, hours),
+                text = if (hintHours == 0) stringResource(R.string.interval_manual_hint)
+                else pluralStringResource(R.plurals.interval_auto_hint, hintHours, hintHours),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
         }
+        Crossfade(hours, label = "intervalHint", content = hint)
     }
 }
 
@@ -457,8 +520,8 @@ private fun Unfold(visible: Boolean, content: @Composable () -> Unit) {
  * (an old one from the provider) sits at the nearest stop and stays as it is until the slider moves.
  */
 @Composable
-private fun OwnSlider(interval: Long, enabled: Boolean, onInterval: (Long) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
+internal fun OwnSlider(interval: Long, enabled: Boolean, onInterval: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val floating = LocalFloatingSheet.current
     val stop = STOPS.indices.minBy { abs(STOPS[it] - interval) }
     val shown = hoursLabel(interval)
 
@@ -466,8 +529,11 @@ private fun OwnSlider(interval: Long, enabled: Boolean, onInterval: (Long) -> Un
         modifier = modifier.fillMaxWidth()
             // On a TV the frame goes round the whole pill, not the slider inside its padding.
             .then(if (LocalTv.current) Modifier.ringAnchor(corner = 20.dp) { Rect(Offset.Zero, it.toSize()) } else Modifier)
-            .sheetSurface(RoundedCornerShape(20.dp))
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .then(
+                if (floating) Modifier else Modifier.sheetSurface(RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ),
+        contentAlignment = if (floating) Alignment.Center else Alignment.TopStart,
     ) {
         DuckerSlider(
             value = stop.toFloat(),
@@ -489,4 +555,4 @@ private fun wholeHours(interval: Long): Int =
     if (interval == 0L) 0 else TimeUnit.MILLISECONDS.toHours(interval).toInt().coerceAtLeast(1)
 
 @Composable
-private fun hoursLabel(interval: Long): String = stringResource(R.string.interval_hours, wholeHours(interval))
+internal fun hoursLabel(interval: Long): String = stringResource(R.string.interval_hours, wholeHours(interval))

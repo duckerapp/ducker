@@ -29,7 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
-import com.github.kr328.clash.ui.components.DuckerSheet
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
+import com.github.kr328.clash.ui.components.LocalFloatingSheet
+import com.github.kr328.clash.ui.theme.AirSheetGroupShape
 import com.github.kr328.clash.ui.components.SheetButton
 import java.util.UUID
 
@@ -52,7 +54,7 @@ fun SendToTvSheet(
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.send_tv_title),
         hint = stringResource(
@@ -66,20 +68,26 @@ fun SendToTvSheet(
         onDismiss = onDismiss,
         onClosed = onClosed,
     ) {
-        // The glass style: a list on a backing and a sheet's button, as the other sheets; Air keeps its plain rows.
         val glass = LocalGlassBackdrop.current != null || LocalFrosted.current
+        val floating = LocalFloatingSheet.current
 
         if (sent || profiles.isEmpty()) {
-            if (glass) {
+            if (glass || floating) {
                 SheetButton(text = stringResource(R.string.done), busyText = "", busy = false, enabled = true, onClick = onDismiss)
             } else GlassTextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.done))
             }
 
-            return@DuckerSheet
+            return@DuckerFloatingSheet
         }
 
-        Column(if (glass) Modifier.sheetSurface(RoundedCornerShape(20.dp)).padding(4.dp) else Modifier) {
+        Column(
+            when {
+                floating -> Modifier.sheetSurface(AirSheetGroupShape).padding(4.dp)
+                glass -> Modifier.sheetSurface(RoundedCornerShape(20.dp)).padding(4.dp)
+                else -> Modifier
+            },
+        ) {
             profiles.forEach { profile ->
                 val selected = profile.uuid == chosen
 

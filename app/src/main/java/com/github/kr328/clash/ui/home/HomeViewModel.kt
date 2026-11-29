@@ -45,7 +45,10 @@ data class GroupState(
     val name: String,
     val now: String,
     val delay: Int,
+    val protocol: String? = null,
 )
+
+private data class SelectedNode(val name: String, val delay: Int, val protocol: String? = null)
 
 @Immutable
 data class HomeState(
@@ -121,7 +124,7 @@ class HomeViewModel : ViewModel() {
      * До [pendingUntil] обновление, пришедшее раньше выбора, не возвращает прежний узел —
      * иначе плашка мигнула бы старым названием.
      */
-    private var pendingNode: Pair<String, Int>? = null
+    private var pendingNode: SelectedNode? = null
     private var pendingUntil = 0L
     private var polling: Job? = null
 
@@ -320,12 +323,11 @@ class HomeViewModel : ViewModel() {
             }
 
             val pending = pendingNode?.takeIf { System.currentTimeMillis() < pendingUntil }
-            val confirmed = pending == null || groups.firstOrNull()?.now == pending.first
-
-            if (confirmed) pendingNode = null
-
-            val shown = if (confirmed) groups else groups.mapIndexed { i, group ->
-                if (i == 0) group.copy(now = pending!!.first, delay = pending.second) else group
+            val shown = if (pending == null || groups.firstOrNull()?.now == pending.name) {
+                pendingNode = null
+                groups
+            } else groups.mapIndexed { i, group ->
+                if (i == 0) group.copy(now = pending.name, delay = pending.delay, protocol = pending.protocol) else group
             }
 
             // Узел могли сменить на вкладке «Прокси» — тогда прежний вывод о связи
@@ -592,15 +594,15 @@ class HomeViewModel : ViewModel() {
         // обычно скрыты, и их узел знает только ядро — один быстрый запрос, задолго до
         // конца сворачивания.
         viewModelScope.launch {
-            val (now, shown) = resolveNode(name)?.takeIf { it.second > 0 || delay <= 0 } ?: (name to delay)
+            val node = resolveNode(name)?.takeIf { it.delay > 0 || delay <= 0 } ?: SelectedNode(name, delay)
 
-            pendingNode = now to shown
+            pendingNode = node
             pendingUntil = System.currentTimeMillis() + PENDING_MS
 
             _state.update { state ->
                 state.copy(
                     groups = state.groups.mapIndexed { i, group ->
-                        if (i == 0) group.copy(now = now, delay = shown) else group
+                        if (i == 0) group.copy(now = node.name, delay = node.delay, protocol = node.protocol) else group
                     },
                 )
             }
@@ -627,11 +629,10 @@ class HomeViewModel : ViewModel() {
         }.getOrNull() ?: return emptyList()
 
         val current = group.proxies.firstOrNull { it.name == group.now }
-        val own = current?.delay ?: 0
+        val node = (if (current?.isGroup == true) resolveNode(group.now) else null)
+            ?: SelectedNode(group.now, current?.delay ?: 0, current?.takeUnless { it.isGroup }?.type)
 
-        val node = if (current?.isGroup == true) resolveNode(group.now) else null
-
-        return listOf(GroupState(name = name, now = node?.first ?: group.now, delay = node?.second ?: own))
+        return listOf(GroupState(name = name, now = node.name, delay = node.delay, protocol = node.protocol))
     }
 
     /**
@@ -643,9 +644,9 @@ class HomeViewModel : ViewModel() {
      * его задержку. Глубже трёх шагов не ходим: вложенность больше — это ошибка конфига,
      * а не случай, ради которого стоит ходить в службу.
      *
-     * @return имя узла и его задержка либо `null`, если [name] и есть узел.
+     * @return the selected node and its metadata, or `null` when [name] is itself a node.
      */
-    private suspend fun resolveNode(name: String, depth: Int = 0): Pair<String, Int>? {
+    private suspend fun resolveNode(name: String, depth: Int = 0): SelectedNode? {
         if (depth >= MAX_GROUP_DEPTH) return null
 
         val group = runCatching {
@@ -659,7 +660,7 @@ class HomeViewModel : ViewModel() {
         // предупреждением, и при каждом обновлении главной ими забивался самописец (F-162).
         val deeper = if (current?.isGroup == true) resolveNode(group.now, depth + 1) else null
 
-        return deeper ?: (group.now to delay)
+        return deeper ?: SelectedNode(group.now, delay, current?.takeUnless { it.isGroup }?.type)
     }
 
     private companion object {

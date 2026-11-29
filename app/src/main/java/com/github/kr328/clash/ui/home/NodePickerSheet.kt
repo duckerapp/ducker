@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import com.github.kr328.clash.ui.components.asName
 import com.github.kr328.clash.ui.components.named
+import com.github.kr328.clash.ui.theme.AirMetric
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.failureOn
 import com.github.kr328.clash.ui.components.Symbols
 import androidx.compose.animation.core.Animatable
@@ -107,13 +109,22 @@ internal fun NodePickerSheet(
     onPick: (group: String, name: String) -> Unit,
     onSort: (ProxySort) -> Unit,
     onCheck: (String) -> Unit,
+    onFavorite: (String) -> Unit,
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val list = rememberLazyListState()
     val group = state.groups.firstOrNull { it.name == initialGroup }
         ?: state.groups.firstOrNull()
+    val air = LocalAirPalette.current
+    if (air != null) {
+        AirNodePickerSheet(
+            open, state, group, air, onPick, onSort, onCheck, onFavorite, onDismiss, onClosed,
+        )
+        return
+    }
+
+    var query by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
     val shortWindow = LocalConfiguration.current.screenHeightDp < 480
 
     DuckerSheet(
@@ -311,16 +322,22 @@ private const val PICKER_SEARCH_KEY = "picker-search"
 private fun PickerNode(node: NodeState, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
+    val air = LocalAirPalette.current
     // On a glass sheet a row is a control of glass on it; the chosen one is glass in the chosen tint, as Proxies' chosen
     // node: its white fill stood out of the sheet (the owner, 24.11).
     val backdrop = LocalGlassBackdrop.current
     val glass = backdrop != null
     val content = when {
-        !selected -> scheme.onSurface
+        !selected || air != null -> scheme.onSurface
         glass -> scheme.onPrimaryContainer
         else -> scheme.onPrimary
     }
-    val fill = if (selected) scheme.primary else scheme.surface
+    val fill = when {
+        air != null && selected -> air.selectedSurface
+        selected -> scheme.primary
+        air != null -> scheme.surfaceContainerHigh
+        else -> scheme.surface
+    }
     // The pane glass: a row swells under a finger as Proxies' cards do, the chosen one too.
     val press = rememberGlassPress()
     Row(
@@ -328,6 +345,7 @@ private fun PickerNode(node: NodeState, selected: Boolean, enabled: Boolean, onC
             .glassPress(press?.takeIf { enabled }, own = true)
             .then(
                 when {
+                    air != null -> Modifier
                     !glass -> Modifier.airShadow(shape, fill)
                     selected -> Modifier.liquidGlass(backdrop, base = scheme.background, tint = chosenGlassTint(), shape = shape, press = press, fixedTint = true)
                     else -> Modifier.glass(backdrop, GlassMaterial.Control, shape, press = press)
@@ -360,8 +378,13 @@ private fun PickerNode(node: NodeState, selected: Boolean, enabled: Boolean, onC
                 node.delay == DelayStore.NO_ANSWER -> stringResource(R.string.delay_failed)
                 else -> stringResource(R.string.value_unknown)
             },
-            style = MaterialTheme.typography.labelLarge,
-            color = if (node.delay == DelayStore.NO_ANSWER) failureOn(content) else content.copy(alpha = 0.7f),
+            style = if (air != null) AirMetric else MaterialTheme.typography.labelLarge,
+            color = when {
+                air != null && node.delay == DelayStore.NO_ANSWER -> scheme.error
+                node.delay == DelayStore.NO_ANSWER -> failureOn(content)
+                air != null -> scheme.onSurfaceVariant
+                else -> content.copy(alpha = 0.7f)
+            },
             maxLines = 1,
         )
     }

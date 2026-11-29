@@ -51,12 +51,14 @@
 
     <string name="subscription_link">Ссылка</string>
     <string name="subscription_age_key">Ключ расшифровки</string>
-    <string name="subscription_link_hint">Ссылка на подписку или ссылка вида vless://</string>
+    <string name="subscription_link_hint">Ссылка на подписку или vless://</string>
     <string name="subscription_link_placeholder">https://… или vless://…</string>
     <string name="adding_hint">Загрузка может занять до минуты.</string>
     <string name="clear">Очистить</string>
     <string name="subscription_default_name">Подписка</string>
     <string name="paste">Вставить</string>
+    <string name="subscription_qr_short">QR-код</string>
+    <string name="subscription_tv_short">На ТВ</string>
     <string name="scan_qr">Сканировать QR</string>
     <string name="add_from_file">Файл</string>
     <string name="file_not_subscription">В файле нет ни ссылки, ни конфига</string>
@@ -73,7 +75,8 @@
     <string name="scan_no_camera">Нет доступа к камере. Разрешите его в настройках приложения.</string>
     <!-- Поделиться подпиской QR-кодом (этап 10) -->
     <string name="share_qr">Поделиться QR-кодом</string>
-    <string name="share_qr_hint">На другом устройстве откройте ducker:\n«Подписки» → «Добавить» → «Сканировать QR»</string>
+    <string name="share_qr_caption">Отсканируйте на другом устройстве в ducker. Код даёт доступ к подписке — не передавайте его чужим.</string>
+    <string name="share_qr_hint">На другом устройстве откройте ducker:\n«Подписки» → «Добавить» → «%1$s»</string>
     <string name="share_qr_warning">Этот код даёт доступ к подписке.\nПоказывайте его только своим устройствам.</string>
     <!-- Передача подписки с телефона на телевизор (D-162) -->
     <string name="receive_hint">Наведите камеру телефона на код и вставьте ссылку на открывшейся странице — только в своей сети. В чужой сети — через ducker: «Подписки» → «Добавить» → «Сканировать QR». Или введите ссылку здесь.</string>
@@ -297,18 +300,19 @@
     <!-- Правка подписки (этап 8.3) -->
     <string name="edit_subscription">Правка подписки</string>
     <string name="subscription_name">Название</string>
-    <string name="subscription_link_edit_hint">Если провайдер сменил ссылку, вставьте новую — подписка скачается заново</string>
+    <string name="subscription_link_edit_hint">При смене ссылки подписка скачается заново</string>
     <string name="subscription_interval">Автообновление</string>
     <string name="interval_manual">Вручную</string>
     <string name="interval_own">Свой</string>
+    <string name="air_interval_auto">Авто</string>
     <string name="interval_provider">Провайдер</string>
     <string name="interval_hours">%d ч</string>
     <string name="interval_manual_hint">Только кнопкой «Обновить»</string>
     <plurals name="interval_auto_hint">
-        <item quantity="one">Сама, каждый %d час</item>
-        <item quantity="few">Сама, каждые %d часа</item>
-        <item quantity="many">Сама, каждые %d часов</item>
-        <item quantity="other">Сама, каждые %d часа</item>
+        <item quantity="one">Каждый %d час</item>
+        <item quantity="few">Каждые %d часа</item>
+        <item quantity="many">Каждые %d часов</item>
+        <item quantity="other">Каждые %d часа</item>
     </plurals>
     <string name="saving">Сохраняю…</string>
     <string name="edit">Изменить</string>
@@ -318,6 +322,8 @@
     <string name="external_stopped">ducker остановлен</string>
     <string name="external_vpn_denied">Не удалось включить VPN: нет разрешения</string>
     <string name="subscription_http_warning">Ссылка http:// не шифруется: подписку по пути можно прочитать или подменить. Идентификатор устройства по ней не отправляется. Попросите у провайдера ссылку, которая начинается с https://</string>
+    <string name="subscription_http_warning_title">Ссылка http:// не шифруется</string>
+    <string name="subscription_http_warning_detail">Подписку по пути можно прочитать или подменить. Идентификатор устройства по ней не отправляется. Попросите у провайдера ссылку, которая начинается с https://</string>
     <string name="apk_broken_title">Установочный файл повреждён</string>
     <string name="apk_broken_hint">Части файлов приложения нет. Так бывает с APK, пересобранным кем-то другим. Скачайте ducker заново со страницы релизов</string>
     <string name="apk_broken_open">Открыть страницу релизов</string>
@@ -346,6 +352,7 @@
     <string name="hero_protected">Подключено</string>
     <string name="hero_protected_hint">VPN работает</string>
     <string name="hero_off">Не подключено</string>
+    <string name="air_hero_off">Отключено</string>
     <string name="hero_off_hint">Нажмите, чтобы включить</string>
     <!-- Неудачи словами (D-227) -->
     <string name="config_reload_failed_title">Изменения не применились</string>
@@ -357,6 +364,9 @@
     <string name="node_failure_no_service">Служба VPN не ответила</string>
     <string name="hero_connecting">Подключаемся…</string>
     <string name="hero_disconnecting">Отключаемся…</string>
+    <string name="node_picker_ping">Пинг</string>
+    <string name="node_picker_sort">Сортировка</string>
+    <string name="node_picker_sort_ping">По пингу</string>
     <string name="proxy_search">Узел или протокол</string>
     <string name="search_clear">Очистить</string>
     <string name="proxy_search_empty">Ничего не нашлось</string>
@@ -474,6 +484,9 @@
     <string name="app_update_done_title">ducker обновлён до %s</string>
     <string name="app_update_done_text">Нажмите, чтобы открыть</string>
     <string name="stack_from_profile_value">как в профиле: %s</string>
+    <string name="rules_air_hint">Срабатывают раньше правил подписки и не сбрасываются при её обновлении.</string>
+    <string name="rules_air_empty">Добавьте сайт, приложение или адрес — правила срабатывают раньше подписки и не сбрасываются при обновлении.</string>
+    <string name="rule_action">Действие</string>
     <string name="rules_title">Мои правила</string>
     <string name="rules_hint">Для «%s». Проверяются раньше правил провайдера: решает первое совпадение. Сохраняются при обновлении подписки</string>
     <string name="rules_empty_title">Своих правил нет</string>
@@ -483,7 +496,7 @@
     <string name="rule_where">Куда</string>
     <string name="rule_site">Сайт</string>
     <string name="rule_app">Приложение</string>
-    <string name="rule_ip">IP или сеть</string>
+    <string name="rule_ip">IP / сеть</string>
     <string name="rule_direct">Мимо VPN</string>
     <string name="rule_proxy">Через VPN</string>
     <string name="rule_block">Блокировать</string>
@@ -491,29 +504,29 @@
     <string name="rule_ip_hint">192.168.0.0/16 или 1.2.3.4</string>
     <string name="rule_invalid_site">Не похоже на адрес сайта</string>
     <string name="rule_invalid_ip">Нужен адрес вроде 1.2.3.4 или сеть вроде 10.0.0.0/8</string>
-    <string name="rule_keyword">Слово в адресе</string>
+    <string name="rule_keyword">Слово</string>
     <string name="rule_geosite">Категория</string>
     <string name="rule_geoip">Страна</string>
     <string name="rule_keyword_hint">yandex — все адреса с этим словом</string>
-    <string name="rule_geosite_hint">youtube, category-ru…</string>
-    <string name="rule_geoip_hint">Код страны: RU, BY, KZ…</string>
+    <string name="rule_geosite_hint">Например: youtube, telegram...</string>
+    <string name="rule_geoip_hint">Код страны: RU, BY, KZ...</string>
     <string name="rule_invalid_keyword">Латиница, цифры, точка или дефис — от двух знаков</string>
     <string name="rule_invalid_geosite">Такой категории нет — выберите из подсказок</string>
     <string name="rule_invalid_geoip">Нужен код страны из двух букв, как RU</string>
     <string name="rule_geosite_choose">Выберите из подсказок</string>
-    <string name="rule_geosite_about">Готовые списки сайтов: весь YouTube, российские сайты, реклама…</string>
-    <string name="rule_geoip_about">Все адреса страны — например, российские сервисы мимо VPN. С таким правилом сайты в первый раз открываются чуть медленнее: приложению нужно узнать, в какой они стране</string>
+    <string name="rule_geosite_about">Готовые списки сервисов — выберите ниже или введите свой.</string>
+    <string name="rule_geoip_about">Весь трафик страны по IP. Первый вход на новый сайт может быть чуть дольше — приложению нужно определить страну.</string>
     <string name="rule_geosite_ru">Российские сайты</string>
     <string name="rule_geosite_ads">Реклама</string>
     <string name="rule_find_app">Найти приложение</string>
     <string name="rule_remove">Удалить правило</string>
     <string name="rule_unsaved">Правило не добавлено</string>
-    <string name="rule_unsaved_hint">Если закрыть панель, введённое пропадёт</string>
+    <string name="rule_unsaved_hint">Если закрыть, правило не сохранится</string>
     <string name="rule_discard">Не добавлять</string>
     <string name="rule_app_provider">Провайдер: мимо VPN</string>
     <string name="rule_app_provider_open">Решение провайдера: мимо VPN</string>
     <string name="rule_app_access">Без VPN в «Приложениях»</string>
-    <string name="rule_app_exists">Правило уже есть · %1$s</string>
+    <string name="rule_app_exists">Уже добавлено · %1$s</string>
     <string name="config_open">Конфиг</string>
     <string name="config_undo">Отменить</string>
     <string name="config_redo">Повторить</string>

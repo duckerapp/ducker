@@ -46,6 +46,8 @@
     <string name="clear">Bersihkan</string>
     <string name="subscription_default_name">Langganan</string>
     <string name="paste">Tempel</string>
+    <string name="subscription_qr_short">Kode QR</string>
+    <string name="subscription_tv_short">Ke TV</string>
     <string name="scan_qr">Pindai QR</string>
     <string name="add_from_file">File</string>
     <string name="file_not_subscription">Tidak ada tautan atau konfigurasi dalam file ini</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">Senter</string>
     <string name="scan_no_camera">Tidak ada akses kamera. Berikan izin di pengaturan aplikasi.</string>
     <string name="share_qr">Bagikan kode QR</string>
-    <string name="share_qr_hint">Di ponsel lain: ducker → Langganan → “Tambah” → “Pindai QR”. Tangkapan layar ini juga bisa digunakan melalui “Dari galeri”.</string>
+    <string name="share_qr_caption">Pindai di ducker pada perangkat lain. Kode ini memberi akses ke langganan Anda. Jangan bagikan ke orang asing.</string>
+    <string name="share_qr_hint">Di ponsel lain: ducker → Langganan → “Tambah” → “%1$s”. Tangkapan layar ini juga bisa digunakan melalui “Dari galeri”.</string>
     <string name="share_qr_warning">Siapa pun yang memindai kode ini dapat menggunakan langganan Anda. Tampilkan hanya ke perangkat milik Anda sendiri.</string>
     <string name="receive_hint">Arahkan kamera ponsel ke kode lalu tempel tautannya di halaman yang terbuka — hanya di jaringan Anda sendiri. Di jaringan lain, gunakan ducker: Langganan → “Tambah” → “Pindai QR”. Atau masukkan tautannya di sini.</string>
     <string name="receive_code">Kode QR untuk mengirim langganan dari ponsel</string>
@@ -277,10 +280,11 @@
     <string name="logs_follow">Ke catatan terbaru</string>
     <string name="edit_subscription">Edit langganan</string>
     <string name="subscription_name">Nama</string>
-    <string name="subscription_link_edit_hint">Jika penyedia mengganti tautan, tempel tautan baru dan langganan akan diunduh ulang</string>
+    <string name="subscription_link_edit_hint">Mengubah tautan akan mengunduh ulang langganan</string>
     <string name="subscription_interval">Pembaruan otomatis</string>
     <string name="interval_manual">Manual</string>
     <string name="interval_own">Kustom</string>
+    <string name="air_interval_auto">Otomatis</string>
     <string name="interval_provider">Ikuti penyedia</string>
     <string name="interval_hours">%d jam</string>
     <string name="interval_manual_hint">Hanya dengan tombol “Perbarui”</string>
@@ -294,6 +298,8 @@
     <string name="external_stopped">ducker dihentikan</string>
     <string name="external_vpn_denied">Tidak dapat memulai VPN: izin belum diberikan</string>
     <string name="subscription_http_warning">Tautan http:// ini tidak terenkripsi: isi langganan dapat dibaca atau diubah selama pengiriman. ID perangkat Anda tidak dikirim melalui tautan ini. Minta tautan yang diawali https:// kepada penyedia</string>
+    <string name="subscription_http_warning_title">Tautan http:// ini tidak terenkripsi</string>
+    <string name="subscription_http_warning_detail">Isi langganan dapat dibaca atau diubah selama pengiriman. ID perangkat Anda tidak dikirim melalui tautan ini. Minta tautan yang diawali https:// kepada penyedia</string>
     <string name="apk_broken_title">File instalasi rusak</string>
     <string name="apk_broken_hint">Sebagian file aplikasi hilang. Ini bisa terjadi pada APK yang dikemas ulang oleh pihak lain. Unduh ulang ducker dari halaman rilis</string>
     <string name="apk_broken_open">Buka halaman rilis</string>
@@ -320,6 +326,7 @@
     <string name="hero_protected">Terhubung</string>
     <string name="hero_protected_hint">VPN aktif</string>
     <string name="hero_off">Tidak terhubung</string>
+    <string name="air_hero_off">Terputus</string>
     <string name="hero_off_hint">Ketuk untuk mengaktifkan</string>
     <string name="config_reload_failed_title">Perubahan tidak diterapkan</string>
     <string name="node_failure_timeout">Server tidak merespons tepat waktu</string>
@@ -330,6 +337,9 @@
     <string name="node_failure_no_service">Layanan VPN tidak merespons</string>
     <string name="hero_connecting">Menghubungkan…</string>
     <string name="hero_disconnecting">Memutuskan koneksi…</string>
+    <string name="node_picker_ping">Ping</string>
+    <string name="node_picker_sort">Urutkan</string>
+    <string name="node_picker_sort_ping">Berdasarkan ping</string>
     <string name="proxy_search">Server atau protokol</string>
     <string name="search_clear">Bersihkan</string>
     <string name="proxy_search_empty">Tidak ditemukan</string>
@@ -443,6 +453,9 @@
     <string name="app_update_done_title">ducker diperbarui ke %s</string>
     <string name="app_update_done_text">Ketuk untuk membuka</string>
     <string name="stack_from_profile_value">ikuti profil: %s</string>
+    <string name="rules_air_hint">Berlaku sebelum aturan langganan dan tetap tersimpan setelah pembaruan.</string>
+    <string name="rules_air_empty">Tambahkan situs, aplikasi, atau alamat. Aturan Anda berlaku lebih dulu dan tetap tersimpan saat langganan diperbarui.</string>
+    <string name="rule_action">Tindakan</string>
     <string name="rules_title">Aturan saya</string>
     <string name="rules_hint">Untuk “%s”. Diperiksa sebelum aturan penyedia; aturan pertama yang cocok menentukan tindakan. Tetap tersimpan saat langganan diperbarui</string>
     <string name="rules_empty_title">Belum ada aturan</string>

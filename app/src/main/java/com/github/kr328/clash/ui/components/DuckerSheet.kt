@@ -1,5 +1,11 @@
 package com.github.kr328.clash.ui.components
 
+import com.github.kr328.clash.ui.theme.AirCompactFieldShape
+import com.github.kr328.clash.ui.theme.AirFloatingSheetShape
+import com.github.kr328.clash.ui.theme.AirSheetShape
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.CornerRadius
@@ -23,10 +29,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationSource
 import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.SideEffect
@@ -83,6 +92,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
@@ -135,9 +146,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
@@ -163,7 +179,7 @@ import com.github.kr328.clash.R
 @Composable
 internal fun DuckerSheet(
     open: Boolean,
-    title: String,
+    title: String?,
     busy: Boolean,
     hint: String? = null,
     onAsk: (() -> Unit)? = null,
@@ -175,8 +191,10 @@ internal fun DuckerSheet(
     scrollable: Boolean = true,
     /** Leave room for a lazy body and a fixed footer in a short window. */
     compact: Boolean = false,
-    /** A fraction of the full window; keyboard insets expand it only as far as space allows. */
+    /** A fixed fraction of the full window; keyboard insets expand it only as far as space allows. */
     heightFraction: Float? = null,
+    /** Let a floating sheet wrap its content up to this fraction of the full window. */
+    maxHeightFraction: Float? = null,
     /**
      * Keep the window and its composition between opens (D-521); the caller keeps the sheet composed. A closed sheet
      * hides its window: creating it and composing the body made each open's first frame long (F-513).
@@ -188,6 +206,11 @@ internal fun DuckerSheet(
      * as a pane of glass, its controls as glass on it. Null (outside the app's scaffold) — a frosted sheet.
      */
     backdrop: GlassBackdrop? = LocalSheetGlass.current?.screen,
+    floating: Boolean = false,
+    floatingShadow: Boolean = false,
+    expandable: Boolean = false,
+    centerTitle: Boolean = false,
+    titleStyle: TextStyle? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Пока подписка загружается, панель не закрывается ни свайпом, ни «назад», ни касанием
@@ -198,8 +221,18 @@ internal fun DuckerSheet(
     val closed by rememberUpdatedState(onClosed)
     val ask by rememberUpdatedState(onAsk)
     val tv = LocalTv.current
+    val air = LocalAirPalette.current
+    val floatingHeightLimit = maxHeightFraction?.takeIf { floating }
+    val compactFloating = floating && (heightFraction != null || floatingHeightLimit != null)
+    val airSheetFill = air?.scheme?.let { if (LocalThemeDark.current) it.surfaceContainerHigh else it.surfaceContainer }
     var glassVisible by remember { mutableStateOf(open) }
-    val sheetShape = remember(tv) { if (tv) TvSheetShape else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) }
+    val sheetShape = remember(tv, air != null) {
+        when {
+            tv -> TvSheetShape
+            air != null -> AirSheetShape
+            else -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        }
+    }
 
     /** Жест закрытия: занята — нельзя, есть что бросить — спросить, иначе закрыть. Закрылась ли. */
     fun close(): Boolean {
@@ -251,11 +284,14 @@ internal fun DuckerSheet(
                     addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
                 }
                 if (attrs.windowAnimations != 0) setWindowAnimations(0)
-                // On a TV the keyboard lies over the sheet; the sheet lifts the field itself (D-377).
-                val adjust = if (tv) WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-                else WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                @Suppress("DEPRECATION")
-                if (attrs.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST != adjust) setSoftInputMode(adjust)
+                // Floating sheets use Compose Dialog's edge-to-edge IME mode for each API level.
+                if (!floating || tv) {
+                    // The TV sheet lifts the active field itself (D-377).
+                    @Suppress("DEPRECATION")
+                    val adjust = if (tv) WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    else WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    if (attrs.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST != adjust) setSoftInputMode(adjust)
+                }
                 @Suppress("DEPRECATION")
                 if (statusBarColor != android.graphics.Color.TRANSPARENT) statusBarColor = android.graphics.Color.TRANSPARENT
                 @Suppress("DEPRECATION")
@@ -277,12 +313,18 @@ internal fun DuckerSheet(
         var motion by remember { mutableStateOf<Job?>(null) }
         var exitVelocity by remember { mutableStateOf<Float?>(null) }
         val gestureDensity by rememberUpdatedState(LocalDensity.current.density)
+        val expansion = remember(floating, expandable) {
+            if (floating && expandable) FloatingSheetExpansion() else null
+        }
+        var expansionMotion by remember { mutableStateOf<Job?>(null) }
 
         fun move(to: Float, spec: FiniteAnimationSpec<Float>, then: () -> Unit = {}) {
             motion?.cancel()
+            val startHeight = height
             motion = scope.launch {
-                animate(offset.coerceAtMost(height), to, animationSpec = spec) { value, _ ->
-                    offset = value
+                animate(offset.coerceAtMost(startHeight), to, animationSpec = spec) { value, _ ->
+                    // Stay on the same path if the IME changes the height during entry or exit.
+                    offset = if (floating && startHeight > 0f) value / startHeight * height else value
                 }
                 then()
             }
@@ -298,8 +340,52 @@ internal fun DuckerSheet(
             offset = (offset + by).coerceIn(0f, height)
         }
 
+        fun dragExpansion(by: Float): Float {
+            if (!shown || expansion == null || by == 0f) return 0f
+            expansionMotion?.cancel()
+            return expansion.drag(by)
+        }
+
+        fun dragSheet(by: Float) {
+            if (expansion == null) {
+                drag(by)
+            } else if (by < 0f) {
+                val restore = maxOf(by, -offset)
+                if (restore < 0f) drag(restore)
+                dragExpansion(by - restore)
+            } else {
+                val rest = by - dragExpansion(by)
+                if (rest > 0f) drag(rest)
+            }
+        }
+
+        fun settleExpansion(target: Float, velocity: Float = 0f) {
+            if (!shown || expansion == null) return
+
+            expansionMotion?.cancel()
+            expansionMotion = scope.launch {
+                val from = expansion.fraction
+                val distance = (from - target) * expansion.rangePx
+                animate(from, target, animationSpec = sheetReleaseSpec(distance, velocity, SETTLE_MS)) { value, _ ->
+                    expansion.fraction = value.coerceIn(0f, 1f)
+                }
+            }
+        }
+
         fun settle(velocity: Float) {
             if (!shown) return
+
+            if (expansion != null && expansion.fraction > 0f && expansion.fraction < 1f) {
+                val speed = velocity / gestureDensity
+                val target = when {
+                    speed < -700f -> 1f
+                    speed > 700f -> 0f
+                    expansion.fraction >= 0.5f -> 1f
+                    else -> 0f
+                }
+                settleExpansion(target, velocity)
+                return
+            }
 
             val down = sheetShouldClose(offset, height, velocity / gestureDensity)
             exitVelocity = if (down) velocity else null
@@ -329,7 +415,7 @@ internal fun DuckerSheet(
          * к концу выезда отставания нет: панель там же, где стояла бы.
          */
         fun Density.lag(): Float {
-            if (tv) return 0f
+            if (tv || floating) return 0f
 
             val now = keyboard(ime)
             val full = maxOf(keyboard(imeFrom), keyboard(imeTo))
@@ -361,7 +447,7 @@ internal fun DuckerSheet(
         val focus = LocalFocusManager.current
 
         // The glass style: the screen under the sheet blurs as it comes out.
-        val glass = !tv && LocalGlassStyle.current.enabled
+        val glass = !floating && !tv && LocalGlassStyle.current.enabled
         val rim = glassRim(MaterialTheme.colorScheme.background)
         // Over another glass sheet, frosted: its glass would show the screen under both, a hole through the lower sheet.
         // Settled at each open, so it does not change while shown.
@@ -401,10 +487,11 @@ internal fun DuckerSheet(
                     move(0f, tween(ENTER_MS, easing = FastOutSlowInEasing))
                 }
                 else -> {
+                    expansionMotion?.cancel()
                     // A leaving sheet no longer counts as one under a new sheet (an editor giving way to its addresses).
                     sheetGlass?.want(glassOwner, false)
                     val spec = exitVelocity?.let { sheetReleaseSpec(height - offset.coerceAtMost(height), it, EXIT_MS) }
-                        ?: tween(EXIT_MS, easing = FastOutLinearInEasing)
+                        ?: tween(EXIT_MS, easing = if (floating) FastOutSlowInEasing else FastOutLinearInEasing)
                     exitVelocity = null
                     move(height, spec) { finish() }
                 }
@@ -423,23 +510,24 @@ internal fun DuckerSheet(
         val connection = remember {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (keys || source != NestedScrollSource.UserInput || available.y >= 0f || offset <= 0f) return Offset.Zero
+                    if (keys || source != NestedScrollSource.UserInput || available.y >= 0f) return Offset.Zero
 
                     val used = maxOf(available.y, -offset)
-                    drag(used)
+                    if (used < 0f) drag(used)
 
-                    return Offset(0f, used)
+                    return Offset(0f, used + dragExpansion(available.y - used))
                 }
 
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                     if (keys || source != NestedScrollSource.UserInput) return Offset.Zero
-                    if (available.y > 0f) drag(available.y)
+                    if (available.y > 0f) dragSheet(available.y)
 
                     return available
                 }
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (keys || offset <= 0f) return Velocity.Zero
+                    val partiallyExpanded = expansion?.fraction?.let { it > 0f && it < 1f } == true
+                    if (keys || (offset <= 0f && !partiallyExpanded)) return Velocity.Zero
 
                     settle(available.y)
 
@@ -484,30 +572,56 @@ internal fun DuckerSheet(
                 // Панель — своё окно, и рамка выделения пультом (этап 6) у неё своя.
                 Modifier.fillMaxSize()
                     .then(if (tv) Modifier.okOnce().focusRing().ringHold(!open || !settled) else Modifier)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .then(if (tv) Modifier.padding(top = TV_TOP) else Modifier)
-                    .onSizeChanged { room = it.height.toFloat() },
+                    .statusBarsPadding()
+                    .then(
+                        when {
+                            floating -> Modifier.padding(top = 8.dp).imePadding().then(
+                                if (expansion == null) Modifier.navigationBarsPadding()
+                                else Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+                            )
+                            tv -> Modifier.padding(top = TV_TOP)
+                            else -> Modifier
+                        },
+                    )
+                    .then(if (floating) Modifier else Modifier.onSizeChanged { room = it.height.toFloat() }),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = ReadableWidth).fillMaxWidth()
+                    modifier = (if (floating) Modifier else Modifier.widthIn(max = ReadableWidth))
+                        .fillMaxWidth()
                         .then(
-                            if (heightFraction != null) Modifier.layout { measurable, constraints ->
-                                val fullWindow = constraints.maxHeight + status.getTop(this)
-                                val target = (fullWindow * heightFraction + if (tv) 0f else keyboard(ime)).roundToInt()
-                                    .coerceIn(0, constraints.maxHeight)
-                                val placeable = measurable.measure(constraints.copy(minHeight = target, maxHeight = target))
-                                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                            } else Modifier,
+                            (heightFraction ?: floatingHeightLimit)?.let { fraction ->
+                                Modifier.layout { measurable, constraints ->
+                                    val fullWindow = constraints.maxHeight + status.getTop(this)
+                                    val target = if (floating) {
+                                        val nav = bars.getBottom(this)
+                                        val keyboardLift = (ime.getBottom(this) - nav).coerceAtLeast(0)
+                                        // Leave a tall sheet's header in place while the IME takes room from its body.
+                                        (fullWindow + nav + keyboardLift + 8.dp.roundToPx()) * fraction - keyboardLift
+                                    } else {
+                                        fullWindow * fraction + if (tv) 0f else keyboard(ime)
+                                    }
+                                    val bounded = target.roundToInt().coerceIn(0, constraints.maxHeight)
+                                    val minimum = if (heightFraction != null) bounded else constraints.minHeight.coerceAtMost(bounded)
+                                    val placeable = measurable.measure(constraints.copy(minHeight = minimum, maxHeight = bounded))
+                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                }
+                            } ?: Modifier,
                         )
                         .onSizeChanged {
                             height = it.height.toFloat()
 
                             // Пока панель не упёрлась в верх, её высота — содержимое плюс клавиатура.
-                            val now = with(density) { keyboard(ime) }
-                            if (now == 0f || height < room) natural = height - now
+                            if (!floating) {
+                                val now = with(density) { keyboard(ime) }
+                                if (now == 0f || height < room) natural = height - now
+                            }
                         }
-                        .offset { IntOffset(0, (offset.coerceAtMost(height) + lag() - lift.value).roundToInt()) }
+                        .then(
+                            if (floating) Modifier.graphicsLayer { translationY = offset.coerceAtMost(height) }
+                            else Modifier.offset { IntOffset(0, (offset.coerceAtMost(height) + lag() - lift.value).roundToInt()) },
+                        )
+                        .then(if (floating) Modifier.floatingSheetFrame(bars, ime, expansion) else Modifier)
                         // Уезжающая панель не нажимается ни пальцем, ни пультом (аудит 9в.11): за время
                         // отъезда кнопка успевала сработать второй раз.
                         .pointerInput(open) {
@@ -518,15 +632,26 @@ internal fun DuckerSheet(
                         .onPreviewKeyEvent { !open }
                         .nestedScroll(connection)
                         .draggable(
-                            state = rememberDraggableState { drag(it) },
+                            state = rememberDraggableState { dragSheet(it) },
                             orientation = Orientation.Vertical,
                             onDragStopped = { settle(it) },
                         )
                         // Its height animates: a platform outline shadow avoids rebuilding
                         // a full-sheet blur mask for each new height.
                         // On glass the shadow showed through the pane as a dark inner frame; the light rim marks the edge instead.
-                        .then(if (glass) Modifier else Modifier.shadow(8.dp, sheetShape, clip = false))
-                        .clip(sheetShape)
+                        .then(
+                            when {
+                                floating && floatingShadow -> Modifier.duckerSoftShadow(AirFloatingSheetShape, AirShadow.Floating)
+                                glass || air != null -> Modifier
+                                else -> Modifier.shadow(8.dp, sheetShape, clip = false)
+                            },
+                        )
+                        .then(
+                            if (floating) Modifier.floatingSheetSurface(
+                                MaterialTheme.colorScheme.surfaceContainer, air?.oled == true,
+                            )
+                            else Modifier.clip(sheetShape),
+                        )
                         .then(
                             // A pane of glass over the screen as blurred as the screen around it, its rim catching light as
                             // Home's cards do (the owner, 17.11).
@@ -553,25 +678,52 @@ internal fun DuckerSheet(
                                         style = Stroke(1.dp.toPx()),
                                     )
                                 }
+                            else if (floating) Modifier
+                            else if (airSheetFill != null) Modifier.background(airSheetFill)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, sheetShape)
                             else Modifier.background(MaterialTheme.colorScheme.background, sheetShape),
                         ),
                 ) {
                     // Ручка — знак, что панель тянется. Пульту тянуть нечем: на телевизоре на её месте поле.
-                    if (tv) {
+                    if (tv && !floating) {
                         Spacer(Modifier.height(24.dp))
                     } else {
+                        val handleColor = when {
+                            !floating -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            LocalThemeDark.current -> Color.White.copy(alpha = 0.16f)
+                            else -> Color.Black.copy(alpha = 0.12f)
+                        }
                         Box(
                             Modifier.align(Alignment.CenterHorizontally)
-                                .padding(vertical = 22.dp)
-                                .size(width = 32.dp, height = 4.dp)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape),
+                                .then(if (expansion != null) Modifier.semantics {
+                                    if (expansion.fraction < 1f) {
+                                        expand {
+                                            settleExpansion(1f)
+                                            true
+                                        }
+                                    } else {
+                                        collapse {
+                                            settleExpansion(0f)
+                                            true
+                                        }
+                                    }
+                                } else Modifier)
+                                .padding(
+                                    top = if (floating) 10.dp else 22.dp,
+                                    bottom = if (floating) 12.dp else 22.dp,
+                                )
+                                .size(
+                                    width = when {
+                                        compactFloating -> 36.dp
+                                        floating -> 40.dp
+                                        else -> 32.dp
+                                    },
+                                    height = if (floating && !compactFloating) 3.5.dp else 4.dp,
+                                )
+                                .background(handleColor, CircleShape),
                         )
                     }
 
-                    // Lookahead hands the height spring below the final height at once, so a block with its
-                    // own size animation — the slider under “Свой” (D-311) — and the panel move together on
-                    // the same spring. Chasing such a block frame by frame, the panel lagged behind it, and
-                    // the rows under it jerked up and back.
                     SheetBody(tv) {
                         Column(
                             // Прокрутка — на случай низкого экрана с открытой клавиатурой.
@@ -581,20 +733,19 @@ internal fun DuckerSheet(
                                     else Modifier,
                                 )
                                 .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                                .navigationBarsPadding()
-                                .then(if (tv) Modifier else Modifier.imePadding())
-                                // Высота меняется плавно: подсказка при загрузке, строка ошибки, лишняя
-                                // строка в поле — без этого панель прыгала вверх рывком (D-101). Стоит
-                                // внутри отступа клавиатуры: за клавиатурой панель и так едет кадр в кадр,
-                                // пружина там только отставала бы.
-                                // Held at the bottom while the height rides, like the sheet itself: the rows below
-                                // a change stay still, and only the sheet's top moves. Held at the top, the save
-                                // button hopped whenever the spring and a block's own animation drifted apart (D-314).
                                 .then(
-                                    // A fixed-height body already follows the IME insets. A second size
-                                    // spring makes its rows chase the sheet when the keyboard closes.
-                                    if (heightFraction == null) Modifier.animateContentSize(
-                                        spring(stiffness = Spring.StiffnessMediumLow), alignment = Alignment.BottomStart,
+                                    when {
+                                        expansion != null -> Modifier.floatingSheetBottomInset(expansion, bars, ime)
+                                        floating -> Modifier
+                                        else -> Modifier.navigationBarsPadding().then(if (tv) Modifier else Modifier.imePadding())
+                                    },
+                                )
+                                // The legacy body anchors its footer during local height changes (D-314).
+                                .then(
+                                    // Air's viewport follows the system IME directly. Its content owns any other resize.
+                                    if (!floating && heightFraction == null) Modifier.animateContentSize(
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        alignment = Alignment.BottomStart,
                                     ) else Modifier,
                                 )
                                 // On a TV the sheet stands on the bottom edge as on the phone (D-380), and the safe area a TV
@@ -602,7 +753,8 @@ internal fun DuckerSheet(
                                 // scrolled, the rows run to the edge, and at the end the last one stands above the area.
                                 // Outside the scroll it cut the rows at an empty band.
                                 .padding(
-                                    start = 20.dp, end = 20.dp,
+                                    start = if (compactFloating) 12.dp else 20.dp,
+                                    end = if (compactFloating) 12.dp else 20.dp,
                                     bottom = (if (compact) 12.dp else 20.dp) + if (tv) TV_TOP else 0.dp,
                                 ),
                             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
@@ -614,16 +766,25 @@ internal fun DuckerSheet(
                                 LocalTvTyping provides typing,
                                 LocalGlassExtraBlur provides if (pane != null) sheetBlur() else 0.dp,
                                 LocalFrosted provides (glass && pane == null),
+                                LocalFloatingSheet provides floating,
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (title != null) Column(
+                                    modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
+                                    horizontalAlignment = if (centerTitle) Alignment.CenterHorizontally else Alignment.Start,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
                                     if (titleAction == null) {
                                         Text(
                                             text = title,
-                                            style = MaterialTheme.typography.headlineSmall,
+                                            style = titleStyle ?: MaterialTheme.typography.headlineSmall,
                                             fontWeight = FontWeight.Bold,
+                                            textAlign = if (centerTitle) TextAlign.Center else null,
                                         )
                                     } else {
-                                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            verticalAlignment = if (floating) Alignment.CenterVertically else Alignment.Top,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             Text(
                                                 text = title,
                                                 modifier = Modifier.weight(1f),
@@ -631,7 +792,8 @@ internal fun DuckerSheet(
                                                 fontWeight = FontWeight.Bold,
                                             )
                                             Box(
-                                                Modifier.height(with(density) { MaterialTheme.typography.headlineSmall.lineHeight.toDp() }),
+                                                if (floating) Modifier else
+                                                    Modifier.height(with(density) { MaterialTheme.typography.headlineSmall.lineHeight.toDp() }),
                                                 contentAlignment = Alignment.Center,
                                             ) { titleAction() }
                                         }
@@ -712,57 +874,6 @@ internal fun sheetBlur(): Dp = sheetBody("blur", SHEET_BLUR.value).dp
 internal fun sheetBody(key: String, fallback: Float): Float =
     LocalGlassTuning.current?.value(GlassTuningGroup.SheetBody, key, fallback) ?: fallback
 
-/**
- * Вопрос перед тем, как бросить несохранённое: правку конфига (D-124), новое правило (D-135)
- * или черновик правки (D-228). Красная кнопка — [leave], [stay] («Остаться») — текстом.
- * [danger] off — leaving loses nothing, and the button is the ordinary black one.
- */
-@Composable
-internal fun LeaveSheet(
-    title: String,
-    hint: String,
-    leave: String,
-    onLeave: () -> Unit,
-    onStay: () -> Unit,
-    stay: String = stringResource(R.string.config_stay),
-    danger: Boolean = true,
-) {
-    var open by remember { mutableStateOf(true) }
-    var leaving by remember { mutableStateOf(false) }
-    val safe = remember { FocusRequester() }
-
-    DuckerSheet(
-        open = open,
-        title = title,
-        busy = false,
-        start = safe,
-        onDismiss = { open = false },
-        onClosed = { if (leaving) onLeave() else onStay() },
-    ) {
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        SheetButton(
-            text = leave,
-            busyText = "",
-            busy = false,
-            enabled = true,
-            onClick = {
-                leaving = true
-                open = false
-            },
-            danger = danger,
-        )
-
-        GlassTextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().focusRequester(safe)) {
-            Text(stay)
-        }
-    }
-}
-
 /** Поле — как поиск узлов: белое, скруглённое, вместо поля с рамкой Material (D-99). */
 @Composable
 internal fun SheetField(
@@ -779,9 +890,29 @@ internal fun SheetField(
     machine: Boolean = false,
     /** A name: in its own direction, as a [named] name in a list. */
     named: Boolean = false,
+    compact: Boolean = false,
+    compactEdit: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val air = LocalAirPalette.current
+    val shape = when {
+        compactEdit -> AirCompactFieldShape
+        compact -> RoundedCornerShape(18.dp)
+        air != null -> MaterialTheme.shapes.medium
+        else -> RoundedCornerShape(20.dp)
+    }
     val scheme = MaterialTheme.colorScheme
+    val floating = air?.takeIf { LocalFloatingSheet.current }
+    var focused by remember { mutableStateOf(false) }
+    val fieldFill by animateColorAsState(
+        when {
+            compactEdit || floating == null -> scheme.surfaceContainerHigh
+            !focused -> floating.sheetNestedSurface
+            LocalThemeDark.current -> lerp(floating.sheetNestedSurface, scheme.surfaceContainer, 0.5f)
+            else -> scheme.surfaceContainerHigh
+        },
+        tween(150),
+        label = "Sheet field focus",
+    )
 
     // Пульт (этап 6): ввод по ОК, как у поиска, — иначе панель открывалась сразу с клавиатурой.
     // Скругление — рамке: по высоте поле сошло бы за кнопку-пилюлю.
@@ -789,18 +920,27 @@ internal fun SheetField(
     // On a TV the link fields take no new lines either: Gboard's «Готово» put one into them (F-362).
     val done = tvDone(next)
     val flat = airEdge()
-    val edge = if (error) BorderStroke(1.dp, scheme.error) else flat
+    val edge = when {
+        floating != null -> null
+        error -> BorderStroke(1.dp, scheme.error)
+        air != null -> BorderStroke(1.dp, scheme.outline)
+        else -> flat
+    }
     val pane = LocalGlassBackdrop.current?.takeIf { flat == null }
 
     Row(
         modifier = Modifier.fillMaxWidth()
             .then(
-                if (pane != null) Modifier.glass(pane, GlassMaterial.Control, shape).clip(shape)
-                else Modifier.then(if (flat == null) Modifier.cardShadow(shape) else Modifier).clip(shape).background(scheme.surface),
+                when {
+                    pane != null -> Modifier.glass(pane, GlassMaterial.Control, shape).clip(shape)
+                    floating != null -> Modifier.background(fieldFill, shape)
+                    air != null -> Modifier.background(scheme.surfaceContainerHigh, shape)
+                    else -> Modifier.then(if (flat == null) Modifier.cardShadow(shape) else Modifier).clip(shape).background(scheme.surface)
+                },
             )
             .then(edge?.let { Modifier.border(it, shape) } ?: Modifier)
             .then(row)
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(start = if (compactEdit) 14.dp else 16.dp, end = if (compactEdit) 14.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Подсказка — внутри поля, как у поиска узлов: TalkBack читает её названием поля.
@@ -809,7 +949,15 @@ internal fun SheetField(
             onValueChange = onValue,
             enabled = enabled,
             readOnly = readOnly,
-            modifier = Modifier.weight(1f).heightIn(min = 56.dp).then(input).padding(vertical = 14.dp),
+            modifier = Modifier.weight(1f)
+                .heightIn(min = if (compactEdit || compact) 48.dp else 56.dp)
+                .then(if (floating != null && !compactEdit) Modifier.onFocusChanged { focused = it.isFocused } else Modifier)
+                .then(input)
+                .padding(vertical = when {
+                    compactEdit -> 13.dp
+                    compact -> 10.dp
+                    else -> 14.dp
+                }),
             singleLine = maxLines == 1,
             maxLines = maxLines,
             keyboardOptions = if (done != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
@@ -829,14 +977,27 @@ internal fun SheetField(
             },
         )
 
-        if (value.isNotEmpty() && enabled) {
+        if (value.isNotEmpty() && enabled && compactEdit) {
+            Box(
+                Modifier.padding(start = 8.dp).size(24.dp).clip(CircleShape)
+                    .clickable(role = Role.Button) { onValue("") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Symbols.Close, stringResource(R.string.clear), Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+            }
+        } else if (value.isNotEmpty() && enabled) {
             // On the pane glass a small glass circle, as far from the field's end as from its top.
             PaneIconButton(
                 onClick = { onValue("") },
                 modifier = if (glassPanesOn()) Modifier.padding(end = 6.dp) else Modifier,
                 glassSize = GLASS_CLEAR_BUTTON,
             ) {
-                Icon(Symbols.Close, contentDescription = stringResource(R.string.clear), tint = scheme.onSurfaceVariant)
+                Icon(
+                    Symbols.Close,
+                    contentDescription = stringResource(R.string.clear),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = if (floating != null) Modifier.size(18.dp) else Modifier,
+                )
             }
         }
     }
@@ -863,6 +1024,10 @@ internal fun SheetButton(
     progress: Float? = null,
     /** Before the label, while not busy: «＋» of «Добавить правило». */
     icon: ImageVector? = null,
+    tonal: Boolean = false,
+    tonalColor: Color? = null,
+    graphite: Boolean = false,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -870,13 +1035,24 @@ internal fun SheetButton(
     // glass too, with a red cast and a red label, on a frosted sheet as well: a solid red fill stood out of the glass
     // (the owner, 18.11).
     val backdrop = LocalGlassBackdrop.current?.takeIf { progress == null }
+    val air = LocalAirPalette.current
+    val floating = air?.takeIf { graphite || LocalFloatingSheet.current }
     val redGlass = danger && progress == null && (backdrop != null || LocalFrosted.current)
     val pane = backdrop?.takeIf { !danger }
-    val container = if (danger) scheme.error else scheme.primaryContainer
+    val container = when {
+        danger && floating != null -> scheme.error.copy(alpha = 0.09f)
+        danger -> scheme.error
+        tonal && floating != null -> tonalColor ?: floating.sheetNestedSurface
+        floating != null -> floating.powerOn.last()
+        else -> scheme.primaryContainer
+    }
     val content = when {
+        danger && floating != null -> scheme.error
         redGlass -> scheme.error
         danger -> scheme.onError
         pane != null -> scheme.onSurface
+        tonal && floating != null -> scheme.onSurface
+        floating != null -> floating.onPowerOn
         else -> scheme.onPrimaryContainer
     }
     val red = scheme.error.copy(alpha = RED_GLASS)
@@ -889,23 +1065,46 @@ internal fun SheetButton(
         animationSpec = if (progress != null && progress >= 1f) tween(FILL_UP_MS) else spring(stiffness = FILL_STIFFNESS),
         label = "sheetButtonFill",
     )
-    val back by animateColorAsState(if (filling) scheme.surface else container, tween(FILL_FADE_MS), label = "sheetButtonBack")
-    val front by animateColorAsState(if (filling) container else content, tween(FILL_FADE_MS), label = "sheetButtonFront")
+    val disabled = floating != null && !enabled && !busy
+    val back by animateColorAsState(
+        when {
+            disabled -> scheme.surfaceContainerHigh
+            filling -> floating?.sheetNestedSurface ?: scheme.surface
+            else -> container
+        },
+        tween(FILL_FADE_MS),
+        label = "sheetButtonBack",
+    )
+    val front by animateColorAsState(
+        when {
+            disabled -> scheme.onSurfaceVariant
+            filling -> container
+            else -> content
+        },
+        tween(FILL_FADE_MS),
+        label = "sheetButtonFront",
+    )
+    val matte = floating?.takeUnless { danger || tonal }?.let { remember(it.powerOn) { Brush.verticalGradient(it.powerOn) } }
+    val matteAlpha by animateFloatAsState(
+        if (matte != null && !disabled && !filling) 1f else 0f,
+        tween(FILL_FADE_MS),
+        label = "Sheet button matte fill",
+    )
     val edge = airEdge(if (filling) scheme.surface else container)
     // The pane glass: a glass button swells under a finger as Home's do, without a ripple.
     val press = if (pane != null || (redGlass && backdrop != null)) rememberGlassPress() else null
 
     Box(
         modifier = modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = if (compact) 48.dp else 56.dp)
             // Нечего отправлять — кнопка приглушена целиком, вместе с фоном.
             // Before the shadow, which would otherwise show through the faded button.
             .graphicsLayer {
-                alpha = if (enabled || busy) 1f else 0.4f
+                alpha = if (floating != null || enabled || busy) 1f else 0.4f
                 outsets = DuckerShadowOutsets
             }
             .glassPress(press?.takeIf { enabled && !busy }, own = true)
-            .then(if (edge == null && pane == null && !redGlass) Modifier.cardShadow(CircleShape) else Modifier)
+            .then(if (air == null && edge == null && pane == null && !redGlass) Modifier.cardShadow(CircleShape) else Modifier)
             .clip(CircleShape)
             .then(
                 when {
@@ -916,6 +1115,7 @@ internal fun SheetButton(
                     else -> Modifier.background(back)
                 },
             )
+            .then(if (matte != null) Modifier.drawBehind { drawRect(matte, alpha = matteAlpha) } else Modifier)
             .then(
                 if (filling) {
                     (edge?.let { Modifier.border(it, CircleShape) } ?: Modifier)
@@ -929,7 +1129,7 @@ internal fun SheetButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SheetButtonLabel(text, busyText, busy, ring = !filling, color = front, icon = icon)
+        SheetButtonLabel(text, busyText, busy, ring = !filling, color = front, icon = icon, compact = compact)
 
         // Залитая часть — та же надпись другим цветом, обрезанная по доле: буквы на границе
         // заливки двухцветные и читаются по обе её стороны.
@@ -942,25 +1142,33 @@ internal fun SheetButton(
                         left = if (layoutDirection == LayoutDirection.Rtl) size.width - edge else 0f,
                         right = if (layoutDirection == LayoutDirection.Rtl) size.width else edge,
                     ) {
-                        drawRect(container)
+                        if (matte != null) drawRect(matte) else drawRect(container)
                         this@drawWithContent.drawContent()
                     }
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                SheetButtonLabel(text, busyText, busy, ring = false, color = content)
+                SheetButtonLabel(text, busyText, busy, ring = false, color = content, compact = compact)
             }
         }
     }
 }
 
 @Composable
-private fun SheetButtonLabel(text: String, busyText: String, busy: Boolean, ring: Boolean, color: Color, icon: ImageVector? = null) {
+private fun SheetButtonLabel(
+    text: String,
+    busyText: String,
+    busy: Boolean,
+    ring: Boolean,
+    color: Color,
+    icon: ImageVector? = null,
+    compact: Boolean = false,
+) {
     // Надпись сменяется растворением, а не подменой: кнопка — то, куда человек
     // смотрит в момент нажатия.
     AnimatedContent(
         targetState = busy,
-        modifier = Modifier.padding(horizontal = 20.dp),
+        modifier = Modifier.padding(horizontal = if (compact) 12.dp else 20.dp),
         // Без обрезки по ширине: иначе новая надпись проявляется по буквам, как печатается.
         transitionSpec = {
             (fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120)))
@@ -987,7 +1195,7 @@ private fun SheetButtonLabel(text: String, busyText: String, busy: Boolean, ring
             Text(
                 text = if (working) busyText else text,
                 color = color,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
             )
         }

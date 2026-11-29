@@ -1,0 +1,333 @@
+package com.github.kr328.clash.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
+
+@Immutable
+internal data class AirPalette(
+    val scheme: ColorScheme,
+    val graphite: Color,
+    val selectedSurface: Color,
+    val sheetNestedSurface: Color,
+    val proxySelectedSurface: Color,
+    val proxySelectionBadge: Color,
+    val onProxySelectionBadge: Color,
+    val dockSurface: Color,
+    val dockActiveSurface: Color,
+    val dockActiveInk: Color,
+    val dockInactive: Color,
+    val powerIdle: Color,
+    val powerOn: List<Color>,
+    val onPowerOn: Color,
+    val positive: Color,
+    val oled: Boolean = false,
+)
+
+internal val AirOledEdge = Color(0xFFFFFFFF).copy(alpha = 0.08f)
+
+internal val LocalAirPalette = staticCompositionLocalOf<AirPalette?> { null }
+
+private val LightPage = Color(0xFFF2F2F2)
+private val DarkPage = Color(0xFF111111)
+private val LightInk = Color(0xFF1A1A1A)
+private val DarkInk = Color(0xFFF2F2F2)
+private val LightSecondaryInk = Color(0xFF6B6B6B)
+private val DarkSecondaryInk = Color(0xFF9B9B9B)
+private val LightMutedInk = Color(0xFF969696)
+private val DarkMutedInk = Color(0xFF6E6E6E)
+private val LightAccent = Color(0xFF222222)
+private val DarkAccent = Color(0xFFEBEBEB)
+private val LightCard = Color(0xFFFFFFFF)
+private val DarkCard = Color(0xFF1B1B1B)
+private val LightField = Color(0xFFECECEC)
+private val DarkField = Color(0xFF262626)
+private val LightDockActiveSurface = Color(0xFFEFEFEF)
+private val DarkDockActiveSurface = Color(0xFF282828)
+private val LightSelected = Color(0xFFE2E2E2)
+private val DarkSelected = Color(0xFF323232)
+private val LightTrack = Color(0xFFE5E5E5)
+private val LightRecessed = Color(0xFFEAEAEA)
+private val DarkRecessed = Color(0xFF101010)
+private val LightError = Color(0xFF9B3934)
+private val DarkError = Color(0xFFFFB8B0)
+
+private val NeutralGrayLight = AirPalette(
+    scheme = lightColorScheme(
+        primary = LightAccent,
+        onPrimary = LightCard,
+        primaryContainer = LightSelected,
+        onPrimaryContainer = LightInk,
+        inversePrimary = DarkAccent,
+        secondary = LightSecondaryInk,
+        onSecondary = LightCard,
+        secondaryContainer = LightField,
+        onSecondaryContainer = LightInk,
+        tertiary = LightSecondaryInk,
+        onTertiary = LightCard,
+        tertiaryContainer = LightSelected,
+        onTertiaryContainer = LightInk,
+        background = LightPage,
+        onBackground = LightInk,
+        surface = LightPage,
+        onSurface = LightInk,
+        surfaceVariant = LightTrack,
+        onSurfaceVariant = LightSecondaryInk,
+        surfaceTint = LightAccent,
+        outline = LightMutedInk,
+        outlineVariant = Color(0xFFD8D8D8),
+        inverseSurface = DarkPage,
+        inverseOnSurface = DarkInk,
+        surfaceBright = LightCard,
+        surfaceDim = LightSelected,
+        surfaceContainerLowest = LightRecessed,
+        surfaceContainerLow = Color(0xFFF8F8F8),
+        surfaceContainer = LightCard,
+        surfaceContainerHigh = LightDockActiveSurface,
+        surfaceContainerHighest = LightSelected,
+        error = LightError,
+        onError = Color(0xFFF8F8F8),
+        errorContainer = Color(0xFFF9E6E4),
+        onErrorContainer = LightError,
+    ),
+    graphite = Color(0xFF464646),
+    selectedSurface = LightSelected,
+    sheetNestedSurface = Color(0xFFF5F5F5),
+    proxySelectedSurface = Color(0xFFDCDCDC),
+    proxySelectionBadge = Color(0xFF2C2C2C),
+    onProxySelectionBadge = Color.White,
+    dockSurface = LightCard,
+    dockActiveSurface = LightDockActiveSurface,
+    dockActiveInk = Color(0xFF464646),
+    dockInactive = Color(0xFF5E5E5E),
+    powerIdle = LightRecessed,
+    powerOn = listOf(Color(0xFF3F3F3F), Color(0xFF2C2C2C)),
+    onPowerOn = LightCard,
+    positive = Color(0xFF216245),
+)
+
+private val NeutralGrayDark = AirPalette(
+    scheme = darkColorScheme(
+        primary = DarkAccent,
+        onPrimary = Color(0xFF171717),
+        primaryContainer = DarkSelected,
+        onPrimaryContainer = DarkInk,
+        inversePrimary = LightAccent,
+        secondary = DarkSecondaryInk,
+        onSecondary = DarkPage,
+        secondaryContainer = DarkField,
+        onSecondaryContainer = DarkInk,
+        tertiary = DarkSecondaryInk,
+        onTertiary = DarkPage,
+        tertiaryContainer = DarkSelected,
+        onTertiaryContainer = DarkInk,
+        background = DarkPage,
+        onBackground = DarkInk,
+        surface = DarkPage,
+        onSurface = DarkInk,
+        surfaceVariant = DarkSelected,
+        onSurfaceVariant = DarkSecondaryInk,
+        surfaceTint = DarkAccent,
+        outline = DarkMutedInk,
+        outlineVariant = Color(0xFF3D3D3D),
+        inverseSurface = LightPage,
+        inverseOnSurface = LightInk,
+        surfaceBright = DarkSelected,
+        surfaceDim = DarkRecessed,
+        surfaceContainerLowest = DarkRecessed,
+        surfaceContainerLow = Color(0xFF181818),
+        surfaceContainer = DarkCard,
+        surfaceContainerHigh = DarkDockActiveSurface,
+        surfaceContainerHighest = DarkSelected,
+        error = DarkError,
+        onError = Color(0xFF381310),
+        errorContainer = Color(0xFF4A2826),
+        onErrorContainer = DarkError,
+    ),
+    graphite = Color(0xFFC6C6C6),
+    selectedSurface = DarkSelected,
+    sheetNestedSurface = Color(0xFF242424),
+    proxySelectedSurface = Color(0xFF383838),
+    proxySelectionBadge = Color(0xFFE6E6E6),
+    onProxySelectionBadge = Color(0xFF171717),
+    dockSurface = DarkCard,
+    dockActiveSurface = DarkDockActiveSurface,
+    dockActiveInk = Color(0xFFC6C6C6),
+    dockInactive = Color(0xFFA3A3A3),
+    powerIdle = Color(0xFF282828),
+    powerOn = listOf(Color(0xFFE6E6E6), Color(0xFFD2D2D2)),
+    onPowerOn = Color(0xFF171717),
+    positive = Color(0xFF9BDBB3),
+)
+
+internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalette {
+    val base = if (dark) NeutralGrayDark else NeutralGrayLight
+    val palette = if (wallpaper == null) base else wallpaperTinted(base, wallpaper)
+    return if (dark && oled) {
+        val card = Color(0xFF161616)
+        val nested = Color(0xFF222222)
+        val dockActive = Color(0xFF242424)
+        val selected = Color(0xFF2E2E2E)
+        palette.copy(
+            scheme = palette.scheme.copy(
+                primaryContainer = selected,
+                secondaryContainer = nested,
+                tertiaryContainer = selected,
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceVariant = selected,
+                surfaceBright = selected,
+                surfaceContainer = card,
+                surfaceContainerHigh = dockActive,
+                surfaceContainerHighest = selected,
+            ),
+            selectedSurface = selected,
+            sheetNestedSurface = Color(0xFF202020),
+            proxySelectedSurface = Color(0xFF343434),
+            dockSurface = card,
+            dockActiveSurface = dockActive,
+            dockInactive = Color(0xFF9E9E9E),
+            oled = true,
+        )
+    } else palette
+}
+
+/** The Air wallpaper path uses the role's HCT tone with zero chroma. */
+private fun wallpaperTinted(base: AirPalette, wallpaper: Int): AirPalette {
+    val tint = WallpaperTint(wallpaper)
+    fun gray(color: Color): Color {
+        val result = tint.withToneOf(color, maxChroma = 0f)
+        return if (result.red == result.green && result.green == result.blue) result else color
+    }
+    val scheme = base.scheme
+    val page = gray(scheme.background)
+    val ink = gray(scheme.onSurface)
+    val secondaryInk = gray(scheme.onSurfaceVariant)
+    val field = gray(scheme.secondaryContainer)
+    val selected = gray(base.selectedSurface)
+    val card = gray(scheme.surfaceContainer)
+
+    if (contrast(ink, selected) < 4.5 || contrast(secondaryInk, selected) < 4.5) return base
+
+    return base.copy(
+        scheme = scheme.copy(
+            primaryContainer = selected,
+            onPrimaryContainer = ink,
+            inversePrimary = gray(scheme.inversePrimary),
+            secondary = secondaryInk,
+            secondaryContainer = field,
+            onSecondaryContainer = ink,
+            tertiary = secondaryInk,
+            tertiaryContainer = selected,
+            onTertiaryContainer = ink,
+            background = page,
+            onBackground = ink,
+            surface = page,
+            onSurface = ink,
+            onSurfaceVariant = secondaryInk,
+            outline = gray(scheme.outline),
+            outlineVariant = gray(scheme.outlineVariant),
+            inverseSurface = gray(scheme.inverseSurface),
+            inverseOnSurface = gray(scheme.inverseOnSurface),
+            surfaceBright = gray(scheme.surfaceBright),
+            surfaceDim = gray(scheme.surfaceDim),
+            surfaceContainer = card,
+            surfaceContainerLow = gray(scheme.surfaceContainerLow),
+            surfaceContainerLowest = gray(scheme.surfaceContainerLowest),
+            surfaceContainerHighest = selected,
+        ),
+        selectedSurface = selected,
+        dockSurface = card,
+    )
+}
+
+internal class WallpaperTint(wallpaper: Int) {
+    private val seed = FloatArray(3).also { ColorUtils.colorToM3HCT(wallpaper, it) }
+
+    fun atTone(tone: Float, maxChroma: Float): Color =
+        Color(ColorUtils.M3HCTToColor(seed[0], minOf(seed[1], maxChroma), tone))
+
+    fun withToneOf(color: Color, maxChroma: Float): Color {
+        val hct = FloatArray(3).also { ColorUtils.colorToM3HCT(color.toArgb(), it) }
+        return atTone(hct[2], maxChroma)
+    }
+
+    fun neutral(color: Color): Color = withToneOf(color, maxChroma = 4f)
+}
+
+private fun contrast(ink: Color, background: Color): Double =
+    ColorUtils.calculateContrast(ink.toArgb(), background.toArgb())
+
+internal data class AirProxyTileColors(
+    val surface: Color,
+    val selectedSurface: Color,
+    val name: Color,
+    val selectedName: Color,
+    val protocol: Color,
+    val delay: Color,
+    val selectedDelay: Color,
+    val favorite: Color,
+    val favoriteOutline: Color,
+    val badge: Color,
+    val check: Color,
+)
+
+private val LightProxyTile = AirProxyTileColors(
+    surface = Color(0xFFF5F5F5),
+    selectedSurface = Color(0xFFEAEAEA),
+    name = Color(0xFF3A3A3A),
+    selectedName = Color(0xFF1A1A1A),
+    protocol = Color(0xFF8A8A8A),
+    delay = Color(0xFF686868),
+    selectedDelay = Color(0xFF464646),
+    favorite = Color(0xFF525252),
+    favoriteOutline = Color(0xFFA8A8A8),
+    badge = Color(0xFF464646),
+    check = Color.White,
+)
+
+private val DarkProxyTile = AirProxyTileColors(
+    surface = Color(0xFF232323),
+    selectedSurface = Color(0xFF2E2E2E),
+    name = Color(0xFFC8C8C8),
+    selectedName = Color(0xFFF2F2F2),
+    protocol = Color(0xFF808080),
+    delay = Color(0xFF9A9A9A),
+    selectedDelay = Color(0xFFD6D6D6),
+    favorite = Color(0xFFC6C6C6),
+    favoriteOutline = Color(0xFF6E6E6E),
+    badge = Color(0xFFC6C6C6),
+    check = Color(0xFF141414),
+)
+
+private val OledProxyTile = DarkProxyTile.copy(
+    surface = Color(0xFF1C1C1C),
+    selectedSurface = Color(0xFF272727),
+    selectedName = Color(0xFFF5F5F5),
+    protocol = Color(0xFF787878),
+    delay = Color(0xFF949494),
+    favoriteOutline = Color(0xFF666666),
+    check = Color(0xFF0D0D0D),
+)
+
+internal fun AirPalette.proxyTiles(dark: Boolean): AirProxyTileColors = when {
+    oled -> OledProxyTile
+    dark -> DarkProxyTile
+    else -> LightProxyTile
+}
+
+
+@Immutable
+internal data class AirFieldNoticeColors(val fill: Color, val ink: Color)
+
+internal fun airFieldNoticeColors(dark: Boolean, warning: Boolean): AirFieldNoticeColors = when {
+    warning && dark -> AirFieldNoticeColors(Color(0xFFE5A93C).copy(alpha = 0.12f), Color(0xFFF0B956))
+    warning -> AirFieldNoticeColors(Color(0xFFC98212).copy(alpha = 0.09f), Color(0xFF9E630A))
+    dark -> AirFieldNoticeColors(Color(0xFFF26D6E).copy(alpha = 0.12f), Color(0xFFF28B82))
+    else -> AirFieldNoticeColors(Color(0xFFD9383A).copy(alpha = 0.08f), Color(0xFFC62828))
+}

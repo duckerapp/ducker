@@ -59,12 +59,14 @@
 
     <string name="subscription_link">Link</string>
     <string name="subscription_age_key">Decryption key</string>
-    <string name="subscription_link_hint">Subscription link, or a vless:// or similar link</string>
+    <string name="subscription_link_hint">Subscription link or vless://</string>
     <string name="subscription_link_placeholder">https://… or vless://…</string>
     <string name="adding_hint">This can take up to a minute.</string>
     <string name="clear">Clear</string>
     <string name="subscription_default_name">Subscription</string>
     <string name="paste">Paste</string>
+    <string name="subscription_qr_short">QR code</string>
+    <string name="subscription_tv_short">To TV</string>
     <string name="scan_qr">Scan QR</string>
     <string name="add_from_file">File</string>
     <string name="file_not_subscription">No link or config in this file</string>
@@ -81,7 +83,8 @@
     <string name="scan_no_camera">No camera access. Allow it in app settings.</string>
     <!-- Поделиться подпиской QR-кодом (этап 10) -->
     <string name="share_qr">Share as QR code</string>
-    <string name="share_qr_hint">On the other device, open ducker:\nProfiles → “Add” → “Scan QR”</string>
+    <string name="share_qr_caption">Scan on another device in ducker. This code grants access to your subscription. Keep it private.</string>
+    <string name="share_qr_hint">On the other device, open ducker:\nProfiles → “Add” → “%1$s”</string>
     <string name="share_qr_warning">This code gives access to your subscription.\nShow it only to your own devices.</string>
     <!-- Передача подписки с телефона на телевизор (D-162) -->
     <string name="receive_hint">Point your phone’s camera at the code and paste the link on the page that opens — on your own network only. On another network, use ducker: Profiles → “Add” → “Scan QR”. Or enter the link here.</string>
@@ -306,16 +309,17 @@
     <!-- Editing a subscription (stage 8.3) -->
     <string name="edit_subscription">Edit subscription</string>
     <string name="subscription_name">Name</string>
-    <string name="subscription_link_edit_hint">If your provider changed the link, paste the new one — the subscription will download again</string>
+    <string name="subscription_link_edit_hint">Changing the link downloads the subscription again</string>
     <string name="subscription_interval">Auto-update</string>
     <string name="interval_manual">Manual</string>
     <string name="interval_own">Own</string>
+    <string name="air_interval_auto">Auto</string>
     <string name="interval_provider">Provider</string>
     <string name="interval_hours">%d h</string>
     <string name="interval_manual_hint">Only with the Update button</string>
     <plurals name="interval_auto_hint">
-        <item quantity="one">Automatically, every hour</item>
-        <item quantity="other">Automatically, every %d hours</item>
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %d hours</item>
     </plurals>
     <string name="saving">Saving…</string>
     <string name="edit">Edit</string>
@@ -325,6 +329,8 @@
     <string name="external_stopped">ducker stopped</string>
     <string name="external_vpn_denied">Couldn\'t start the VPN: permission not granted</string>
     <string name="subscription_http_warning">This http:// link isn’t encrypted: the subscription can be read or changed on the way. Your device ID isn’t sent over it. Ask your provider for a link that starts with https://</string>
+    <string name="subscription_http_warning_title">This http:// link isn’t encrypted</string>
+    <string name="subscription_http_warning_detail">The subscription can be read or changed on the way. Your device ID isn’t sent over it. Ask your provider for a link that starts with https://</string>
     <string name="apk_broken_title">The installer is damaged</string>
     <string name="apk_broken_hint">Some app files are missing. This happens with APKs repackaged by someone else. Download ducker again from the releases page</string>
     <string name="apk_broken_open">Open the releases page</string>
@@ -355,6 +361,7 @@
     <string name="hero_protected">Connected</string>
     <string name="hero_protected_hint">VPN is active</string>
     <string name="hero_off">Not connected</string>
+    <string name="air_hero_off">Disconnected</string>
     <string name="hero_off_hint">Tap to turn on</string>
     <!-- Неудачи словами (D-227) -->
     <string name="config_reload_failed_title">Changes weren’t applied</string>
@@ -366,6 +373,9 @@
     <string name="node_failure_no_service">The VPN service didn’t answer</string>
     <string name="hero_connecting">Connecting…</string>
     <string name="hero_disconnecting">Disconnecting…</string>
+    <string name="node_picker_ping">Ping</string>
+    <string name="node_picker_sort">Sort</string>
+    <string name="node_picker_sort_ping">By ping</string>
     <string name="proxy_search">Node or protocol</string>
     <string name="search_clear">Clear</string>
     <string name="proxy_search_empty">Nothing found</string>
@@ -481,6 +491,9 @@
     <string name="app_update_done_title">ducker is updated to %s</string>
     <string name="app_update_done_text">Tap to open</string>
     <string name="stack_from_profile_value">from profile: %s</string>
+    <string name="rules_air_hint">Run before subscription rules and stay in place after an update.</string>
+    <string name="rules_air_empty">Add a site, app or address. Your rules run first and stay in place after a subscription update.</string>
+    <string name="rule_action">Action</string>
     <string name="rules_title">My rules</string>
     <string name="rules_hint">For “%s”. Checked before the provider\'s rules; the first match decides. Kept across subscription updates</string>
     <string name="rules_empty_title">No rules yet</string>
@@ -490,7 +503,7 @@
     <string name="rule_where">Where</string>
     <string name="rule_site">Website</string>
     <string name="rule_app">App</string>
-    <string name="rule_ip">IP or network</string>
+    <string name="rule_ip">IP / Network</string>
     <string name="rule_direct">Bypass VPN</string>
     <string name="rule_proxy">Via VPN</string>
     <string name="rule_block">Block</string>
@@ -498,29 +511,29 @@
     <string name="rule_ip_hint">192.168.0.0/16 or 1.2.3.4</string>
     <string name="rule_invalid_site">This does not look like a website</string>
     <string name="rule_invalid_ip">Enter an address like 1.2.3.4 or a network like 10.0.0.0/8</string>
-    <string name="rule_keyword">Word in address</string>
+    <string name="rule_keyword">Word</string>
     <string name="rule_geosite">Category</string>
     <string name="rule_geoip">Country</string>
     <string name="rule_keyword_hint">yandex — every address with this word</string>
-    <string name="rule_geosite_hint">youtube, category-ru…</string>
+    <string name="rule_geosite_hint">For example: youtube, telegram...</string>
     <string name="rule_geoip_hint">Country code: RU, BY, KZ…</string>
     <string name="rule_invalid_keyword">Latin letters, digits, dot or hyphen — at least 2 characters</string>
     <string name="rule_invalid_geosite">No such category — pick one of the suggestions</string>
     <string name="rule_invalid_geoip">A two-letter country code, like RU</string>
     <string name="rule_geosite_choose">Pick one of the suggestions</string>
-    <string name="rule_geosite_about">Ready-made site lists: all of YouTube, Russian sites, ads…</string>
-    <string name="rule_geoip_about">All addresses of a country — e.g. Russian services outside the VPN. With a country rule, sites open a little slower the first time: the app has to find out which country they are in</string>
+    <string name="rule_geosite_about">Ready-made service lists. Choose one below or enter your own.</string>
+    <string name="rule_geoip_about">Matches all traffic to the country by IP. Opening a new site may take a little longer while ducker determines the country.</string>
     <string name="rule_geosite_ru">Russian sites</string>
     <string name="rule_geosite_ads">Ads</string>
     <string name="rule_find_app">Find an app</string>
     <string name="rule_remove">Remove rule</string>
     <string name="rule_unsaved">Rule not added</string>
-    <string name="rule_unsaved_hint">If you close this panel, what you entered is lost</string>
+    <string name="rule_unsaved_hint">If you close this, the rule will not be saved</string>
     <string name="rule_discard">Discard</string>
     <string name="rule_app_provider">Provider: no VPN</string>
     <string name="rule_app_provider_open">Provider\'s choice: no VPN</string>
     <string name="rule_app_access">No VPN in Apps</string>
-    <string name="rule_app_exists">Already has a rule · %1$s</string>
+    <string name="rule_app_exists">Already added · %1$s</string>
     <string name="config_open">Config</string>
     <string name="config_undo">Undo</string>
     <string name="config_redo">Redo</string>

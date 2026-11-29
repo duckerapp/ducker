@@ -46,6 +46,8 @@
     <string name="clear">پاک کردن</string>
     <string name="subscription_default_name">اشتراک</string>
     <string name="paste">جای‌گذاری</string>
+    <string name="subscription_qr_short">کد QR</string>
+    <string name="subscription_tv_short">به تلویزیون</string>
     <string name="scan_qr">اسکن QR</string>
     <string name="add_from_file">فایل</string>
     <string name="file_not_subscription">در این فایل لینکی یا کانفیگی نیست</string>
@@ -61,7 +63,8 @@
     <string name="scan_torch">چراغ‌قوه</string>
     <string name="scan_no_camera">دسترسی به دوربین وجود ندارد. در تنظیمات برنامه اجازه دهید.</string>
     <string name="share_qr">اشتراک‌گذاری با کد QR</string>
-    <string name="share_qr_hint">در دستگاه دیگر: ducker ← «اشتراک‌ها» ← «افزودن» ← «اسکن QR». اسکرین‌شات این صفحه هم کار می‌کند — از گزینه «از گالری» استفاده کنید.</string>
+    <string name="share_qr_caption">در ducker روی دستگاه دیگر اسکن کنید. این کد به اشتراک شما دسترسی می‌دهد. آن را به افراد ناشناس ندهید.</string>
+    <string name="share_qr_hint">در دستگاه دیگر: ducker ← «اشتراک‌ها» ← «افزودن» ← «%1$s». اسکرین‌شات این صفحه هم کار می‌کند — از گزینه «از گالری» استفاده کنید.</string>
     <string name="share_qr_warning">هر کسی که این کد را اسکن کند می‌تواند از اشتراک شما استفاده کند. آن را فقط به دستگاه‌های خودتان نشان دهید.</string>
     <string name="receive_hint">دوربین گوشی را روی کد بگیرید و لینک را در صفحه‌ای که باز می‌شود بچسبانید؛ فقط در شبکه خودتان. در شبکه دیگر از ducker استفاده کنید: «اشتراک‌ها» ← «افزودن» ← «اسکن QR». یا لینک را اینجا وارد کنید.</string>
     <string name="receive_code">کد QR برای فرستادن اشتراک از گوشی</string>
@@ -278,10 +281,11 @@
     <string name="logs_follow">پرش به جدیدترین خط‌ها</string>
     <string name="edit_subscription">ویرایش اشتراک</string>
     <string name="subscription_name">نام</string>
-    <string name="subscription_link_edit_hint">اگر ارائه‌دهنده لینک را تغییر داده است، لینک جدید را جای‌گذاری کنید — اشتراک دوباره دانلود می‌شود</string>
+    <string name="subscription_link_edit_hint">با تغییر لینک، اشتراک دوباره دانلود می‌شود</string>
     <string name="subscription_interval">به‌روزرسانی خودکار</string>
     <string name="interval_manual">دستی</string>
     <string name="interval_own">سفارشی</string>
+    <string name="air_interval_auto">خودکار</string>
     <string name="interval_provider">ارائه‌دهنده</string>
     <string name="interval_hours">%d ساعت</string>
     <string name="interval_manual_hint">فقط با دکمه «به‌روزرسانی»</string>
@@ -297,6 +301,8 @@
     <string name="external_stopped">ducker متوقف شد</string>
     <string name="external_vpn_denied">راه‌اندازی VPN ممکن نشد: مجوز داده نشده است</string>
     <string name="subscription_http_warning">این لینک http://\u200E رمزگذاری نشده است: اشتراک ممکن است در مسیر خوانده یا دستکاری شود. شناسه دستگاه شما از طریق آن فرستاده نمی‌شود. از ارائه‌دهنده خود لینکی بخواهید که با https://\u200E شروع شود</string>
+    <string name="subscription_http_warning_title">این لینک http://\u200E رمزگذاری نشده است</string>
+    <string name="subscription_http_warning_detail">اشتراک ممکن است در مسیر خوانده یا دستکاری شود. شناسه دستگاه شما از طریق آن فرستاده نمی‌شود. از ارائه‌دهنده خود لینکی بخواهید که با https://\u200E شروع شود</string>
     <string name="apk_broken_title">فایل نصب آسیب دیده است</string>
     <string name="apk_broken_hint">برخی از فایل‌های برنامه موجود نیستند. این مشکل در فایل‌های APK که توسط دیگران دستکاری و بسته‌بندی شده‌اند رخ می‌دهد. ducker را دوباره از صفحه انتشار دانلود کنید</string>
     <string name="apk_broken_open">باز کردن صفحه انتشار</string>
@@ -323,6 +329,7 @@
     <string name="hero_protected">متصل</string>
     <string name="hero_protected_hint">VPN فعال است</string>
     <string name="hero_off">متصل نیست</string>
+    <string name="air_hero_off">قطع اتصال</string>
     <string name="hero_off_hint">برای روشن کردن بزنید</string>
     <string name="config_reload_failed_title">تغییرات اعمال نشد</string>
     <string name="node_failure_timeout">سرور در زمان مقرر پاسخ نداد</string>
@@ -333,6 +340,9 @@
     <string name="node_failure_no_service">سرویس VPN پاسخ نداد</string>
     <string name="hero_connecting">در حال اتصال…</string>
     <string name="hero_disconnecting">در حال قطع اتصال…</string>
+    <string name="node_picker_ping">پینگ</string>
+    <string name="node_picker_sort">مرتب‌سازی</string>
+    <string name="node_picker_sort_ping">براساس پینگ</string>
     <string name="proxy_search">سرور یا پروتکل</string>
     <string name="search_clear">پاک کردن</string>
     <string name="proxy_search_empty">چیزی پیدا نشد</string>
@@ -447,6 +457,9 @@
     <string name="app_update_done_title">ducker به نسخه %s به‌روز شد</string>
     <string name="app_update_done_text">برای باز کردن بزنید</string>
     <string name="stack_from_profile_value">مطابق پروفایل: %s</string>
+    <string name="rules_air_hint">پیش از قوانین اشتراک اجرا می‌شوند و پس از به‌روزرسانی باقی می‌مانند.</string>
+    <string name="rules_air_empty">یک سایت، برنامه یا آدرس اضافه کنید. قوانین شما اول اجرا می‌شوند و با به‌روزرسانی اشتراک باقی می‌مانند.</string>
+    <string name="rule_action">عمل</string>
     <string name="rules_title">قوانین من</string>
     <string name="rules_hint">برای «%s». زودتر از قوانین ارائه‌دهنده بررسی می‌شوند؛ اولین تطابق تصمیم می‌گیرد. با به‌روزرسانی اشتراک حفظ می‌شوند</string>
     <string name="rules_empty_title">هنوز قانونی نیست</string>

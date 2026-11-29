@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlin.math.floor
 
@@ -101,6 +103,9 @@ fun PillSegments(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     widest: List<String> = labels,
+    showTrack: Boolean = true,
+    selectedContainerColor: Color? = null,
+    selectedContentColor: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
@@ -110,11 +115,22 @@ fun PillSegments(
     val positionState = remember { Animatable(selected.toFloat()) }
     val position by positionState.asState()
     LaunchedEffect(selected) { positionState.animateTo(selected.toFloat(), PILL_SPRING) }
-    val pill = chosenFill()
+    val pill = if (selectedContainerColor != null) {
+        animateColorAsState(selectedContainerColor, tween(160), label = "Segment fill").value
+    } else chosenFill()
+    val selectedInk = if (selectedContentColor != null) {
+        animateColorAsState(selectedContentColor, tween(160), label = "Segment ink").value
+    } else scheme.onPrimaryContainer
     // Пульт (этап 6) входит в переключатель на выбранный сегмент, а не на ближайший к центру.
     val segments = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val tv = LocalTv.current
-    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+    val floating = LocalFloatingSheet.current
+    val label = MaterialTheme.typography.labelLarge
+    val style = label.copy(
+        fontWeight = FontWeight.Medium,
+        fontSize = if (floating) (label.fontSize.value - 1f).sp else label.fontSize,
+    )
+    val selectedStyle = if (floating) style.copy(fontWeight = FontWeight.SemiBold) else style
 
     // Left and width of every segment, from the last layout; the pill rides between them.
     var spans by remember { mutableStateOf(FloatArray(0)) }
@@ -209,7 +225,7 @@ fun PillSegments(
                     }
                 else Modifier,
             )
-            .sheetSurface(CircleShape, press)
+            .then(if (showTrack) Modifier.sheetSurface(CircleShape, press) else Modifier)
             .padding(PILL_PAD)
             .then(if (bubble != null && enabled) Modifier.pillDrag(touch, { spans }, positionState, edge, motion, scope, selected, onSelect) else Modifier)
             // Пилюля рисуется, а не компонуется: едет каждый кадр, и перекладывать
@@ -256,7 +272,7 @@ fun PillSegments(
                     // at both ends.
                     Text(
                         text = widest.getOrElse(index) { text },
-                        style = style,
+                        style = selectedStyle,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 14.dp).alpha(0f).clearAndSetSemantics {},
@@ -269,7 +285,7 @@ fun PillSegments(
                     val label: @Composable (Color) -> Unit = { color ->
                         FitLabel(
                             text = text,
-                            style = style,
+                            style = if (on) selectedStyle else style,
                             modifier = Modifier.padding(horizontal = 6.dp),
                             color = color,
                         )
@@ -288,7 +304,7 @@ fun PillSegments(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        label(scheme.onPrimaryContainer)
+                        label(if (on) selectedInk else scheme.onPrimaryContainer)
                     }
                 }
             }
