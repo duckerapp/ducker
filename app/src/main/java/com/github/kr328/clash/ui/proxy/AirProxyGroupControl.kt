@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import com.github.kr328.clash.ui.components.AirIconStroke
+import com.github.kr328.clash.ui.components.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -135,7 +136,8 @@ private val PingGlyph = controlGlyph("Proxy pulse") {
 private fun controlGlyph(name: String, nodes: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, GlyphSize, GlyphSize, 24f, 24f).path(
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 2.4f,
+        // Air's one icon stroke (D-611): 1.9 dp at the glyph's size, was 1.5 dp.
+        strokeLineWidth = AirIconStroke.value * 24f / GlyphSize.value,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
         pathBuilder = nodes,

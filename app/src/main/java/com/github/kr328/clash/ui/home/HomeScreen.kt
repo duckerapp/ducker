@@ -135,7 +135,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Icon
+import com.github.kr328.clash.ui.components.Icon
 import com.github.kr328.clash.ui.components.PaneIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

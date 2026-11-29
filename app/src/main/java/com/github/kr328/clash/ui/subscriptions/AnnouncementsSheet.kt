@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.components.AirIconStroke
 import com.github.kr328.clash.ui.components.accentMarkInk
 import com.github.kr328.clash.ui.components.accentMark
 import com.github.kr328.clash.ui.components.glassPress
@@ -22,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.github.kr328.clash.ui.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -148,7 +149,8 @@ internal fun AnnouncementsBell(fresh: Boolean, onClick: () -> Unit) {
 
 private val AirBell = ImageVector.Builder("Air bell", 20.dp, 20.dp, 24f, 24f).path(
     stroke = SolidColor(Color.Black),
-    strokeLineWidth = 2.2f,
+    // Air's one icon stroke at 20 dp (D-611), was 1.83 dp.
+    strokeLineWidth = AirIconStroke.value * 24f / 20f,
     strokeLineCap = StrokeCap.Round,
     strokeLineJoin = StrokeJoin.Round,
 ) {

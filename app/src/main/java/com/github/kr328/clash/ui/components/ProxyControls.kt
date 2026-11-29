@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -91,7 +90,8 @@ internal fun AirProxySortButton(sort: ProxySort, enabled: Boolean, onSort: (Prox
 
 internal val ArrowUpDown = ImageVector.Builder("ArrowUpDown", 20.dp, 20.dp, 24f, 24f).path(
     stroke = SolidColor(Color.Black),
-    strokeLineWidth = 2.2f,
+    // Air's one icon stroke at 20 dp (D-611), was 1.83 dp.
+    strokeLineWidth = AirIconStroke.value * 24f / 20f,
     strokeLineCap = StrokeCap.Round,
     strokeLineJoin = StrokeJoin.Round,
 ) {

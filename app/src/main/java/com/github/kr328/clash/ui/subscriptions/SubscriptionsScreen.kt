@@ -139,7 +139,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import com.github.kr328.clash.ui.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text

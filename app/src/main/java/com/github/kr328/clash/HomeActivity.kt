@@ -1,5 +1,6 @@
 package com.github.kr328.clash
 
+import com.github.kr328.clash.ui.components.LocalPlainIcons
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -1555,83 +1556,86 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         backdrop = screenWall,
                         backdropTone = screenTone,
                     ) {
-                        SettingsScreen(
-                            state = settingsState,
-                            onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
-                            onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
-                            onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
-                            onStyle = { settingsViewModel.setStyle(this@HomeActivity, it) },
-                            onGlassBackdrop = { settingsViewModel.setGlassBackdrop(this@HomeActivity, it) },
-                            onGlassBlurBoost = { settingsViewModel.setGlassBlurBoost(this@HomeActivity, it) },
-                            onPickGlassImage = {
-                                pickGlassImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                            onExternalControl = { settingsViewModel.setAllowExternalControl(this@HomeActivity, it) },
-                            onIpv6 = { settingsViewModel.setIpv6(this@HomeActivity, it) },
-                            onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                { requestAddTile() }
-                            } else null,
-                            onAccessControl = {
-                                showApps = true
+                        // Settings keep their lighter weight-500 symbols, shared controls too (D-611).
+                        CompositionLocalProvider(LocalPlainIcons provides true) {
+                            SettingsScreen(
+                                state = settingsState,
+                                onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
+                                onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
+                                onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
+                                onStyle = { settingsViewModel.setStyle(this@HomeActivity, it) },
+                                onGlassBackdrop = { settingsViewModel.setGlassBackdrop(this@HomeActivity, it) },
+                                onGlassBlurBoost = { settingsViewModel.setGlassBlurBoost(this@HomeActivity, it) },
+                                onPickGlassImage = {
+                                    pickGlassImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                                onExternalControl = { settingsViewModel.setAllowExternalControl(this@HomeActivity, it) },
+                                onIpv6 = { settingsViewModel.setIpv6(this@HomeActivity, it) },
+                                onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    { requestAddTile() }
+                                } else null,
+                                onAccessControl = {
+                                    showApps = true
 
-                                appsViewModel.load(this@HomeActivity)
-                            },
-                            onAllowBypass = { settingsViewModel.setAllowBypass(this@HomeActivity, it) },
-                            onSystemProxy = { settingsViewModel.setSystemProxy(this@HomeActivity, it) },
-                            onDnsHijacking = { settingsViewModel.setDnsHijacking(this@HomeActivity, it) },
-                            onBypassPrivate = { settingsViewModel.setBypassPrivate(this@HomeActivity, it) },
-                            onStack = { settingsViewModel.setStack(this@HomeActivity, it) },
-                            onAutoRestart = { settingsViewModel.setAutoRestart(this@HomeActivity, it) },
-                            onAlwaysOn = { runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) } },
-                            onTrafficNotification = {
-                                settingsViewModel.setTrafficNotification(this@HomeActivity, it)
-                            },
-                            onHideRecents = {
-                                settingsViewModel.setHideRecents(this@HomeActivity, it)
+                                    appsViewModel.load(this@HomeActivity)
+                                },
+                                onAllowBypass = { settingsViewModel.setAllowBypass(this@HomeActivity, it) },
+                                onSystemProxy = { settingsViewModel.setSystemProxy(this@HomeActivity, it) },
+                                onDnsHijacking = { settingsViewModel.setDnsHijacking(this@HomeActivity, it) },
+                                onBypassPrivate = { settingsViewModel.setBypassPrivate(this@HomeActivity, it) },
+                                onStack = { settingsViewModel.setStack(this@HomeActivity, it) },
+                                onAutoRestart = { settingsViewModel.setAutoRestart(this@HomeActivity, it) },
+                                onAlwaysOn = { runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) } },
+                                onTrafficNotification = {
+                                    settingsViewModel.setTrafficNotification(this@HomeActivity, it)
+                                },
+                                onHideRecents = {
+                                    settingsViewModel.setHideRecents(this@HomeActivity, it)
 
-                                applyRecents(it)
-                            },
-                            onLockSensitive = { on ->
-                                when {
-                                    // Nothing to check against: the screen lock is set up in Android first.
-                                    !SensitiveLock.available(this@HomeActivity) ->
-                                        runCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
-                                    on -> settingsViewModel.setLockSensitive(this@HomeActivity, true)
-                                    // Turning it off is behind the lock itself, or anyone could.
-                                    else -> guard(R.string.lock_sensitive) { settingsViewModel.setLockSensitive(this@HomeActivity, false) }
-                                }
-                            },
-                            onDisguise = { settingsViewModel.setDisguise(this@HomeActivity, it) },
-                            onLogs = {
-                                showLogs = true
+                                    applyRecents(it)
+                                },
+                                onLockSensitive = { on ->
+                                    when {
+                                        // Nothing to check against: the screen lock is set up in Android first.
+                                        !SensitiveLock.available(this@HomeActivity) ->
+                                            runCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                                        on -> settingsViewModel.setLockSensitive(this@HomeActivity, true)
+                                        // Turning it off is behind the lock itself, or anyone could.
+                                        else -> guard(R.string.lock_sensitive) { settingsViewModel.setLockSensitive(this@HomeActivity, false) }
+                                    }
+                                },
+                                onDisguise = { settingsViewModel.setDisguise(this@HomeActivity, it) },
+                                onLogs = {
+                                    showLogs = true
 
-                                logsViewModel.start()
-                            },
-                            onProbe = {
-                                showProbe = true
-                                probeViewModel.refresh()
-                            },
-                            onDashboard = { startActivity(DashboardActivity::class.intent) },
-                            onLink = { open(it) },
-                            onMail = { mail() },
-                            update = updateState,
-                            onUpdate = {
-                                if (updateState.release != null) openUpdate() else Updater.check(manual = true)
-                            },
-                            onAutoUpdate = { on ->
-                                if (on) withInstallPermission { Updater.setAuto(true) } else Updater.setAuto(false)
-                            },
-                            onBetaUpdates = { settingsViewModel.setBetaUpdates(this@HomeActivity, it) },
-                            onAllowBackground = { requestBackgroundWork() },
-                            onVendor = { openVendor(it) },
-                            hwid = subscriptionsState.hwid,
-                            sendHwid = subscriptionsState.sendHwid,
-                            onSendHwid = { subscriptionsViewModel.setSendHwid(this@HomeActivity, it) },
-                            onLanguage = { settingsViewModel.setLanguage(it) },
-                            active = showSettings && !showApps && !showLogs && !showProbe,
-                            onBack = closeSettings,
-                            modifier = layerModifier(listInsets),
-                        )
+                                    logsViewModel.start()
+                                },
+                                onProbe = {
+                                    showProbe = true
+                                    probeViewModel.refresh()
+                                },
+                                onDashboard = { startActivity(DashboardActivity::class.intent) },
+                                onLink = { open(it) },
+                                onMail = { mail() },
+                                update = updateState,
+                                onUpdate = {
+                                    if (updateState.release != null) openUpdate() else Updater.check(manual = true)
+                                },
+                                onAutoUpdate = { on ->
+                                    if (on) withInstallPermission { Updater.setAuto(true) } else Updater.setAuto(false)
+                                },
+                                onBetaUpdates = { settingsViewModel.setBetaUpdates(this@HomeActivity, it) },
+                                onAllowBackground = { requestBackgroundWork() },
+                                onVendor = { openVendor(it) },
+                                hwid = subscriptionsState.hwid,
+                                sendHwid = subscriptionsState.sendHwid,
+                                onSendHwid = { subscriptionsViewModel.setSendHwid(this@HomeActivity, it) },
+                                onLanguage = { settingsViewModel.setLanguage(it) },
+                                active = showSettings && !showApps && !showLogs && !showProbe,
+                                onBack = closeSettings,
+                                modifier = layerModifier(listInsets),
+                            )
+                        }
                     }
 
                     BackLayer(

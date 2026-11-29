@@ -4,7 +4,8 @@
     python3 scripts/material-symbols.py
 
 Style Rounded, weight WEIGHT, grade 0, optical size 24; outlined unless a row asks for the filled
-form. To add an icon, add a row to ICONS and run the script again; the SVGs come from the npm
+form. It also writes SymbolWeights.kt, the same symbols at the HEAVIER weights, which Air's Icon draws
+from so that every symbol keeps one stroke width at any size (D-611). To add an icon, add a row to ICONS and run the script again; the SVGs come from the npm
 package @material-symbols/svg-<WEIGHT> at the pinned version, through jsDelivr. Licence: Apache 2.0,
 app/src/main/assets/licenses/Apache-2.0.txt.
 """
@@ -18,6 +19,8 @@ VERSION = "0.47.6"
 WEIGHT = 500
 URL = "https://cdn.jsdelivr.net/npm/@material-symbols/svg-{}@{}/rounded/{}.svg"
 OUT = Path(__file__).resolve().parent.parent / "app/src/main/java/com/github/kr328/clash/ui/components/Symbols.kt"
+HEAVIER = (600, 700)
+WEIGHTS_OUT = OUT.with_name("SymbolWeights.kt")
 
 # Name in the code, symbol, filled, mirrored in right-to-left layouts.
 # Filled only where the fill is a state: a favourite, a done or chosen mark.
@@ -122,8 +125,8 @@ ICONS = [
 PATH_DATA = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9.,\- ]+")
 
 
-def path_of(symbol: str, filled: bool) -> str:
-    url = URL.format(WEIGHT, VERSION, symbol + ("-fill" if filled else ""))
+def path_of(symbol: str, filled: bool, weight: int = WEIGHT) -> str:
+    url = URL.format(weight, VERSION, symbol + ("-fill" if filled else ""))
     root = ET.fromstring(urllib.request.urlopen(url, timeout=30).read())
     assert root.get("viewBox") == "0 -960 960 960", (symbol, root.get("viewBox"))
     parts = [e.get("d") for e in root.iter() if e.tag.endswith("path")]
@@ -133,7 +136,10 @@ def path_of(symbol: str, filled: bool) -> str:
 
 def main():
     rows = []
+    heavier = []
     for name, symbol, filled, mirrored in ICONS:
+        key = symbol + ("_fill" if filled else "")
+        heavier.append('    "%s" -> arrayOf(%s)\n' % (key, ", ".join('"%s"' % path_of(symbol, filled, w) for w in HEAVIER)))
         args = '"%s", "%s"' % (symbol + ("_fill" if filled else ""), path_of(symbol, filled))
         if mirrored:
             args += ", mirrored = true"
@@ -174,6 +180,19 @@ object Symbols {
 """
     )
     print("written", OUT, len(ICONS))
+
+    WEIGHTS_OUT.write_text(
+        "// Written by scripts/material-symbols.py from Material Symbols %s, weights %s; edit the script, not this file.\n"
+        % (VERSION, " and ".join(map(str, HEAVIER)))
+        + """package com.github.kr328.clash.ui.components
+
+/** The path of each [Symbols] icon at weights %s, by the vector's name; null for any other vector. */
+internal fun heavierSymbol(name: String): Array<String>? = when (name) {
+""" % " and ".join(map(str, HEAVIER)) + "".join(heavier) + """    else -> null
+}
+"""
+    )
+    print("written", WEIGHTS_OUT)
 
 
 if __name__ == "__main__":
