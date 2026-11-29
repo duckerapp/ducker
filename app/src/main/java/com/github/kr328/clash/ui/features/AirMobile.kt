@@ -145,7 +145,8 @@ internal fun AirMobileScreen(
             NetworkTile(
                 icon = Symbols.SignalCellularAlt,
                 label = stringResource(R.string.mobile),
-                value = state.profileName?.asName() ?: stringResource(R.string.mobile_profile_none),
+                // One short word, so the tile stays one line like Wi-Fi beside it (the owner, 30.11).
+                value = state.profileName?.asName() ?: stringResource(R.string.mobile_profile_choose),
                 now = settings.now == NetworkKind.Mobile,
                 onClick = if (state.loaded) pickProfile else null,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
