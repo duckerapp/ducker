@@ -35,9 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -55,10 +53,12 @@ import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.labelWeights
 import com.github.kr328.clash.ui.components.sheetSurface
-import com.github.kr328.clash.ui.theme.AirCompactFieldShape
 import com.github.kr328.clash.ui.theme.AirCompactTileShape
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.segments
+import com.github.kr328.clash.ui.components.drawAirSegmentPill
+import com.github.kr328.clash.ui.components.drawAirSegmentTrack
 
 @Composable
 internal fun AirSubscriptionEditActions(
@@ -182,12 +182,8 @@ private fun AirAutoUpdate(
             fadeOut(tween(100)),
         label = "Auto-update settings",
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-                .clip(AirCompactFieldShape)
-                .drawBehind { drawRect(scheme.surfaceContainerHigh) }
-                .padding(4.dp),
-        ) {
+        // The segments draw their own track; the slider sits under them on the group's surface.
+        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
             IntervalSegments(mode, providerInterval > 0, enabled) {
                 when (it) {
                     AutoUpdateMode.Manual -> {
@@ -234,16 +230,21 @@ private fun IntervalSegments(
     val modes = if (hasProvider) AutoUpdateMode.entries else AutoUpdateMode.entries.take(2)
     val labels = modes.map { stringResource(it.label) }
     val type = MaterialTheme.typography.labelLarge
-    val shape = MaterialTheme.shapes.small
     val scheme = MaterialTheme.colorScheme
-    val fill = checkNotNull(LocalAirPalette.current).proxySelectedSurface
+    val air = checkNotNull(LocalAirPalette.current)
+    val dark = LocalThemeDark.current
+    val colors = air.segments(dark)
     val horizontalPadding = 8.dp
     val widths = labelWeights(labels, type, horizontalPadding * 2)
     val totalWidth = widths.sum()
     val active = modes.indexOf(mode)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size) }
+            .padding(4.dp),
+    ) {
         val start by animateDpAsState(
             maxWidth * (widths.take(active).sum() / totalWidth),
             tween(220, easing = FastOutSlowInEasing),
@@ -258,21 +259,23 @@ private fun IntervalSegments(
         Box(
             Modifier.matchParentSize().drawBehind {
                 val left = if (rtl) size.width - start.toPx() - width.toPx() else start.toPx()
-                drawRoundRect(fill, Offset(left, 0f), Size(width.toPx(), size.height), CornerRadius(12.dp.toPx()))
+                drawAirSegmentPill(colors, dark, Offset(left, 0f), Size(width.toPx(), size.height))
             },
         )
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             modes.forEachIndexed { index, item ->
                 val selected = mode == item
                 Box(
-                    Modifier.weight(widths[index]).heightIn(min = 38.dp).clip(shape)
-                        .selectable(selected, enabled = enabled, role = Role.RadioButton) { onSelect(item) }
+                    Modifier.weight(widths[index]).heightIn(min = 38.dp)
+                        .selectable(selected, interactionSource = null, indication = null, enabled = enabled, role = Role.RadioButton) {
+                            onSelect(item)
+                        }
                         .padding(horizontal = horizontalPadding, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     FitLabel(
                         labels[index],
-                        type.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                        type.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                         color = if (selected && enabled) scheme.onSurface else scheme.onSurfaceVariant,
                     )
                 }

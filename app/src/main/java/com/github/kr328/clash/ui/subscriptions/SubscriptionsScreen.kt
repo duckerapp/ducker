@@ -1342,7 +1342,7 @@ private fun ProfileMenu(
         {
             Box(
                 modifier = Modifier.minimumInteractiveComponentSize().size(38.dp)
-                    .sheetButton(CircleShape) { onAction(MenuAction.Favorite) },
+                    .sheetButton(CircleShape, raised = true) { onAction(MenuAction.Favorite) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(favoriteIcon, contentDescription = favoriteLabel, modifier = Modifier.size(20.dp))

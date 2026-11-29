@@ -8,17 +8,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
+import com.github.kr328.clash.ui.theme.AirOledEdge
+import com.github.kr328.clash.ui.theme.AirSegmentColors
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import kotlin.math.ceil
@@ -102,4 +108,21 @@ internal fun DrawScope.drawDuckerSoftShadow(bounds: Rect, corner: Float, shadow:
             )
         }
     }
+}
+
+/** A segmented control's round track; on OLED with the hairline edge that keeps it off the black page. */
+internal fun DrawScope.drawAirSegmentTrack(colors: AirSegmentColors, oled: Boolean, topLeft: Offset, size: Size) {
+    drawRoundRect(colors.track, topLeft, size, CornerRadius(size.height / 2))
+    if (!oled) return
+    val edge = 1.dp.toPx()
+    drawRoundRect(
+        AirOledEdge, topLeft + Offset(edge / 2, edge / 2), Size(size.width - edge, size.height - edge),
+        CornerRadius((size.height - edge) / 2), style = Stroke(edge),
+    )
+}
+
+/** The chosen segment's pill: white over a soft shadow in light, the raised gray in dark. */
+internal fun DrawScope.drawAirSegmentPill(colors: AirSegmentColors, dark: Boolean, topLeft: Offset, size: Size) {
+    if (!dark) drawDuckerSoftShadow(Rect(topLeft, size), size.height / 2)
+    drawRoundRect(colors.pill, topLeft, size, CornerRadius(size.height / 2))
 }

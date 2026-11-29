@@ -335,6 +335,22 @@ internal fun AirPalette.switches(dark: Boolean): AirSwitchColors = when {
     else -> LightSwitch
 }
 
+/** A segmented control's track and its chosen pill; the OLED track also takes [AirOledEdge]. */
+internal data class AirSegmentColors(val track: Color, val pill: Color)
+
+private val LightSegments = AirSegmentColors(Color(0xFFEFEFEF), Color.White)
+private val DarkSegments = AirSegmentColors(Color(0xFF171717), Color(0xFF2F2F2F))
+private val OledSegments = DarkSegments.copy(track = Color(0xFF121212))
+
+internal fun AirPalette.segments(dark: Boolean): AirSegmentColors = when {
+    oled -> OledSegments
+    dark -> DarkSegments
+    else -> LightSegments
+}
+
+/** A round button on a floating sheet: a step above the nested surface, the tone of the subscription card's circles. */
+internal fun airSheetControl(dark: Boolean): Color = if (dark) Color(0xFF2C2C2C) else Color(0xFFEFEFEF)
+
 /** The line between the rows of a card. */
 internal fun airHairline(dark: Boolean): Color = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
 

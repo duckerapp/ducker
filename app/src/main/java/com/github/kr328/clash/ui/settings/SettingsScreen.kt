@@ -2,6 +2,8 @@ package com.github.kr328.clash.ui.settings
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.github.kr328.clash.ui.components.drawAirSegmentPill
+import com.github.kr328.clash.ui.components.drawAirSegmentTrack
 import com.github.kr328.clash.ui.components.DuckerSwitch
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.GlassMaterial
@@ -147,6 +149,7 @@ import com.github.kr328.clash.ui.components.TabHeaderGap
 import com.github.kr328.clash.ui.components.duckerSoftShadow
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.AirOledEdge
+import com.github.kr328.clash.ui.theme.segments
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.airHairline
@@ -1332,12 +1335,17 @@ private fun SegmentTrack(
     val track = if (LocalGlassBackdrop.current != null) scheme.surfaceVariant.copy(alpha = GlassMaterial.Control.tint)
     else scheme.surfaceVariant
     val pill = chosenFill()
+    // Air: a deeper track and a white (dark: raised gray) pill, the chosen one told apart at a glance.
+    val air = LocalAirPalette.current
+    val dark = LocalThemeDark.current
+    val airColors = air?.segments(dark)
     Row(
         Modifier.fillMaxWidth().height(if (large) SegmentLargeHeight else SettingsMinTouch).selectableGroup().drawBehind {
             val inset = SegmentTrackInset.toPx()
-            val pad = (if (large) SegmentLargePillInset else SegmentPillInset).toPx()
+            val pad = (if (large || air != null) SegmentLargePillInset else SegmentPillInset).toPx()
             val height = size.height - 2 * inset
-            drawRoundRect(track, Offset(0f, inset), Size(size.width, height), CornerRadius(height / 2))
+            if (airColors != null) drawAirSegmentTrack(airColors, air.oled, Offset(0f, inset), Size(size.width, height))
+            else drawRoundRect(track, Offset(0f, inset), Size(size.width, height), CornerRadius(height / 2))
             val span = size.width - 2 * pad
             // The pill rides between the segments it is passing, its width easing from one's to the other's.
             val from = position.toInt().coerceIn(0, options.size - 1)
@@ -1347,12 +1355,13 @@ private fun SegmentTrack(
             val segment = span * ((starts[from + 1] - starts[from]) + ((starts[to + 1] - starts[to]) - (starts[from + 1] - starts[from])) * t)
             val pillHeight = height - 2 * pad
             val left = if (layoutDirection == LayoutDirection.Rtl) size.width - pad - start - segment else pad + start
-            drawRoundRect(pill, Offset(left, inset + pad), Size(segment, pillHeight), CornerRadius(pillHeight / 2))
+            if (airColors != null) drawAirSegmentPill(airColors, dark, Offset(left, inset + pad), Size(segment, pillHeight))
+            else drawRoundRect(pill, Offset(left, inset + pad), Size(segment, pillHeight), CornerRadius(pillHeight / 2))
         },
     ) {
         options.forEachIndexed { i, (value, label) ->
             val chosen = i == index
-            val target = if (chosen) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+            val target = if (chosen) (if (air != null) scheme.onSurface else scheme.onPrimaryContainer) else scheme.onSurfaceVariant
             val fading by animateColorAsState(target, tween(180), label = "ink")
             val ink = if (large) target else fading
             Box(
@@ -1366,7 +1375,8 @@ private fun SegmentTrack(
             ) {
                 val badge = badges[value]
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(label, style = labelStyle, color = ink, maxLines = 1)
+                    val weight = if (air == null) labelStyle.fontWeight else if (chosen) FontWeight.SemiBold else FontWeight.Medium
+                    Text(label, style = labelStyle.copy(fontWeight = weight), color = ink, maxLines = 1)
                     if (badge != null) Text(
                         badge, style = badgeStyle, color = ink.copy(alpha = 0.8f), maxLines = 1,
                         modifier = Modifier.border(1.dp, ink.copy(alpha = 0.35f), CircleShape).padding(horizontal = 5.dp, vertical = 1.dp),

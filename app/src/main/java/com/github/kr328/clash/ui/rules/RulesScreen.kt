@@ -617,16 +617,18 @@ private fun AddRuleSheet(
                     val targets = listOf(UserRule.Target.Direct, UserRule.Target.Proxy, UserRule.Target.Block)
                     val scheme = MaterialTheme.colorScheme
                     val block = target == UserRule.Target.Block
+                    val air = LocalAirPalette.current != null
 
                     PillSegments(
                         labels = targets.map { stringResource(targetLabel(it)) },
                         selected = targets.indexOf(target),
                         onSelect = { target = targets[it] },
+                        // Air keeps its own pill for the plain choices; only «Блокировать» turns red.
                         selectedContainerColor = if (floating) {
-                            if (block) scheme.error.copy(alpha = 0.10f) else scheme.primaryContainer
+                            if (block) scheme.error.copy(alpha = 0.10f) else if (air) null else scheme.primaryContainer
                         } else null,
                         selectedContentColor = if (floating) {
-                            if (block) scheme.error else scheme.onPrimaryContainer
+                            if (block) scheme.error else if (air) null else scheme.onPrimaryContainer
                         } else null,
                         // Only to a row still composed: the list may have scrolled it away since, then Up goes as usual.
                         modifier = Modifier.onPreviewKeyEvent { event ->

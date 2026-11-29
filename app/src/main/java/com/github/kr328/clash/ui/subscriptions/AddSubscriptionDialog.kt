@@ -288,7 +288,7 @@ internal fun SourceTile(
     val shape = RoundedCornerShape(20.dp)
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(
-            modifier = modifier.sheetButton(shape, enabled, onClick)
+            modifier = modifier.sheetButton(shape, enabled, onClick = onClick)
                 .padding(vertical = 16.dp, horizontal = TILE_PADDING).alpha(if (enabled) 1f else 0.5f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),

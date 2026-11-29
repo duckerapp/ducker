@@ -46,7 +46,7 @@ internal fun SubscriptionQuickAction(
     ) {
         Box(
             Modifier.widthIn(max = 52.dp).fillMaxWidth().heightIn(min = 52.dp)
-                .sheetButton(CircleShape, enabled, onClick),
+                .sheetButton(CircleShape, enabled, raised = true, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = actionLabel, tint = ink, modifier = Modifier.size(22.dp))

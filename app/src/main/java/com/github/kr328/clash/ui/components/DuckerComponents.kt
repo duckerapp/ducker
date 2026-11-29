@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.offset
 import com.github.kr328.clash.ui.theme.BackdropTone
 import com.github.kr328.clash.ui.theme.AirOledEdge
 import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.airSheetControl
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
@@ -208,7 +210,7 @@ internal fun Modifier.airShadow(shape: Shape, fill: Color = MaterialTheme.colorS
 
 /** A field, a row or a backing of rows on a sheet: a control of glass on a glass sheet, otherwise Air's filled surface. */
 @Composable
-internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null): Modifier {
+internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null, raised: Boolean = false): Modifier {
     val backdrop = LocalGlassBackdrop.current
     val scheme = MaterialTheme.colorScheme
     val air = LocalAirPalette.current
@@ -217,7 +219,8 @@ internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null): Mod
         LocalFrosted.current -> clip(shape)
             .background(scheme.surfaceVariant.copy(alpha = GlassMaterial.Control.tint))
             .border(1.dp, glassRim(scheme.background), shape)
-        LocalFloatingSheet.current && air != null -> clip(shape).background(air.sheetNestedSurface)
+        LocalFloatingSheet.current && air != null ->
+            clip(shape).background(if (raised) airSheetControl(LocalThemeDark.current) else air.sheetNestedSurface)
         air != null -> clip(shape).background(scheme.surfaceContainerHigh)
             .border(0.5.dp, scheme.outlineVariant, shape)
         else -> airShadow(shape).clip(shape).background(scheme.surface)
@@ -226,13 +229,14 @@ internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null): Mod
 
 /**
  * A [sheetSurface] that is a button itself (a source tile, a link row on a sheet): on the pane glass it swells under a
- * finger as Home's buttons do, without a ripple; elsewhere the usual ripple.
+ * finger as Home's buttons do, without a ripple; elsewhere the usual ripple. [raised]: a round action on Air's floating
+ * sheet, filled a step denser so it holds against the sheet.
  */
 @Composable
-internal fun Modifier.sheetButton(shape: Shape, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+internal fun Modifier.sheetButton(shape: Shape, enabled: Boolean = true, raised: Boolean = false, onClick: () -> Unit): Modifier {
     val press = rememberGlassPress()
     return glassPress(press?.takeIf { enabled }, own = true)
-        .sheetSurface(shape, press)
+        .sheetSurface(shape, press, raised)
         .clickable(
             interactionSource = null,
             indication = if (press != null) null else LocalIndication.current,

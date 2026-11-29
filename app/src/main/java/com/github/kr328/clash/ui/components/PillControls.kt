@@ -87,6 +87,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlin.math.floor
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.segments
 
 /**
  * One choice of a few, first made for «Вручную · Свой · Провайдер» (D-286): a white track and a black pill that
@@ -109,6 +112,10 @@ fun PillSegments(
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    // Air: a deeper track and a white (dark: raised gray) pill, one backing that rides with no ripple, as the dock's.
+    val air = LocalAirPalette.current
+    val airDark = LocalThemeDark.current
+    val airColors = air?.segments(airDark)
 
     val scope = rememberCoroutineScope()
     val motion = scope.coroutineContext.motionScale > 0f
@@ -120,7 +127,7 @@ fun PillSegments(
     } else chosenFill()
     val selectedInk = if (selectedContentColor != null) {
         animateColorAsState(selectedContentColor, tween(160), label = "Segment ink").value
-    } else scheme.onPrimaryContainer
+    } else if (air != null) scheme.onSurface else scheme.onPrimaryContainer
     // Пульт (этап 6) входит в переключатель на выбранный сегмент, а не на ближайший к центру.
     val segments = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val tv = LocalTv.current
@@ -130,7 +137,7 @@ fun PillSegments(
         fontWeight = FontWeight.Medium,
         fontSize = if (floating) (label.fontSize.value - 1f).sp else label.fontSize,
     )
-    val selectedStyle = if (floating) style.copy(fontWeight = FontWeight.SemiBold) else style
+    val selectedStyle = if (floating || air != null) style.copy(fontWeight = FontWeight.SemiBold) else style
 
     // Left and width of every segment, from the last layout; the pill rides between them.
     var spans by remember { mutableStateOf(FloatArray(0)) }
@@ -225,13 +232,23 @@ fun PillSegments(
                     }
                 else Modifier,
             )
-            .then(if (showTrack) Modifier.sheetSurface(CircleShape, press) else Modifier)
+            .then(
+                when {
+                    !showTrack -> Modifier
+                    airColors != null -> Modifier.drawBehind { drawAirSegmentTrack(airColors, air.oled, Offset.Zero, size) }
+                    else -> Modifier.sheetSurface(CircleShape, press)
+                },
+            )
             .padding(PILL_PAD)
             .then(if (bubble != null && enabled) Modifier.pillDrag(touch, { spans }, positionState, edge, motion, scope, selected, onSelect) else Modifier)
             // Пилюля рисуется, а не компонуется: едет каждый кадр, и перекладывать
             // ради этого сегменты незачем.
             .drawBehind {
                 val (left, width) = pillSpan(spans, position)
+                if (airColors != null && selectedContainerColor == null) {
+                    drawAirSegmentPill(airColors, airDark, Offset(left, 0f), Size(width, size.height))
+                    return@drawBehind
+                }
                 drawRoundRect(
                     // Under the lens the pill clears, as the dock's highlight under its bubble.
                     color = pill.copy(alpha = pill.alpha * (1f - presence())),
@@ -258,7 +275,7 @@ fun PillSegments(
                         .selectable(
                             selected = on,
                             interactionSource = null,
-                            indication = if (press != null) null else LocalIndication.current,
+                            indication = if (press != null || air != null) null else LocalIndication.current,
                             enabled = enabled,
                             role = Role.RadioButton,
                             onClick = {
@@ -291,7 +308,7 @@ fun PillSegments(
                         )
                     }
 
-                    label(scheme.onSurface)
+                    label(if (air != null) scheme.onSurfaceVariant else scheme.onSurface)
 
                     Box(
                         modifier = Modifier.matchParentSize()
@@ -304,7 +321,7 @@ fun PillSegments(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        label(if (on) selectedInk else scheme.onPrimaryContainer)
+                        label(if (on || air != null) selectedInk else scheme.onPrimaryContainer)
                     }
                 }
             }

@@ -317,7 +317,7 @@ private fun ReachLines(reach: SubscriptionReach) {
 private fun SheetLink(icon: ImageVector, text: String, enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .sheetButton(RoundedCornerShape(20.dp), enabled, onClick)
+            .sheetButton(RoundedCornerShape(20.dp), enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
