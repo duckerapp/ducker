@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
@@ -33,6 +35,12 @@ internal fun SubscriptionHttpWarning(address: String) {
 
 private fun usesPlainHttp(address: String) = address.trim().startsWith("http://", ignoreCase = true)
 
+/**
+ * Air's floating sheet has no height animation of its own: a block that comes or goes unfolds on this one curve, so an
+ * error arriving as the download's rows leave (or the reverse) moves the sheet once, not up and back down.
+ */
+internal val SheetFold = tween<IntSize>(200, easing = FastOutSlowInEasing)
+
 @Composable
 internal fun AirSubscriptionFieldNotices(
     address: String,
@@ -41,12 +49,20 @@ internal fun AirSubscriptionFieldNotices(
     showHint: Boolean,
 ) {
     val hasError = error.isNotEmpty()
+    // The error folding away keeps its words.
+    val lastError = remember { arrayOf(error) }
+    if (hasError) lastError[0] = error
     Column {
-        if (hasError) {
+        AnimatedVisibility(
+            visible = hasError,
+            enter = expandVertically(SheetFold, expandFrom = Alignment.Top) + fadeIn(tween(150)),
+            exit = shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) + fadeOut(tween(110)),
+            label = "Subscription error",
+        ) {
             DuckerFieldNotice(
                 FieldNoticeSeverity.Error,
-                text = error.substringBefore('\n'),
-                detail = error.substringAfter('\n', ""),
+                text = lastError[0].substringBefore('\n'),
+                detail = lastError[0].substringAfter('\n', ""),
                 modifier = Modifier.padding(top = 8.dp),
             )
         }

@@ -8,6 +8,10 @@ import com.github.kr328.clash.ui.components.Symbols
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -184,33 +188,39 @@ fun AddSubscriptionDialog(
                 }
             }
 
-            SheetButton(
-                text = stringResource(R.string.add),
-                busyText = stringResource(R.string.adding),
-                busy = busy,
-                enabled = value.isNotBlank(),
-                progress = progress,
-                onClick = onConfirm,
-                modifier = Modifier.focusRequester(add),
-            )
+            // The rows' gap is their own padding, not the sheet's spacing: it unfolds with them.
+            Column {
+                SheetButton(
+                    text = stringResource(R.string.add),
+                    busyText = stringResource(R.string.adding),
+                    busy = busy,
+                    enabled = value.isNotBlank(),
+                    progress = progress,
+                    onClick = onConfirm,
+                    modifier = Modifier.focusRequester(add),
+                )
 
-            // Только растворение: рост высоты под строку ведёт сама панель (DuckerSheet).
-            AnimatedVisibility(
-                visible = busy,
-                enter = fadeIn(tween(260, delayMillis = 120)),
-                exit = fadeOut(tween(120)),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Crossfade(backup, label = "addingHint") { trying ->
-                        Text(
-                            text = stringResource(if (trying) R.string.subscription_trying_backup else R.string.adding_hint),
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                // Elsewhere only a fade: the panel (DuckerSheet) leads the height. Air's floating sheet does not, so the rows
+                // unfold on the error's curve (SheetFold) and the two trade places in one move.
+                AnimatedVisibility(
+                    visible = busy,
+                    enter = (if (air) expandVertically(SheetFold, expandFrom = Alignment.Top) else EnterTransition.None) +
+                        fadeIn(tween(260, delayMillis = 120)),
+                    exit = (if (air) shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) else ExitTransition.None) +
+                        fadeOut(tween(120)),
+                ) {
+                    Column(Modifier.padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Crossfade(backup, label = "addingHint") { trying ->
+                            Text(
+                                text = stringResource(if (trying) R.string.subscription_trying_backup else R.string.adding_hint),
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                     }
-                    GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
