@@ -20,6 +20,7 @@ import com.github.kr328.clash.ui.theme.Onest
 import com.github.kr328.clash.ui.components.GlassCardButton
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.glass
+import com.github.kr328.clash.ui.components.LocalPillMorph
 import com.github.kr328.clash.ui.components.GlassMaterial
 import com.github.kr328.clash.ui.components.POWER_BLUR_BOOST
 import com.github.kr328.clash.ui.components.LocalGlassStyle
@@ -3470,8 +3471,11 @@ private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
     // The glass style: it lies on the backdrop as the cards do, so it is a pane of the same glass.
     val backdrop = LocalGlassBackdrop.current
     val press = rememberGlassPress()
+    // Air's «Возможности» grows out of this pill (`PillMorph`): it gives the container its place and hides under it.
+    val morph = LocalPillMorph.current
+    if (morph != null) SideEffect { morph.onPill = onClick }
 
-    Row(
+    FeaturesPillFace(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .glassPress(press, own = true)
@@ -3482,13 +3486,38 @@ private fun FeaturesPill(onClick: () -> Unit, modifier: Modifier) {
                     else -> Modifier.airShadow(CircleShape)
                 },
             )
+            .then(
+                // The shadow stays: static under the container, it is covered as the container grows.
+                if (morph != null) {
+                    Modifier
+                        .onGloballyPositioned {
+                            // Only while Home stands still: under the open screen it is scaled. Opened already (a recreated
+                            // activity), its first place is close enough.
+                            if (morph.progress.value == 0f || morph.from == Rect.Zero) {
+                                val bounds = it.boundsInRoot()
+                                if (bounds != morph.from) morph.from = bounds
+                            }
+                        }
+                        .graphicsLayer { alpha = if (morph.progress.value > 0f) 0f else 1f }
+                } else Modifier,
+            )
             .clip(CircleShape)
             .then(if (backdrop != null) Modifier else Modifier.background(if (air != null) scheme.surfaceContainer else scheme.surface))
             // The pane glass answers a press by swelling and lighting up, as iOS's, not with a ripple.
             .then(
                 if (press != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
                 else Modifier.clickable(role = Role.Button, onClick = onClick)
-            )
+            ),
+    )
+}
+
+/** The pill's label; also drawn by the morph's container while it is small. */
+@Composable
+internal fun FeaturesPillFace(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val air = LocalAirPalette.current
+    Row(
+        modifier = modifier
             .heightIn(min = 40.dp)
             .padding(start = 14.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

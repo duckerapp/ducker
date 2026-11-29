@@ -147,6 +147,11 @@ import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.ui.home.HomeScreen
+import com.github.kr328.clash.ui.home.FeaturesPillFace
+import com.github.kr328.clash.ui.components.PillMorph
+import com.github.kr328.clash.ui.components.LocalPillMorph
+import com.github.kr328.clash.ui.components.MorphHomeShrink
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.home.NodePicker
 import com.github.kr328.clash.ui.rules.RulesScreen
 import com.github.kr328.clash.ui.config.ConfigScreen
@@ -1093,6 +1098,13 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     onDispose { if (low) bars.show(WindowInsetsCompat.Type.statusBars()) }
                 }
 
+                // Air's «Возможности» grows out of Home's pill and back into it (container transform). TV and Glass keep
+                // their own openings. Opened already (a recreated activity), it stands open.
+                val pillMorph = if (!tv && !glassOn && LocalAirPalette.current != null) {
+                    remember { PillMorph(if (showFeatures) 1f else 0f) }
+                } else null
+
+                CompositionLocalProvider(LocalPillMorph provides pillMorph) {
                 DuckerScaffold(
                     // The connect wave runs over the whole screen from Home's card (the owner, 22.11).
                     wave = wallpaperBackdrop,
@@ -1247,6 +1259,14 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     // ни ловить фокус: человек её не видит.
                     val pagerModifier = Modifier.fillMaxSize()
                         .then(if (overlay != null) Modifier.clearAndSetSemantics {} else Modifier)
+                        // Home steps back a little under «Возможности» growing from its pill.
+                        .then(
+                            if (pillMorph != null) Modifier.graphicsLayer {
+                                val scale = 1f - MorphHomeShrink * pillMorph.progress.value
+                                scaleX = scale
+                                scaleY = scale
+                            } else Modifier,
+                        )
                         .then(
                             if (tv) {
                                 Modifier.padding(sides)
@@ -1751,6 +1771,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         backdrop = screenWall,
                         backdropTone = screenTone,
                         enabled = !showConnections && !showMobile && !showShare,
+                        morph = pillMorph,
+                        morphFace = { FeaturesPillFace() },
                     ) {
                         FeaturesScreen(
                             share = shareState,
@@ -1847,6 +1869,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                         BirdScreen(best = store.birdBest, onBest = { store.birdBest = it }, onBack = closeBird)
                     }
+                }
                 }
 
                 // Панель удаления, как добавления и правки, живёт в композиции, пока уезжает вниз (D-118).
