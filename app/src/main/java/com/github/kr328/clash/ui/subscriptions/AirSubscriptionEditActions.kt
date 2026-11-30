@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.theme.airHairline
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -38,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -96,7 +96,7 @@ internal fun AirSubscriptionAddresses(label: String, enabled: Boolean, onClick: 
 private fun EditActionsDivider() {
     HorizontalDivider(
         Modifier.padding(horizontal = 14.dp),
-        color = if (LocalThemeDark.current) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f),
+        color = airHairline(LocalThemeDark.current),
     )
 }
 

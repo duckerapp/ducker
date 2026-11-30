@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.theme
 
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Composable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -428,7 +430,22 @@ internal fun AirPalette.segments(dark: Boolean, onPage: Boolean = false): AirSeg
 internal fun airSheetControl(dark: Boolean): Color = if (dark) Color(0xFF2C2C2C) else Color(0xFFEFEFEF)
 
 /** The line between the rows of a card. */
-internal fun airHairline(dark: Boolean): Color = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
+@Composable
+@ReadOnlyComposable
+internal fun airHairline(dark: Boolean): Color = LocalAirPalette.current.overlay(dark, if (dark) 0.07f else 0.06f)
+
+/**
+ * A white or black overlay — a hairline, a handle, an edge — in the palette's ink, so lines take the hue with the rest
+ * (the owner, 01.12: «чтобы не было недокрасов»). Neutral keeps pure white and black; a tinted palette draws them from
+ * its ink and its light gray, as pure white and black carry no hue.
+ */
+internal fun AirPalette?.overlay(dark: Boolean, alpha: Float): Color {
+    val tint = this?.tint ?: return (if (dark) Color.White else Color.Black).copy(alpha = alpha)
+    return tint(if (dark) OVERLAY_LIGHT else OVERLAY_DARK).copy(alpha = alpha)
+}
+
+private val OVERLAY_LIGHT = Color(0xFFEBEBEB)
+private val OVERLAY_DARK = Color(0xFF1A1A1A)
 
 
 @Immutable

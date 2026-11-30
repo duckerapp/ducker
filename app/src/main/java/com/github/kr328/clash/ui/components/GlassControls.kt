@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -562,9 +563,11 @@ private fun AirSlider(
     enabled: Boolean,
 ) {
     val dark = LocalThemeDark.current
-    val inactive = if (dark) Color(0xFF2E2E2E) else Color(0xFFE2E2E2)
-    val active = if (dark) Color(0xFFE6E6E6) else Color(0xFF333333)
-    val thumbColor = if (dark) active else Color.White
+    // In the palette as every Air gray (D-634).
+    val air = LocalAirPalette.current
+    val inactive = air.tone(if (dark) Color(0xFF2E2E2E) else Color(0xFFE2E2E2))
+    val active = air.tone(if (dark) Color(0xFFE6E6E6) else Color(0xFF333333))
+    val thumbColor = if (dark) active else air.tone(Color.White)
     val interactions = remember { MutableInteractionSource() }
     val dragged by interactions.collectIsDraggedAsState()
     val thumbScale by animateFloatAsState(

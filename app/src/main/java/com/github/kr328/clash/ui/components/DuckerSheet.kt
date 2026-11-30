@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import com.github.kr328.clash.ui.theme.overlay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
@@ -730,8 +731,7 @@ internal fun DuckerSheet(
                     } else {
                         val handleColor = when {
                             !floating -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            LocalThemeDark.current -> Color.White.copy(alpha = 0.16f)
-                            else -> Color.Black.copy(alpha = 0.12f)
+                            else -> LocalAirPalette.current.overlay(LocalThemeDark.current, if (LocalThemeDark.current) 0.16f else 0.12f)
                         }
                         Box(
                             Modifier.align(Alignment.CenterHorizontally)

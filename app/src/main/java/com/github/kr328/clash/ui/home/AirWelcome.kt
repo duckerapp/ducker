@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.home
 
+import com.github.kr328.clash.ui.theme.overlay
 import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -208,8 +209,8 @@ private fun WelcomeCookie(size: Dp, modifier: Modifier = Modifier) {
     // Light keeps the white cookie and its shadow; on the dark pages a lighter fill and a faint edge carry the lobes.
     val (fill, edge) = when {
         air == null || !LocalThemeDark.current -> scheme.surfaceContainer to null
-        air.oled -> scheme.surfaceContainer to Color.White.copy(alpha = 0.12f)
-        else -> scheme.surfaceContainerHigh to Color.White.copy(alpha = 0.08f)
+        air.oled -> scheme.surfaceContainer to air.overlay(true, 0.12f)
+        else -> scheme.surfaceContainerHigh to air.overlay(true, 0.08f)
     }
     val angle = connectionRotation(COOKIE_PERIOD_MS)
     val duck = themedDuck(size * DUCK_SHARE)

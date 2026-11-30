@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.home
 
+import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.overlay
 import com.github.kr328.clash.ui.components.FloatingSheetShown
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -383,7 +385,7 @@ private fun PickerHeader(
                 VerticalDivider(
                     Modifier.height(16.dp),
                     thickness = 1.dp,
-                    color = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
+                    color = LocalAirPalette.current.overlay(dark, if (dark) 0.10f else 0.08f),
                 )
                 PickerIconButton(
                     ArrowUpDown, stringResource(R.string.node_picker_sort), !searchOpen, onSort,
