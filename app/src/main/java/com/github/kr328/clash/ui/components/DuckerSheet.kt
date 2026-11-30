@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.github.kr328.clash.ui.theme.overlay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -1124,6 +1125,11 @@ internal fun SheetButton(
     val done = doneText != null && LocalAirPalette.current != null
     // Done keeps the full fill: had it left the filling state, the light track would show through for a moment.
     val filling = (busy && progress != null) || done
+    // A busy spell that has shown a share keeps no ring to its end: when the share went first, the ring came back
+    // beside the leaving label, a small «,» that also wrapped the label onto two lines (the owner's recordings, 01.12).
+    val measured = remember(busy) { booleanArrayOf(false) }
+    if (progress != null) measured[0] = true
+    val ring = busy && !filling && !measured[0]
 
     // Доля приходит рывками — по файлу, а первая, под конфиг, сразу большим куском. Мягкая
     // пружина без отскока тянет заливку за ней ровно; последний шаг, до полной, — быстро.
@@ -1214,7 +1220,7 @@ internal fun SheetButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SheetButtonLabel(shownText, busyText, busy, ring = !filling, color = front, icon = shownIcon, compact = compact)
+        SheetButtonLabel(shownText, busyText, busy, ring = ring, color = front, icon = shownIcon, compact = compact)
 
         // Залитая часть — та же надпись другим цветом, обрезанная по доле: буквы на границе
         // заливки двухцветные и читаются по обе её стороны.
@@ -1303,8 +1309,9 @@ private fun SheetButtonLabel(
     // Надпись сменяется растворением, а не подменой: кнопка — то, куда человек
     // смотрит в момент нажатия. The idle label is part of the key, so «✓ Готово» dissolves into the next one too; the
     // busy one is not, so a count that changes while busy does not.
+    // The ring belongs to its own busy label: read live, it came back on the label fading out once the work ended.
     AnimatedContent(
-        targetState = if (busy) null else text to icon,
+        targetState = if (busy) (if (ring) BusyWithRing else BusyPlain) else text to icon,
         modifier = Modifier.padding(horizontal = if (compact) 12.dp else 20.dp),
         // Без обрезки по ширине: иначе новая надпись проявляется по буквам, как печатается.
         transitionSpec = {
@@ -1312,9 +1319,11 @@ private fun SheetButtonLabel(
                 .using(SizeTransform(clip = false))
         },
         label = "sheetButton",
-    ) { idle ->
+    ) { state ->
+        @Suppress("UNCHECKED_CAST")
+        val idle = state as? Pair<String, ImageVector?>
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (idle == null && ring) {
+            if (state === BusyWithRing) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     color = color,
@@ -1334,10 +1343,16 @@ private fun SheetButtonLabel(
                 color = color,
                 style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
+                // One line always: a narrowed button (its «×» out) ends the label with «…» rather than a second line.
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+private object BusyWithRing
+private object BusyPlain
 
 /** Мягкость пружины заливки: шаг в пятую часть кнопки она проходит секунды за две. */
 private const val FILL_STIFFNESS = 12f
