@@ -5,7 +5,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -36,17 +36,33 @@ internal val AirSizeSpring = airTravelSpring<IntSize>()
 private const val AirDockDamping = 0.80f
 
 /**
- * A dock tap's page travel (D-629): straight, at one speed, no spring and no easing (the owner, 30.11: «тупо прямое
+ * A dock tap's page travel (D-629): straight, at one speed, no spring and no ease-in (the owner, 30.11: «тупо прямое
  * перелистывание … без замедлений, ускорений», «чуть длиннее»). The spring went two pages in about 190 ms and crept
- * the rest; an eased curve did not suit either.
+ * the rest; an eased curve did not suit either. A dead stop at full speed felt like hitting a wall, so the last
+ * stretch brakes evenly to rest (D-632).
  */
 internal fun airPageTravel(pages: Float) = tween<Float>(
     durationMillis = (AirPageMs + AirPageExtraMs * (pages - 1f).coerceIn(0f, 1f)).roundToInt(),
-    easing = LinearEasing,
+    easing = AirPageEasing,
 )
 
 private const val AirPageMs = 252
 private const val AirPageExtraMs = 108
+
+/** Share of the travel's time spent braking. */
+private const val AirPageBrake = 0.3f
+
+/** One speed until the brake, then an even slowdown to rest; continuous in speed at the switch. */
+private val AirPageEasing = Easing { t ->
+    val speed = 1f / (1f - AirPageBrake / 2f)
+    val cruise = 1f - AirPageBrake
+    if (t <= cruise) {
+        speed * t
+    } else {
+        val s = t - cruise
+        speed * cruise + speed * (s - s * s / (2f * AirPageBrake))
+    }
+}
 internal val AirDockColorSpring = airTravelSpring<Color>(AirDockDamping)
 
 private val AirPressSpring = spring<Float>(
