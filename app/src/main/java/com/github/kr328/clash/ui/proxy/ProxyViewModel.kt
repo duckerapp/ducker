@@ -121,6 +121,12 @@ class ProxyViewModel : ViewModel() {
     /** The last change of network the tab has seen, as the service recorded it (D-299). */
     private var networkChangedAt = 0L
 
+    /**
+     * Nodes tapped and not yet seen in the core's answer, group to node and when (D-624): the tile shows the tap at
+     * once, and a refresh begun before the tap cannot put the old node back.
+     */
+    private val chosen = mutableMapOf<String, Pair<String, Long>>()
+
     /** Отложенный или идущий автозамер: второй поверх него не запускаем. */
     private var autoJob: Job? = null
 
@@ -241,7 +247,7 @@ class ProxyViewModel : ViewModel() {
 
             // Список у ядра: там задержки и живой выбор. Если ядро поднять не удалось —
             // читаем группы прямо из файла профиля, без задержек.
-            val live = if (running || preview) liveGroups(_state.value.sort) else storedGroups()
+            val live = withChosen(if (running || preview) liveGroups(_state.value.sort) else storedGroups())
 
             // Свежие значения кладём в хранилище, а показываем свежие поверх прошлых:
             // экран не должен моргать прочерками, пока идёт новый замер (D-72).
@@ -520,8 +526,13 @@ class ProxyViewModel : ViewModel() {
         }
 
     fun select(context: Context, group: String, name: String) {
+        // The tap shows at once (D-624); the core and the refresh after it took a noticeable moment.
+        chosen[group] = name to System.currentTimeMillis()
+        baseGroups = withNow(baseGroups, group, name)
+        _state.update { it.copy(groups = withNow(it.groups, group, name)) }
+
         viewModelScope.launch {
-            runCatching {
+            val applied = runCatching {
                 withClash {
                     if (_state.value.running) {
                         patchSelector(group, name)
@@ -531,12 +542,35 @@ class ProxyViewModel : ViewModel() {
 
                         // И сразу говорим ядру, если оно поднято ради замера, — иначе
                         // список показывал бы прежний выбор до перезапуска.
-                        if (_state.value.canCheck) patchSelector(group, name)
+                        if (_state.value.canCheck) patchSelector(group, name) else true
                     }
                 }
-            }
+            }.getOrDefault(false)
+
+            // Refused or failed: the refresh puts the core's node back.
+            if (!applied && chosen[group]?.first == name) chosen.remove(group)
 
             refresh(context)
+        }
+    }
+
+    private fun withNow(groups: List<ProxyGroupState>, group: String, name: String) =
+        groups.map { if (it.name == group && it.now != name) it.copy(now = name) else it }
+
+    /** Lays the taps the core has not answered yet over [groups]; one it shows, or older than 5 s, is let go. */
+    private fun withChosen(groups: List<ProxyGroupState>): List<ProxyGroupState> {
+        if (chosen.isEmpty()) return groups
+        val now = System.currentTimeMillis()
+
+        return groups.map { group ->
+            val (name, at) = chosen[group.name] ?: return@map group
+
+            if (group.now == name || now - at > CHOSEN_TIMEOUT_MS) {
+                chosen.remove(group.name)
+                group
+            } else {
+                group.copy(now = name)
+            }
         }
     }
 
@@ -674,5 +708,8 @@ class ProxyViewModel : ViewModel() {
 
         /** How often the list picks up new delays while a check is running. */
         const val WATCH = 1000L
+
+        /** How long a tapped node waits to show up in the core's answer before the core's own wins. */
+        const val CHOSEN_TIMEOUT_MS = 5000L
     }
 }
