@@ -1602,9 +1602,6 @@ private const val AirPowerDriftSpeed = 12f
 private val AirPowerSpec = tween<Float>(450, easing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f))
 // The turns: an ease-out without overshoot, a little longer than the morph so they settle softly into the drift.
 private val AirTurnSpec = tween<Float>(600, easing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f))
-// The fill: quick into the dark on, a long sine ease into the gray off.
-private val AirToneOnSpec = tween<Float>(320, easing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f))
-private val AirToneOffSpec = tween<Float>(800, easing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f))
 private const val AirShadowStops = 16
 // The wave turns with the button by one of its lobes, clockwise on and back off, and coasts out.
 private val AirWaveTurnSpec = tween<Float>(1400, easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f))
@@ -1723,7 +1720,6 @@ private fun AirConnectionCard(
                         spinning = on && connection == AirConnection.Connected,
                         busy = state.busy,
                         dark = dark,
-                        oled = air.oled,
                         shown = shown,
                     ) {
                         target = !on
@@ -1895,28 +1891,19 @@ private fun AirConnectionButton(
     spinning: Boolean,
     busy: Boolean,
     dark: Boolean,
-    oled: Boolean,
     shown: Boolean,
     onToggle: () -> Unit,
 ) {
-    val idleFill = when {
-        oled -> Color(0xFF242424)
-        dark -> Color(0xFF2A2A2A)
-        else -> Color(0xFFEAEAEA)
-    }
-    val idleInk = if (dark) Color(0xFFE0E0E0) else Color(0xFF3A3A3A)
-    val activeFill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
-    val activeInk = if (dark) Color(0xFF141414) else Color.White
+    // Always the filled button, off too (D-623, the owner after the gray try: «все таки так лучше было»).
+    val fill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
+    val ink = if (dark) Color(0xFF141414) else Color.White
     val shadowAlpha = if (dark) 0.27f else 0.13f
-    // One curve drives the cookie's depth, its turn by one lobe, the glyph's morph and the state scale; the fill
-    // has its own slower one, so the gray settles after the shape (D-623 amendment).
+    // One curve drives the cookie's depth, the glyph's morph and the state scale.
     val morph = remember { Animatable(if (on) 1f else 0f) }
-    val tone = remember { Animatable(if (on) 1f else 0f) }
     // The turns (the cookie's lobe and the glyph's quarter) ease out without the overshoot: past 1 they turned back
     // against the direction, «немного назад двигается против часовой» (the owner).
     val turn = remember { Animatable(if (on) 1f else 0f) }
     LaunchedEffect(on) {
-        launch { tone.animateTo(if (on) 1f else 0f, if (on) AirToneOnSpec else AirToneOffSpec) }
         launch { turn.animateTo(if (on) 1f else 0f, AirTurnSpec) }
         morph.animateTo(if (on) 1f else 0f, AirPowerSpec)
     }
@@ -2018,8 +2005,6 @@ private fun AirConnectionButton(
                             1f + lobeDepth * ConnectionCookieCosines[point]
                         }
                         onDrawBehind {
-                            // Compose blends colours in Oklab: the gray ramp reads even, with no muddy middle.
-                            val fill = lerp(idleFill, activeFill, tone.value)
                             if (outline == null) drawCircle(fill, baseR)
                             else drawPath(outline, fill)
                         }
@@ -2046,11 +2031,10 @@ private fun AirConnectionButton(
                     close()
                 }
                 val paint = Paint().apply {
+                    color = ink
                     pathEffect = PathEffect.cornerPathEffect(lerp(7f, 6f, fold).dp.toPx())
                 }
                 onDrawBehind {
-                    // The ink turns over in the middle of the fill's ramp, where the glyph is folding anyway.
-                    paint.color = lerp(idleInk, activeInk, fade(tone.value, 0.4f, 0.6f))
                     rotate(90f * turn.value) { drawIntoCanvas { it.drawPath(glyph, paint) } }
                 }
             })
