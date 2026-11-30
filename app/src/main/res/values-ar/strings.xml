@@ -641,9 +641,6 @@
     <string name="config_subscription_hint_short">تحديث الاشتراك يمحو التعديلات</string>
     <string name="config_file_hint_short">«حفظ» يكتب التعديلات في هذا الملف</string>
     <string name="config_text_size">حجم الخط</string>
-    <string name="config_save_profile_hint_short">نسخة منفصلة لا يمحوها التحديث</string>
-    <string name="config_save_file_hint_short">اختر مجلدًا واسمًا، مثل config2.yaml</string>
-    <string name="config_save_bare_hint_short">بلا كلمات مرور أو روابط، للمشاركة</string>
     <string name="config_section_anchors">مراسٍ وقوالب</string>
     <string name="config_replace">الاستبدال</string>
     <string name="profile_local">ملف إعدادات خاص · دون تحديثات</string>

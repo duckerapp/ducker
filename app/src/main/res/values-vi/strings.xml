@@ -626,9 +626,6 @@
     <string name="config_subscription_hint_short">Cập nhật gói sẽ xoá chỉnh sửa</string>
     <string name="config_file_hint_short">Lưu sẽ ghi chỉnh sửa vào tệp này</string>
     <string name="config_text_size">Cỡ chữ</string>
-    <string name="config_save_profile_hint_short">Bản sao riêng, không bị cập nhật ghi đè</string>
-    <string name="config_save_file_hint_short">Chọn thư mục và tên, ví dụ config2.yaml</string>
-    <string name="config_save_bare_hint_short">Không mật khẩu, không liên kết, để chia sẻ</string>
     <string name="config_section_anchors">Neo và mẫu</string>
     <string name="config_replace">Thay thế</string>
     <string name="profile_local">Cấu hình riêng · không cập nhật</string>

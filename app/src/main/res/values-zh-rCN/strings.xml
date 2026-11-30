@@ -626,9 +626,6 @@
     <string name="config_subscription_hint_short">更新订阅会重置编辑</string>
     <string name="config_file_hint_short">“保存”会写入此文件</string>
     <string name="config_text_size">字号</string>
-    <string name="config_save_profile_hint_short">独立副本，更新不会重置</string>
-    <string name="config_save_file_hint_short">选择文件夹和名称，例如 config2.yaml</string>
-    <string name="config_save_bare_hint_short">不含密码和链接，便于分享</string>
     <string name="config_section_anchors">锚点与模板</string>
     <string name="config_replace">替换</string>
     <string name="profile_local">本地配置 · 不更新</string>

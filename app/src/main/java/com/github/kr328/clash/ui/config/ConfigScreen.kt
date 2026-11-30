@@ -278,9 +278,9 @@ fun ConfigScreen(
     // fullscreen button under the frame disappears with it, and the lost focus went to the tab under this screen.
     val corner = remember { FocusRequester() }
     var toCorner by remember { mutableStateOf(false) }
-    // Air on a phone (D-637): its own header, note, search, floating tools and sheets; full screen keeps the code, the
-    // tools and a round way back (the owner, 01.12). A low window keeps its one top row, in Air's cards; TV and the
-    // glass style keep D-124's screen.
+    // Air on a phone (D-637): its own header, note, search, floating tools and sheets, and no full screen — the editor
+    // takes the screen anyway (the owner, 01.12). A low window keeps its one top row, in Air's cards; TV and the glass
+    // style keep D-124's screen.
     val airLook = LocalAirPalette.current != null && !tv
     val airBar = airLook && !compact
     var hintClosed by rememberSaveable { mutableStateOf(false) }
@@ -430,10 +430,7 @@ fun ConfigScreen(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (compact) 4.dp else if (bare) 8.dp else 16.dp),
                     verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                 ) {
-                    if (airBar && bare) {
-                        // Full screen: the code and the tools; the way back to the normal view in the back button's place.
-                        if (!searching) BackButton({ view(false) }, Modifier.focusRequester(corner))
-                    } else if (airBar) {
+                    if (airBar) {
                         AirConfigHeader(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
                             name = state.name,
@@ -830,8 +827,6 @@ fun ConfigScreen(
             canLarger = textSize < MAX_TEXT,
             onSmaller = { resize(-1f) },
             onLarger = { resize(1f) },
-            full = bare,
-            onFull = { view(!bare) },
             onPick = { option ->
                 val text = editor?.text?.toString() ?: return@AirMoreSheet
                 when (option) {

@@ -630,9 +630,6 @@
     <string name="config_subscription_hint_short">به‌روزرسانی اشتراک ویرایش‌ها را پاک می‌کند</string>
     <string name="config_file_hint_short">«ذخیره» ویرایش‌ها را در این فایل می‌نویسد</string>
     <string name="config_text_size">اندازهٔ متن</string>
-    <string name="config_save_profile_hint_short">نسخه‌ای جدا که به‌روزرسانی پاکش نمی‌کند</string>
-    <string name="config_save_file_hint_short">پوشه و نام را انتخاب کنید، مثلاً config2.yaml</string>
-    <string name="config_save_bare_hint_short">بدون رمز و پیوند، برای اشتراک‌گذاری</string>
     <string name="config_section_anchors">لنگرها و الگوها</string>
     <string name="config_replace">جایگزینی</string>
     <string name="profile_local">کانفیگ شخصی · بدون به‌روزرسانی</string>

@@ -626,9 +626,6 @@
     <string name="config_subscription_hint_short">Pembaruan langganan menghapus perubahan</string>
     <string name="config_file_hint_short">Simpan menulis perubahan ke file ini</string>
     <string name="config_text_size">Ukuran teks</string>
-    <string name="config_save_profile_hint_short">Salinan terpisah yang tidak tertimpa pembaruan</string>
-    <string name="config_save_file_hint_short">Pilih folder dan nama, mis. config2.yaml</string>
-    <string name="config_save_bare_hint_short">Tanpa kata sandi dan tautan, untuk dibagikan</string>
     <string name="config_section_anchors">Jangkar dan templat</string>
     <string name="config_replace">Ganti</string>
     <string name="profile_local">Konfigurasi sendiri · tanpa pembaruan</string>

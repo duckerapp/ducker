@@ -633,9 +633,6 @@
     <string name="config_subscription_hint_short">Atualizar a assinatura apaga as edições</string>
     <string name="config_file_hint_short">Salvar grava as edições neste arquivo</string>
     <string name="config_text_size">Tamanho do texto</string>
-    <string name="config_save_profile_hint_short">Uma cópia à parte que as atualizações não apagam</string>
-    <string name="config_save_file_hint_short">Escolha a pasta e o nome, ex.: config2.yaml</string>
-    <string name="config_save_bare_hint_short">Sem senhas nem links, para compartilhar</string>
     <string name="config_section_anchors">Âncoras e modelos</string>
     <string name="config_replace">Substituir</string>
     <string name="profile_local">Configuração própria · sem atualizações</string>

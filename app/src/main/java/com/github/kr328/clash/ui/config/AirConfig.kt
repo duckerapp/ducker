@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.config
 
 import com.github.kr328.clash.ui.subscriptions.SubscriptionSheetDivider
+import com.github.kr328.clash.ui.subscriptions.SubscriptionSheetRow
 import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -70,7 +71,6 @@ import com.github.kr328.clash.ui.components.duckerSoftShadow
 import com.github.kr328.clash.ui.components.formatCount
 import com.github.kr328.clash.ui.components.machine
 import com.github.kr328.clash.ui.components.named
-import com.github.kr328.clash.ui.components.sheetButton
 import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.theme.AirCompactTileShape
 import com.github.kr328.clash.ui.theme.AirOledEdge
@@ -149,20 +149,21 @@ private fun AirSavePill(label: String, dirty: Boolean, busy: Boolean, enabled: B
 @Composable
 internal fun AirConfigBanner(text: String, onClose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // A slim line: the note is a reminder, not a card to read (the owner, 01.12).
     Row(
-        Modifier.fillMaxWidth().airConfigCard(AirCompactTileShape).padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        Modifier.fillMaxWidth().airConfigCard(AirCompactTileShape).padding(start = 14.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Symbols.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(Symbols.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
         Text(
             text,
-            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
             color = scheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        AirIconButton(Symbols.Close, stringResource(R.string.config_result_close), size = 40.dp, iconSize = 18.dp, onClick = onClose)
+        AirIconButton(Symbols.Close, stringResource(R.string.config_result_close), size = 36.dp, iconSize = 16.dp, onClick = onClose)
     }
 }
 
@@ -426,10 +427,7 @@ internal fun AirSectionsSheet(text: String, onPick: (Int) -> Unit, onClosed: () 
     }
 }
 
-/**
- * «⋯»: the concept's «Сохранить как» — the text size, full screen, and the three ways to save, each a nested tile with
- * its icon in a raised circle, as the subscription sheet's actions.
- */
+/** «⋯»: the concept's «Сохранить как» — the text size on top, the three ways to save in one group of rows below. */
 @Composable
 internal fun AirMoreSheet(
     file: Boolean,
@@ -438,26 +436,21 @@ internal fun AirMoreSheet(
     canLarger: Boolean,
     onSmaller: () -> Unit,
     onLarger: () -> Unit,
-    /** In full screen: the row leads back to the normal view. */
-    full: Boolean,
-    onFull: () -> Unit,
     onPick: (SaveAs) -> Unit,
     onClosed: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(true) }
     var picked by remember { mutableStateOf<SaveAs?>(null) }
-    var toggle by remember { mutableStateOf(false) }
 
     DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.config_save_as),
         busy = false,
         onDismiss = { open = false },
-        // The file picker and full screen once the sheet is gone, not under it.
+        // The file picker once the sheet is gone, not under it.
         onClosed = {
             picked?.let(onPick)
-            if (toggle) onFull()
             onClosed()
         },
     ) {
@@ -478,25 +471,18 @@ internal fun AirMoreSheet(
                 )
                 AirRoundTextButton("A+", stringResource(R.string.config_text_larger), canLarger, onLarger)
             }
-            AirSheetOption(Symbols.Fullscreen, stringResource(if (full) R.string.config_fullscreen_exit else R.string.config_fullscreen), null) {
-                toggle = true
-                open = false
-            }
-            AirSheetOption(
-                Symbols.AddCircleOutline,
-                stringResource(if (file) R.string.config_add_profile else R.string.config_save_profile),
-                stringResource(R.string.config_save_profile_hint_short),
-            ) {
-                picked = SaveAs.Profile
-                open = false
-            }
-            AirSheetOption(Symbols.FileDownload, stringResource(R.string.config_save_file), stringResource(R.string.config_save_file_hint_short)) {
-                picked = SaveAs.File
-                open = false
-            }
-            AirSheetOption(Symbols.VisibilityOff, stringResource(R.string.config_save_bare), stringResource(R.string.config_save_bare_hint_short)) {
-                picked = SaveAs.Bare
-                open = false
+            // The saves in one group, as the subscription sheet's rows: compact, a tap and a chevron (the owner, 01.12).
+            Column(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
+                SubscriptionSheetRow(
+                    Symbols.AddCircleOutline,
+                    stringResource(if (file) R.string.config_add_profile else R.string.config_save_profile),
+                    onClick = { picked = SaveAs.Profile; open = false },
+                    compact = true,
+                )
+                SubscriptionSheetDivider()
+                SubscriptionSheetRow(Symbols.FileDownload, stringResource(R.string.config_save_file), onClick = { picked = SaveAs.File; open = false }, compact = true)
+                SubscriptionSheetDivider()
+                SubscriptionSheetRow(Symbols.VisibilityOff, stringResource(R.string.config_save_bare), onClick = { picked = SaveAs.Bare; open = false }, compact = true)
             }
         }
     }
@@ -516,29 +502,6 @@ private fun AirRoundTextButton(text: String, description: String, enabled: Boole
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f),
         )
-    }
-}
-
-@Composable
-private fun AirSheetOption(icon: ImageVector, title: String, hint: String?, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val air = LocalAirPalette.current
-    Row(
-        Modifier.fillMaxWidth().sheetButton(AirSheetGroupShape, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        // The icon on the sheet's own fill, a circle cut out of the nested tile.
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).background(air?.scheme?.surfaceContainer ?: scheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        }
     }
 }
 
