@@ -228,14 +228,30 @@ private val NeutralGrayDark = AirPalette(
     positive = AirPositive,
 )
 
+/** [wallpaper] — «Цвета системы» on: its hue in place of [tint], see [wallpaperAirTint]. */
 internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?, tint: AirTint? = null): AirPalette {
-    val gray = neutralPalette(dark, oled, wallpaper)
-    return if (tint == null) gray else gray.tinted(tint)
+    val gray = neutralPalette(dark, oled)
+    val hue = if (wallpaper != null) wallpaperAirTint(wallpaper) else tint
+    return if (hue == null) gray else gray.tinted(hue)
 }
 
-private fun neutralPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalette {
-    val base = if (dark) NeutralGrayDark else NeutralGrayLight
-    val palette = if (wallpaper == null) base else wallpaperTinted(base, wallpaper)
+/**
+ * «Цвета системы» in Air (D-634): the wallpaper's OKLab hue on the grays at the palettes' strength, so it works as a
+ * sixth palette. The old path kept the grays' tones at zero chroma and changed nothing. A gray wallpaper gives none.
+ */
+internal fun wallpaperAirTint(wallpaper: Int): AirTint? {
+    val lab = Color(wallpaper).convert(ColorSpaces.Oklab)
+    if (hypot(lab.green, lab.blue) < WALLPAPER_GRAY) return null
+    val hue = Math.toDegrees(kotlin.math.atan2(lab.blue, lab.green).toDouble()).toFloat()
+    return AirTint((hue + 360f) % 360f, WALLPAPER_CHROMA)
+}
+
+/** Below this the wallpaper reads gray; the chroma is Sage's and Mist's. */
+private const val WALLPAPER_GRAY = 0.02f
+private const val WALLPAPER_CHROMA = 0.012f
+
+private fun neutralPalette(dark: Boolean, oled: Boolean): AirPalette {
+    val palette = if (dark) NeutralGrayDark else NeutralGrayLight
     return if (dark && oled) {
         val card = Color(0xFF161616)
         val nested = Color(0xFF222222)
@@ -318,55 +334,6 @@ private fun ColorScheme.tinted(t: AirTint): ColorScheme = copy(
     surfaceContainerHighest = t(surfaceContainerHighest),
 )
 
-/** The Air wallpaper path uses the role's HCT tone with zero chroma. */
-private fun wallpaperTinted(base: AirPalette, wallpaper: Int): AirPalette {
-    val tint = WallpaperTint(wallpaper)
-    fun gray(color: Color): Color {
-        val result = tint.withToneOf(color, maxChroma = 0f)
-        return if (result.red == result.green && result.green == result.blue) result else color
-    }
-    val scheme = base.scheme
-    val page = gray(scheme.background)
-    val ink = gray(scheme.onSurface)
-    val secondaryInk = gray(scheme.onSurfaceVariant)
-    val field = gray(scheme.secondaryContainer)
-    val selected = gray(base.selectedSurface)
-    val card = gray(scheme.surfaceContainer)
-
-    if (contrast(ink, selected) < 4.5 || contrast(secondaryInk, selected) < 4.5) return base
-
-    return base.copy(
-        scheme = scheme.copy(
-            primaryContainer = selected,
-            onPrimaryContainer = ink,
-            inversePrimary = gray(scheme.inversePrimary),
-            secondary = secondaryInk,
-            secondaryContainer = field,
-            onSecondaryContainer = ink,
-            tertiary = secondaryInk,
-            tertiaryContainer = selected,
-            onTertiaryContainer = ink,
-            background = page,
-            onBackground = ink,
-            surface = page,
-            onSurface = ink,
-            onSurfaceVariant = secondaryInk,
-            outline = gray(scheme.outline),
-            outlineVariant = gray(scheme.outlineVariant),
-            inverseSurface = gray(scheme.inverseSurface),
-            inverseOnSurface = gray(scheme.inverseOnSurface),
-            surfaceBright = gray(scheme.surfaceBright),
-            surfaceDim = gray(scheme.surfaceDim),
-            surfaceContainer = card,
-            surfaceContainerLow = gray(scheme.surfaceContainerLow),
-            surfaceContainerLowest = gray(scheme.surfaceContainerLowest),
-            surfaceContainerHighest = selected,
-        ),
-        selectedSurface = selected,
-        dockSurface = card,
-    )
-}
-
 internal class WallpaperTint(wallpaper: Int) {
     private val seed = FloatArray(3).also { ColorUtils.colorToM3HCT(wallpaper, it) }
 
@@ -380,9 +347,6 @@ internal class WallpaperTint(wallpaper: Int) {
 
     fun neutral(color: Color): Color = withToneOf(color, maxChroma = 4f)
 }
-
-private fun contrast(ink: Color, background: Color): Double =
-    ColorUtils.calculateContrast(ink.toArgb(), background.toArgb())
 
 internal data class AirProxyTileColors(
     val surface: Color,

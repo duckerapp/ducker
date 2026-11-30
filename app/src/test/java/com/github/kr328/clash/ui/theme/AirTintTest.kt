@@ -52,6 +52,18 @@ class AirTintTest {
     }
 
     @Test
+    fun `system colors take the wallpaper's hue, and a gray wallpaper none`() {
+        val green = checkNotNull(wallpaperAirTint(0xFF2E7D32.toInt()))
+        assertTrue(abs(green.hue - hue(Color(0xFF2E7D32))) < 1, "hue ${green.hue}")
+        assertNull(wallpaperAirTint(0xFF808080.toInt()))
+        // The wallpaper wins over a chosen palette (ColorScheme has no equals of its own: compare what it holds).
+        val system = airPalette(true, oled = false, wallpaper = 0xFF2E7D32.toInt(), tint = sage)
+        val direct = airPalette(true, oled = false, wallpaper = null, tint = green)
+        assertEquals(direct.tint, system.tint)
+        assertEquals(direct.scheme.surfaceContainer, system.scheme.surfaceContainer)
+    }
+
+    @Test
     fun `a tinted palette keeps OLED black and its green`() {
         val oled = airPalette(dark = true, oled = true, wallpaper = null, tint = sage)
         assertEquals(Color.Black, oled.scheme.background)

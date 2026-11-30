@@ -551,9 +551,15 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            if (airLook) add { PaletteRow(state.palette, onPalette, compact) }
+                            // «Цвета системы» on, no palette is chosen; a pick turns them off (D-634).
+                            if (airLook) add {
+                                PaletteRow(state.palette.takeUnless { state.dynamicColor }, {
+                                    onPalette(it)
+                                    if (state.dynamicColor) onDynamicColor(false)
+                                }, compact)
+                            }
                             // Only where it changes something: Neutral has no hue to give the button.
-                            if (airLook && state.palette != SettingsStore.PALETTE_NEUTRAL) add {
+                            if (airLook && (state.palette != SettingsStore.PALETTE_NEUTRAL || state.dynamicColor)) add {
                                 SwitchRow(
                                     title = stringResource(R.string.palette_button),
                                     subtitle = stringResource(R.string.palette_button_hint),
@@ -1528,7 +1534,7 @@ private const val TRAFFIC_WAVE = "wave"
  * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
  */
 @Composable
-private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Boolean) {
+private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: Boolean) {
     val names = mapOf(
         SettingsStore.PALETTE_NEUTRAL to R.string.palette_neutral,
         SettingsStore.PALETTE_SAND to R.string.palette_sand,
@@ -1549,7 +1555,7 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
     Column {
         SettingsRow(
             stringResource(R.string.palette), compact = compact, icon = Symbols.Colors,
-            value = stringResource(names[shown] ?: R.string.palette_neutral),
+            value = stringResource(shown?.let(names::get) ?: R.string.dynamic_color),
         )
         Row(
             Modifier.fillMaxWidth()
