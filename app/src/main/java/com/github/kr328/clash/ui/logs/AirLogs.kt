@@ -371,10 +371,10 @@ private val Console = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12
 
 private val TagShape = RoundedCornerShape(5.dp)
 
-/** The export tiles as the owner's concept (30.11): 50 dp tall, a 16 dp corner, 12 dp apart. */
+/** The export tiles as the owner's concept (30.11): 50 dp tall, a 16 dp corner, 10 dp apart (12 was a little wide). */
 private val TileShape = RoundedCornerShape(16.dp)
 private val TILE_HEIGHT = 50.dp
-private val TILE_GAP = 12.dp
+private val TILE_GAP = 10.dp
 private val EDGE_FADE = 20.dp
 private const val COPIED_MS = 1500L
 private const val DISABLED_ALPHA = 0.4f
