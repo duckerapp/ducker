@@ -278,10 +278,11 @@ fun ConfigScreen(
     // fullscreen button under the frame disappears with it, and the lost focus went to the tab under this screen.
     val corner = remember { FocusRequester() }
     var toCorner by remember { mutableStateOf(false) }
-    // Air on a phone (D-637): its own header, note, search, floating tools and sheets. Full screen and a low window keep
-    // their one top row, in Air's cards; TV and the glass style keep D-124's screen.
+    // Air on a phone (D-637): its own header, note, search, floating tools and sheets; full screen keeps the code, the
+    // tools and a round way back (the owner, 01.12). A low window keeps its one top row, in Air's cards; TV and the
+    // glass style keep D-124's screen.
     val airLook = LocalAirPalette.current != null && !tv
-    val airBar = airLook && !compact && !bare
+    val airBar = airLook && !compact
     var hintClosed by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(full, toCorner) {
@@ -429,7 +430,10 @@ fun ConfigScreen(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (compact) 4.dp else if (bare) 8.dp else 16.dp),
                     verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                 ) {
-                    if (airBar) {
+                    if (airBar && bare) {
+                        // Full screen: the code and the tools; the way back to the normal view in the back button's place.
+                        if (!searching) BackButton({ view(false) }, Modifier.focusRequester(corner))
+                    } else if (airBar) {
                         AirConfigHeader(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
                             name = state.name,
@@ -440,34 +444,34 @@ fun ConfigScreen(
                             onBack = onBack,
                             back = Modifier.focusRequester(corner),
                         )
-                        if (searching) {
-                            AirConfigSearch(
-                                query = query,
-                                onQuery = {
-                                    query = it
-                                    val searcher = editor?.searcher
-                                    if (searcher != null) {
-                                        if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
-                                        else searcher.search(it, EditorSearcher.SearchOptions(true, false))
-                                    }
-                                },
-                                matches = matches,
-                                current = current,
-                                onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
-                                onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
-                                onClose = ::closeSearch,
-                                replacement = replacement,
-                                onReplacement = { replacement = it },
-                                onReplaceOne = ::replaceOne,
-                                onReplaceAll = ::replaceAll,
-                            )
-                        } else if ((state.fromSubscription || state.file != null) && !hintClosed) {
-                            AirConfigBanner(
-                                stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
-                                onClose = { hintClosed = true },
-                            )
-                        }
-                    } else if (!bare && !compact) {
+                    }
+                    if (airBar && searching) {
+                        AirConfigSearch(
+                            query = query,
+                            onQuery = {
+                                query = it
+                                val searcher = editor?.searcher
+                                if (searcher != null) {
+                                    if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
+                                    else searcher.search(it, EditorSearcher.SearchOptions(true, false))
+                                }
+                            },
+                            matches = matches,
+                            current = current,
+                            onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
+                            onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
+                            onClose = ::closeSearch,
+                            replacement = replacement,
+                            onReplacement = { replacement = it },
+                            onReplaceOne = ::replaceOne,
+                            onReplaceAll = ::replaceAll,
+                        )
+                    } else if (airBar && !bare && (state.fromSubscription || state.file != null) && !hintClosed) {
+                        AirConfigBanner(
+                            stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
+                            onClose = { hintClosed = true },
+                        )
+                    } else if (!airBar && !bare && !compact) {
                         Header(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
                             name = state.name,
@@ -826,7 +830,8 @@ fun ConfigScreen(
             canLarger = textSize < MAX_TEXT,
             onSmaller = { resize(-1f) },
             onLarger = { resize(1f) },
-            onFull = { view(true) },
+            full = bare,
+            onFull = { view(!bare) },
             onPick = { option ->
                 val text = editor?.text?.toString() ?: return@AirMoreSheet
                 when (option) {

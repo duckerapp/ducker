@@ -630,8 +630,8 @@
     <string name="config_section_rule_sets">Conjuntos de regras</string>
     <string name="config_section_dns">Servidores DNS</string>
     <string name="config_result_close">Fechar</string>
-    <string name="config_subscription_hint_short">As edições somem quando a assinatura atualiza</string>
-    <string name="config_file_hint_short">Arquivo do telefone: Salvar grava as edições nele</string>
+    <string name="config_subscription_hint_short">Atualizar a assinatura apaga as edições</string>
+    <string name="config_file_hint_short">Salvar grava as edições neste arquivo</string>
     <string name="config_text_size">Tamanho do texto</string>
     <string name="config_save_profile_hint_short">Uma cópia à parte que as atualizações não apagam</string>
     <string name="config_save_file_hint_short">Escolha a pasta e o nome, ex.: config2.yaml</string>

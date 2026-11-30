@@ -662,8 +662,8 @@
     <string name="config_section_rule_sets">Rule sets</string>
     <string name="config_section_dns">DNS servers</string>
     <string name="config_result_close">Close</string>
-    <string name="config_subscription_hint_short">Edits reset when the subscription updates</string>
-    <string name="config_file_hint_short">A file on the phone: Save writes the edits to it</string>
+    <string name="config_subscription_hint_short">Updating the subscription resets edits</string>
+    <string name="config_file_hint_short">Save writes the edits to this file</string>
     <string name="config_text_size">Text size</string>
     <string name="config_save_profile_hint_short">A separate copy that updates won’t reset</string>
     <string name="config_save_file_hint_short">Choose a folder and a name, e.g. config2.yaml</string>

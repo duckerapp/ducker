@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.config
 
+import com.github.kr328.clash.ui.subscriptions.SubscriptionSheetDivider
+import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -29,7 +31,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.AirShadow
 import com.github.kr328.clash.ui.components.BackButton
-import com.github.kr328.clash.ui.components.DuckerSheet
 import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.asName
@@ -112,7 +112,8 @@ internal fun AirConfigHeader(
         Column(Modifier.weight(1f).padding(start = 8.dp, end = 12.dp)) {
             Text(
                 name.asName(),
-                style = MaterialTheme.typography.titleLarge.named(),
+                // A step under the page titles: «Утка в инвизе» did not fit beside «Сохранить» (the owner, 01.12).
+                style = MaterialTheme.typography.titleMedium.named(),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -131,7 +132,8 @@ private fun AirSavePill(label: String, dirty: Boolean, busy: Boolean, enabled: B
     val fill = if (dirty) air.powerOn.last() else air.segments(LocalThemeDark.current, onPage = true).track
     val ink = if (dirty) air.onPowerOn else scheme.onSurfaceVariant
     Box(
-        Modifier.heightIn(min = 44.dp).widthIn(min = 96.dp).clip(CircleShape).background(fill)
+        // The back button's 40 dp circle high, so the header's two ends match (the owner, 01.12).
+        Modifier.height(40.dp).widthIn(min = 92.dp).clip(CircleShape).background(fill)
             .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.5f)
             .padding(horizontal = 18.dp),
@@ -157,6 +159,8 @@ internal fun AirConfigBanner(text: String, onClose: () -> Unit) {
             modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp),
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         AirIconButton(Symbols.Close, stringResource(R.string.config_result_close), size = 40.dp, iconSize = 18.dp, onClick = onClose)
     }
@@ -206,7 +210,10 @@ internal fun AirConfigToolbar(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.airConfigCard(CircleShape, AirShadow.Floating).padding(4.dp),
+        // A faint hairline: white on the white code card, the pill merged into it (the owner, 01.12).
+        modifier.airConfigCard(CircleShape, AirShadow.Floating)
+            .then(if (LocalAirPalette.current?.oled == true) Modifier else Modifier.border(1.dp, airHairline(LocalThemeDark.current), CircleShape))
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -369,7 +376,7 @@ internal fun AirSectionsSheet(text: String, onPick: (Int) -> Unit, onClosed: () 
     var open by remember { mutableStateOf(true) }
     var picked by remember { mutableStateOf<Int?>(null) }
 
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.config_sections),
         busy = false,
@@ -382,26 +389,27 @@ internal fun AirSectionsSheet(text: String, onPick: (Int) -> Unit, onClosed: () 
     ) {
         if (sections.isEmpty()) {
             Text(stringResource(R.string.config_sections_none), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            return@DuckerSheet
+            return@DuckerFloatingSheet
         }
+        // One nested group with hairlines between the rows, as the active subscription's «⋯».
         Column(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
             sections.forEachIndexed { index, (key, line) ->
-                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = airHairline(LocalThemeDark.current))
+                if (index > 0) SubscriptionSheetDivider()
                 val known = SECTION_NAMES[key]
                 Row(
-                    Modifier.fillMaxWidth()
+                    Modifier.fillMaxWidth().heightIn(min = 50.dp)
                         .clickable(role = Role.Button) {
                             picked = line
                             open = false
                         }
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         if (key.isEmpty()) {
-                            Text(stringResource(R.string.config_section_settings), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.config_section_settings), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                         } else {
-                            Text(key, style = MaterialTheme.typography.bodyLarge.machine(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                            Text(key, style = MaterialTheme.typography.bodyMedium.machine(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
                         }
                         if (known != null) {
                             Text(stringResource(known), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -430,6 +438,8 @@ internal fun AirMoreSheet(
     canLarger: Boolean,
     onSmaller: () -> Unit,
     onLarger: () -> Unit,
+    /** In full screen: the row leads back to the normal view. */
+    full: Boolean,
     onFull: () -> Unit,
     onPick: (SaveAs) -> Unit,
     onClosed: () -> Unit,
@@ -437,9 +447,9 @@ internal fun AirMoreSheet(
     val scheme = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(true) }
     var picked by remember { mutableStateOf<SaveAs?>(null) }
-    var full by remember { mutableStateOf(false) }
+    var toggle by remember { mutableStateOf(false) }
 
-    DuckerSheet(
+    DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.config_save_as),
         busy = false,
@@ -447,16 +457,17 @@ internal fun AirMoreSheet(
         // The file picker and full screen once the sheet is gone, not under it.
         onClosed = {
             picked?.let(onPick)
-            if (full) onFull()
+            if (toggle) onFull()
             onClosed()
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The subscription sheet's measures: nested groups 13 dp apart, its rows' type.
+        Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
             Row(
-                Modifier.fillMaxWidth().sheetSurface(AirCompactTileShape).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.config_text_size), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.config_text_size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 AirRoundTextButton("A-", stringResource(R.string.config_text_smaller), canSmaller, onSmaller)
                 Text(
                     formatCount(textSize),
@@ -467,8 +478,8 @@ internal fun AirMoreSheet(
                 )
                 AirRoundTextButton("A+", stringResource(R.string.config_text_larger), canLarger, onLarger)
             }
-            AirSheetOption(Symbols.Fullscreen, stringResource(R.string.config_fullscreen), null) {
-                full = true
+            AirSheetOption(Symbols.Fullscreen, stringResource(if (full) R.string.config_fullscreen_exit else R.string.config_fullscreen), null) {
+                toggle = true
                 open = false
             }
             AirSheetOption(
@@ -494,7 +505,8 @@ internal fun AirMoreSheet(
 @Composable
 private fun AirRoundTextButton(text: String, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).sheetButton(CircleShape, enabled, raised = true, onClick = onClick)
+        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
@@ -512,18 +524,19 @@ private fun AirSheetOption(icon: ImageVector, title: String, hint: String?, onCl
     val scheme = MaterialTheme.colorScheme
     val air = LocalAirPalette.current
     Row(
-        Modifier.fillMaxWidth().sheetButton(AirCompactTileShape, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().sheetButton(AirSheetGroupShape, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // The icon on the sheet's own fill, a circle cut out of the nested tile.
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(air?.scheme?.surfaceContainer ?: scheme.surface),
+            Modifier.size(40.dp).clip(CircleShape).background(air?.scheme?.surfaceContainer ?: scheme.surface),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }

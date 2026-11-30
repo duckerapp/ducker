@@ -626,8 +626,8 @@
     <string name="config_section_rule_sets">Kural kümeleri</string>
     <string name="config_section_dns">DNS sunucuları</string>
     <string name="config_result_close">Kapat</string>
-    <string name="config_subscription_hint_short">Düzenlemeler abonelik güncellenince sıfırlanır</string>
-    <string name="config_file_hint_short">Telefondaki dosya: Kaydet düzenlemeleri ona yazar</string>
+    <string name="config_subscription_hint_short">Abonelik güncellemesi düzenlemeleri siler</string>
+    <string name="config_file_hint_short">Kaydet düzenlemeleri bu dosyaya yazar</string>
     <string name="config_text_size">Yazı boyutu</string>
     <string name="config_save_profile_hint_short">Güncellemelerin sıfırlamadığı ayrı bir kopya</string>
     <string name="config_save_file_hint_short">Klasör ve ad seçin, ör. config2.yaml</string>

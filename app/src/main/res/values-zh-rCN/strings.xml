@@ -623,8 +623,8 @@
     <string name="config_section_rule_sets">规则集</string>
     <string name="config_section_dns">DNS 服务器</string>
     <string name="config_result_close">关闭</string>
-    <string name="config_subscription_hint_short">订阅更新时编辑会被重置</string>
-    <string name="config_file_hint_short">手机上的文件：“保存”会写入此文件</string>
+    <string name="config_subscription_hint_short">更新订阅会重置编辑</string>
+    <string name="config_file_hint_short">“保存”会写入此文件</string>
     <string name="config_text_size">字号</string>
     <string name="config_save_profile_hint_short">独立副本，更新不会重置</string>
     <string name="config_save_file_hint_short">选择文件夹和名称，例如 config2.yaml</string>

@@ -629,8 +629,8 @@
     <string name="config_section_rule_sets">Conjuntos de reglas</string>
     <string name="config_section_dns">Servidores DNS</string>
     <string name="config_result_close">Cerrar</string>
-    <string name="config_subscription_hint_short">Los cambios se pierden al actualizar la suscripción</string>
-    <string name="config_file_hint_short">Archivo del teléfono: Guardar escribe los cambios en él</string>
+    <string name="config_subscription_hint_short">Actualizar la suscripción borra los cambios</string>
+    <string name="config_file_hint_short">Guardar escribe los cambios en este archivo</string>
     <string name="config_text_size">Tamaño del texto</string>
     <string name="config_save_profile_hint_short">Una copia aparte que las actualizaciones no borran</string>
     <string name="config_save_file_hint_short">Elige carpeta y nombre, p. ej. config2.yaml</string>

@@ -654,8 +654,8 @@
     <string name="config_section_rule_sets">Наборы правил</string>
     <string name="config_section_dns">DNS-серверы</string>
     <string name="config_result_close">Закрыть</string>
-    <string name="config_subscription_hint_short">Правки сбросятся при обновлении подписки</string>
-    <string name="config_file_hint_short">Файл с телефона: «Сохранить» запишет правки в него</string>
+    <string name="config_subscription_hint_short">Обновление подписки сбросит правки</string>
+    <string name="config_file_hint_short">«Сохранить» запишет правки в этот файл</string>
     <string name="config_text_size">Размер шрифта</string>
     <string name="config_save_profile_hint_short">Отдельная копия, не сбросится при обновлении</string>
     <string name="config_save_file_hint_short">Выберите папку и имя, например config2.yaml</string>
