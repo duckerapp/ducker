@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -138,7 +139,7 @@ internal fun AirLogsScreen(
         )
 
         // Выгрузка доступна и с пустым экраном: в ней справка о телефоне и записи самописца (D-111).
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
             ActionTile(Symbols.IosShare, stringResource(R.string.logs_share), onShare)
             ActionTile(
                 if (copied) Symbols.Check else Symbols.ContentCopy, stringResource(R.string.logs_copy),
@@ -174,13 +175,14 @@ private fun RowScope.ActionTile(icon: ImageVector, label: String, onClick: () ->
                 alpha = if (enabled) 1f else DISABLED_ALPHA
                 outsets = DuckerShadowOutsets
             }
-            .featureCard()
+            .featureCard(TileShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 12.dp),
+            .heightIn(min = TILE_HEIGHT)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = ink)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = ink)
         // 11 sp, the toolbar's size below: at 12 the labels filled the tiles edge to edge (the owner, 30.11).
         FitLabel(label, MaterialTheme.typography.labelSmall.copy(textAlign = TextAlign.Center), color = ink)
     }
@@ -368,6 +370,11 @@ private val LogMessage.alert: Boolean get() = level == LogMessage.Level.Error ||
 private val Console = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)
 
 private val TagShape = RoundedCornerShape(5.dp)
+
+/** The export tiles as the owner's concept (30.11): 50 dp tall, a 16 dp corner, 12 dp apart. */
+private val TileShape = RoundedCornerShape(16.dp)
+private val TILE_HEIGHT = 50.dp
+private val TILE_GAP = 12.dp
 private val EDGE_FADE = 20.dp
 private const val COPIED_MS = 1500L
 private const val DISABLED_ALPHA = 0.4f

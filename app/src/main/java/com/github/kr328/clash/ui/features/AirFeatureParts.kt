@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import com.github.kr328.clash.ui.theme.AirFieldNoticeColors
@@ -51,11 +52,12 @@ internal val FeatureGap = 10.dp
 /** Inside a card or a tile. */
 internal val FeaturePadding = 14.dp
 
+/** [shape] — a smaller card's own corner, as the log's export tiles (D-621). */
 @Composable
-internal fun Modifier.featureCard(): Modifier {
+internal fun Modifier.featureCard(shape: Shape = FeatureCardShape): Modifier {
     val oled = LocalAirPalette.current?.oled == true
-    return duckerSoftShadow(FeatureCardShape).clip(FeatureCardShape).background(MaterialTheme.colorScheme.surfaceContainer)
-        .then(if (oled) Modifier.border(1.dp, AirOledEdge, FeatureCardShape) else Modifier)
+    return duckerSoftShadow(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+        .then(if (oled) Modifier.border(1.dp, AirOledEdge, shape) else Modifier)
 }
 
 /**
