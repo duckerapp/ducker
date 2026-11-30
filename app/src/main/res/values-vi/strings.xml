@@ -623,6 +623,14 @@
     <string name="config_section_rule_sets">Bộ quy tắc</string>
     <string name="config_section_dns">Máy chủ DNS</string>
     <string name="config_result_close">Đóng</string>
+    <string name="config_subscription_hint_short">Chỉnh sửa sẽ mất khi cập nhật gói đăng ký</string>
+    <string name="config_file_hint_short">Tệp trên điện thoại: Lưu sẽ ghi chỉnh sửa vào tệp</string>
+    <string name="config_text_size">Cỡ chữ</string>
+    <string name="config_save_profile_hint_short">Bản sao riêng, không bị cập nhật ghi đè</string>
+    <string name="config_save_file_hint_short">Chọn thư mục và tên, ví dụ config2.yaml</string>
+    <string name="config_save_bare_hint_short">Không mật khẩu, không liên kết, để chia sẻ</string>
+    <string name="config_section_anchors">Neo và mẫu</string>
+    <string name="config_replace">Thay thế</string>
     <string name="profile_local">Cấu hình riêng · không cập nhật</string>
     <string name="update_edited_title">Cấu hình đã được sửa thủ công</string>
     <string name="update_edited_hint">Cập nhật sẽ thay cấu hình này bằng cấu hình của nhà cung cấp và làm mất chỉnh sửa của bạn. Để giữ lại: “Sửa” → “Cấu hình” → “Lưu thành” → “Tạo gói đăng ký mới”</string>

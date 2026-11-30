@@ -626,6 +626,14 @@
     <string name="config_section_rule_sets">Kural kümeleri</string>
     <string name="config_section_dns">DNS sunucuları</string>
     <string name="config_result_close">Kapat</string>
+    <string name="config_subscription_hint_short">Düzenlemeler abonelik güncellenince sıfırlanır</string>
+    <string name="config_file_hint_short">Telefondaki dosya: Kaydet düzenlemeleri ona yazar</string>
+    <string name="config_text_size">Yazı boyutu</string>
+    <string name="config_save_profile_hint_short">Güncellemelerin sıfırlamadığı ayrı bir kopya</string>
+    <string name="config_save_file_hint_short">Klasör ve ad seçin, ör. config2.yaml</string>
+    <string name="config_save_bare_hint_short">Parola ve bağlantı olmadan, paylaşmak için</string>
+    <string name="config_section_anchors">Çapalar ve şablonlar</string>
+    <string name="config_replace">Değiştir</string>
     <string name="profile_local">Kendi yapılandırmanız · güncellenmez</string>
     <string name="update_edited_title">Yapılandırma elle düzenlendi</string>
     <string name="update_edited_hint">Güncelleme, bu yapılandırmayı sağlayıcının yapılandırmasıyla değiştirir ve yaptığınız değişiklikler kaybolur. Korumak için: “Düzenle” → “Yapılandırma” → “Farklı kaydet” → “Yeni abonelik olarak”</string>

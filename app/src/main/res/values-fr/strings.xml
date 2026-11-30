@@ -630,6 +630,14 @@
     <string name="config_section_rule_sets">Ensembles de règles</string>
     <string name="config_section_dns">Serveurs DNS</string>
     <string name="config_result_close">Fermer</string>
+    <string name="config_subscription_hint_short">Les modifications s’effacent à la mise à jour de l’abonnement</string>
+    <string name="config_file_hint_short">Fichier du téléphone : Enregistrer y écrit les modifications</string>
+    <string name="config_text_size">Taille du texte</string>
+    <string name="config_save_profile_hint_short">Une copie à part, que les mises à jour n’effacent pas</string>
+    <string name="config_save_file_hint_short">Choisissez un dossier et un nom, p. ex. config2.yaml</string>
+    <string name="config_save_bare_hint_short">Sans mots de passe ni liens, pour partager</string>
+    <string name="config_section_anchors">Ancres et modèles</string>
+    <string name="config_replace">Remplacer</string>
     <string name="profile_local">Configuration personnelle · sans mises à jour</string>
     <string name="update_edited_title">La configuration a été modifiée à la main</string>
     <string name="update_edited_hint">La mise à jour la remplacera par celle du fournisseur et vos modifications seront perdues. Pour les conserver : « Modifier » → « Configuration » → « Enregistrer sous » → « Nouvel abonnement »</string>

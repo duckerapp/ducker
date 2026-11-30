@@ -662,6 +662,14 @@
     <string name="config_section_rule_sets">Rule sets</string>
     <string name="config_section_dns">DNS servers</string>
     <string name="config_result_close">Close</string>
+    <string name="config_subscription_hint_short">Edits reset when the subscription updates</string>
+    <string name="config_file_hint_short">A file on the phone: Save writes the edits to it</string>
+    <string name="config_text_size">Text size</string>
+    <string name="config_save_profile_hint_short">A separate copy that updates won’t reset</string>
+    <string name="config_save_file_hint_short">Choose a folder and a name, e.g. config2.yaml</string>
+    <string name="config_save_bare_hint_short">No passwords or links, for sharing</string>
+    <string name="config_section_anchors">Anchors and templates</string>
+    <string name="config_replace">Replace</string>
     <string name="profile_local">Own config · no updates</string>
     <string name="update_edited_title">The config was edited by hand</string>
     <string name="update_edited_hint">Updating replaces it with the provider’s config, and your edits are lost. To keep them: “Edit” → “Config” → “Save as” → “As a new subscription”</string>

@@ -623,6 +623,14 @@
     <string name="config_section_rule_sets">Kumpulan aturan</string>
     <string name="config_section_dns">Server DNS</string>
     <string name="config_result_close">Tutup</string>
+    <string name="config_subscription_hint_short">Perubahan hilang saat langganan diperbarui</string>
+    <string name="config_file_hint_short">File dari ponsel: Simpan menulis perubahan ke file ini</string>
+    <string name="config_text_size">Ukuran teks</string>
+    <string name="config_save_profile_hint_short">Salinan terpisah yang tidak tertimpa pembaruan</string>
+    <string name="config_save_file_hint_short">Pilih folder dan nama, mis. config2.yaml</string>
+    <string name="config_save_bare_hint_short">Tanpa kata sandi dan tautan, untuk dibagikan</string>
+    <string name="config_section_anchors">Jangkar dan templat</string>
+    <string name="config_replace">Ganti</string>
     <string name="profile_local">Konfigurasi sendiri · tanpa pembaruan</string>
     <string name="update_edited_title">Konfigurasi telah diedit manual</string>
     <string name="update_edited_hint">Pembaruan akan menggantinya dengan konfigurasi penyedia dan perubahan Anda akan hilang. Agar tetap tersimpan: “Edit” → “Konfigurasi” → “Simpan sebagai” → “Sebagai langganan baru”</string>

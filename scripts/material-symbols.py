@@ -59,6 +59,7 @@ ICONS = [
     ("FileOpen", "file_open", False, False),
     ("Fingerprint", "fingerprint", False, False),
     ("Flag", "flag", False, False),
+    ("FindReplace", "find_replace", False, False),
     ("FlashOff", "flash_off", False, False),
     ("FlashOn", "flash_on", False, False),
     ("FormatListNumbered", "format_list_numbered", False, False),

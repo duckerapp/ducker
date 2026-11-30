@@ -80,8 +80,11 @@ internal class ConfigEditor(context: Context) : CodeEditor(context) {
         showSoftInput()
     }
 
+    /** Air's floating tools over the code's foot, pixels: the cursor keeps above them too (D-637). */
+    var extraRoom = 0
+
     /** Сколько держать под строкой с курсором: не в упор к клавиатуре и не под полосой прокрутки. */
-    val room: Int get() = rowHeight * ROOM
+    val room: Int get() = rowHeight * ROOM + extraRoom
 
     init {
         // Номера строк закреплены и рисуются поверх капель: у первой колонки капля курсора

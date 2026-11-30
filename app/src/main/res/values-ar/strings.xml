@@ -638,6 +638,14 @@
     <string name="config_section_rule_sets">مجموعات القواعد</string>
     <string name="config_section_dns">خوادم DNS</string>
     <string name="config_result_close">إغلاق</string>
+    <string name="config_subscription_hint_short">تُمحى التعديلات عند تحديث الاشتراك</string>
+    <string name="config_file_hint_short">ملف من الهاتف: «حفظ» يكتب التعديلات فيه</string>
+    <string name="config_text_size">حجم الخط</string>
+    <string name="config_save_profile_hint_short">نسخة منفصلة لا يمحوها التحديث</string>
+    <string name="config_save_file_hint_short">اختر مجلدًا واسمًا، مثل config2.yaml</string>
+    <string name="config_save_bare_hint_short">بلا كلمات مرور أو روابط، للمشاركة</string>
+    <string name="config_section_anchors">مراسٍ وقوالب</string>
+    <string name="config_replace">الاستبدال</string>
     <string name="profile_local">ملف إعدادات خاص · دون تحديثات</string>
     <string name="update_edited_title">تم تعديل ملف الإعدادات يدويًا</string>
     <string name="update_edited_hint">سيستبدله التحديث بملف إعدادات مزوّد الخدمة، وستفقد تعديلاتك. للاحتفاظ بها، اختر «تعديل»، ثم «ملف الإعدادات»، ثم «حفظ باسم»، ثم «كاشتراك جديد»</string>

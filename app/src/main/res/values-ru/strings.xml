@@ -654,6 +654,14 @@
     <string name="config_section_rule_sets">Наборы правил</string>
     <string name="config_section_dns">DNS-серверы</string>
     <string name="config_result_close">Закрыть</string>
+    <string name="config_subscription_hint_short">Правки сбросятся при обновлении подписки</string>
+    <string name="config_file_hint_short">Файл с телефона: «Сохранить» запишет правки в него</string>
+    <string name="config_text_size">Размер шрифта</string>
+    <string name="config_save_profile_hint_short">Отдельная копия, не сбросится при обновлении</string>
+    <string name="config_save_file_hint_short">Выберите папку и имя, например config2.yaml</string>
+    <string name="config_save_bare_hint_short">Без паролей и ссылок, чтобы поделиться</string>
+    <string name="config_section_anchors">Якоря и шаблоны</string>
+    <string name="config_replace">Замена</string>
     <string name="profile_local">Свой конфиг · без обновлений</string>
     <string name="update_edited_title">Конфиг правили вручную</string>
     <string name="update_edited_hint">Обновление заменит его конфигом провайдера — правки пропадут. Чтобы их сохранить: «Изменить» → «Конфиг» → «Сохранить как» → «Новой подпиской»</string>

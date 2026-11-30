@@ -1,5 +1,8 @@
 package com.github.kr328.clash.ui.config
 
+import com.github.kr328.clash.ui.components.AirShadow
+import com.github.kr328.clash.ui.components.duckerSoftShadow
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.components.glassPanesOn
 import com.github.kr328.clash.ui.components.ToolbarItem
 import com.github.kr328.clash.ui.components.GlassToolbar
@@ -275,6 +278,11 @@ fun ConfigScreen(
     // fullscreen button under the frame disappears with it, and the lost focus went to the tab under this screen.
     val corner = remember { FocusRequester() }
     var toCorner by remember { mutableStateOf(false) }
+    // Air on a phone (D-637): its own header, note, search, floating tools and sheets. Full screen and a low window keep
+    // their one top row, in Air's cards; TV and the glass style keep D-124's screen.
+    val airLook = LocalAirPalette.current != null && !tv
+    val airBar = airLook && !compact && !bare
+    var hintClosed by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(full, toCorner) {
         if (toCorner) {
@@ -292,6 +300,8 @@ fun ConfigScreen(
     BackHandler(enabled = state.dirty) { onAskLeave(true) }
     // Объявлен позже — ловит раньше: из полного экрана «назад» возвращает обычный вид.
     BackHandler(enabled = bare) { view(false) }
+    // Air: Back closes the search first, as it closes a sheet.
+    BackHandler(enabled = airBar && searching) { closeSearch() }
 
     BackHandler(enabled = keys && typing) {
         typing = false
@@ -408,7 +418,8 @@ fun ConfigScreen(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { codeTop = it.positionInWindow().y.roundToInt() }
                 .aboveKeyboard(ime, navigation, ride = dockBar) { height ->
-                    if (keyboardTop != null) codeTop + height - keyboardTop else if (bare || compact) 0 else bar
+                    // Air: the code runs under its floating tools, which ride the keyboard over it.
+                    if (keyboardTop != null) codeTop + height - keyboardTop else if (bare || compact || airBar) 0 else bar
                 },
         ) {
             // On a TV the keyboard leaves the app a strip of the screen: while typing the code takes all of it.
@@ -418,7 +429,45 @@ fun ConfigScreen(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (compact) 4.dp else if (bare) 8.dp else 16.dp),
                     verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                 ) {
-                    if (!bare && !compact) {
+                    if (airBar) {
+                        AirConfigHeader(
+                            kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
+                            name = state.name,
+                            dirty = state.dirty,
+                            busy = state.busy,
+                            enabled = state.text != null,
+                            onSave = { editor?.text?.toString()?.let(onSave) },
+                            onBack = onBack,
+                            back = Modifier.focusRequester(corner),
+                        )
+                        if (searching) {
+                            AirConfigSearch(
+                                query = query,
+                                onQuery = {
+                                    query = it
+                                    val searcher = editor?.searcher
+                                    if (searcher != null) {
+                                        if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
+                                        else searcher.search(it, EditorSearcher.SearchOptions(true, false))
+                                    }
+                                },
+                                matches = matches,
+                                current = current,
+                                onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
+                                onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
+                                onClose = ::closeSearch,
+                                replacement = replacement,
+                                onReplacement = { replacement = it },
+                                onReplaceOne = ::replaceOne,
+                                onReplaceAll = ::replaceAll,
+                            )
+                        } else if ((state.fromSubscription || state.file != null) && !hintClosed) {
+                            AirConfigBanner(
+                                stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
+                                onClose = { hintClosed = true },
+                            )
+                        }
+                    } else if (!bare && !compact) {
                         Header(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
                             name = state.name,
@@ -432,7 +481,9 @@ fun ConfigScreen(
                         }
                     }
 
-                    if (searching && !dockBar) {
+                    if (airBar) {
+                        // Above: the header, the note or the search.
+                    } else if (searching && !dockBar) {
                         searchPanel()
                     } else if (!dockBar) {
                         val edits: @Composable () -> Unit = {
@@ -509,18 +560,20 @@ fun ConfigScreen(
             // Keep the code surface's bounds; the editor clips inside its outer shadow.
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = if (compact) 8.dp else 12.dp, bottom = if (compact) 8.dp else if (bare) 16.dp else 0.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = if (compact) 8.dp else 12.dp, bottom = if (compact) 8.dp else if (bare || airBar) 16.dp else 0.dp)
                     // The editor resizes with the IME; keep its shadow on the platform outline.
                     .then(
                         when {
                             // The glass style: a pane over the picture, as the cards of the other screens.
                             LocalGlassBackdrop.current != null -> Modifier.glass(LocalGlassBackdrop.current, GlassMaterial.Surface, MaterialTheme.shapes.large)
-                            else -> airEdge()?.let { Modifier.border(it, MaterialTheme.shapes.large) }
-                                ?: Modifier.resizingShadow(MaterialTheme.shapes.large)
+                                .clip(MaterialTheme.shapes.large)
+                            // Air: a card of the other screens, in their fill (it stood in the page's gray).
+                            airLook -> Modifier.airConfigCard(MaterialTheme.shapes.large)
+                            else -> (airEdge()?.let { Modifier.border(it, MaterialTheme.shapes.large) }
+                                ?: Modifier.resizingShadow(MaterialTheme.shapes.large))
+                                .clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface)
                         },
                     )
-                    .clip(MaterialTheme.shapes.large)
-                    .then(if (LocalGlassBackdrop.current != null) Modifier else Modifier.background(MaterialTheme.colorScheme.surface))
                     .then(
                         if (keys) {
                             // The frame keeps to the code's own bounds: the place Compose gives for the focused editor
@@ -669,6 +722,8 @@ fun ConfigScreen(
                             update = {
                                 it.colorScheme = colors
                                 it.styleScrollbars()
+                                // Air: the floating tools lie over the code's foot; the cursor keeps above them.
+                                (it as? ConfigEditor)?.extraRoom = if (airBar) (bar - with(density) { 16.dp.roundToPx() }).coerceAtLeast(0) else 0
                             },
                             onRelease = { it.release() },
                         )
@@ -681,7 +736,9 @@ fun ConfigScreen(
                     result = state.result,
                     onLine = { editor?.jumpTo(it - 1) },
                     onDismiss = { onResult(null) },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                        // Air: above the floating tools that lie over the code's foot.
+                        .padding(bottom = if (airBar) with(density) { (bar - 16.dp.roundToPx()).coerceAtLeast(0).toDp() } else 0.dp),
                 )
             }
 
@@ -724,6 +781,22 @@ fun ConfigScreen(
                     )
                 }
             }
+        } else if (airBar) {
+            Box(Modifier.align(Alignment.BottomCenter).rideKeyboard(ime, navigation).onSizeChanged { bar = it.height }.padding(16.dp)) {
+                AirConfigToolbar(
+                    ready = editor != null,
+                    canCheck = !state.busy && state.text != null && editor != null,
+                    canUndo = canUndo,
+                    canRedo = canRedo,
+                    searching = searching,
+                    onSections = { showSections = true },
+                    onSearch = { if (searching) closeSearch() else searching = true },
+                    onCheck = ::format,
+                    onUndo = { editor?.undo() },
+                    onRedo = { editor?.redo() },
+                    onMore = { if (editor?.text != null) showSaveAs = true },
+                )
+            }
         } else if (!bare && !compact && !keyboardShown) {
             Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height }) {
                 ActionBar(state, onSaveAs = { showSaveAs = true }, onSave, save) { editor?.text?.toString() }
@@ -731,7 +804,13 @@ fun ConfigScreen(
         }
     }
 
-    if (showSections) {
+    if (showSections && airLook) {
+        AirSectionsSheet(
+            text = remember { editor?.text?.toString().orEmpty() },
+            onPick = { editor?.jumpTo(it) },
+            onClosed = { showSections = false },
+        )
+    } else if (showSections) {
         SectionsSheet(
             text = remember { editor?.text?.toString().orEmpty() },
             onPick = { editor?.jumpTo(it) },
@@ -739,7 +818,26 @@ fun ConfigScreen(
         )
     }
 
-    if (showSaveAs) {
+    if (showSaveAs && airLook) {
+        AirMoreSheet(
+            file = state.file != null,
+            textSize = textSize.toInt(),
+            canSmaller = textSize > MIN_TEXT,
+            canLarger = textSize < MAX_TEXT,
+            onSmaller = { resize(-1f) },
+            onLarger = { resize(1f) },
+            onFull = { view(true) },
+            onPick = { option ->
+                val text = editor?.text?.toString() ?: return@AirMoreSheet
+                when (option) {
+                    SaveAs.Profile -> onSaveCopy(text)
+                    SaveAs.File -> onExport(text, false)
+                    SaveAs.Bare -> onExport(text, true)
+                }
+            },
+            onClosed = { showSaveAs = false },
+        )
+    } else if (showSaveAs) {
         SaveAsSheet(
             file = state.file != null,
             onPick = { option ->
@@ -973,6 +1071,7 @@ private fun Modifier.configPane(shape: Shape, press: GlassPress? = null): Modifi
     val backdrop = LocalGlassBackdrop.current
     // [press]: a pane that is no button swells under any touch, as Home's cards do.
     return if (backdrop != null) glassPress(press, own = false).glass(backdrop, GlassMaterial.Surface, shape, press = press).clip(shape)
+    else if (LocalAirPalette.current != null) airConfigCard(shape)
     else airShadow(shape).clip(shape).background(MaterialTheme.colorScheme.surface)
 }
 
@@ -1039,6 +1138,7 @@ private fun TextPill(text: String, enabled: Boolean, onClick: () -> Unit) {
             .glassPress(press?.takeIf { enabled }, own = true)
             .then(
                 if (press != null) Modifier.glass(LocalGlassBackdrop.current, GlassMaterial.Control, CircleShape, press = press)
+                else if (LocalAirPalette.current != null) Modifier.airConfigCard(CircleShape)
                 else Modifier.airShadow(CircleShape).background(MaterialTheme.colorScheme.surface, CircleShape),
             )
             .clip(CircleShape)
@@ -1110,9 +1210,16 @@ private fun ResultContent(result: ConfigResult, onLine: (Int) -> Unit, onDismiss
     Surface(
         // The glass style: a pane tinted by its colour, as the error card on Subscriptions.
         modifier = if (backdrop != null) Modifier.glass(backdrop, GlassMaterial.Surface, MaterialTheme.shapes.large, color = if (ok) scheme.surface else scheme.errorContainer)
+        else if (LocalAirPalette.current != null) Modifier.duckerSoftShadow(MaterialTheme.shapes.large, AirShadow.Floating)
         else Modifier.airShadow(MaterialTheme.shapes.large, if (ok) scheme.surface else scheme.errorContainer),
         shape = MaterialTheme.shapes.large,
-        color = if (backdrop != null) Color.Transparent else if (ok) scheme.surface else scheme.errorContainer,
+        color = when {
+            backdrop != null -> Color.Transparent
+            // Air: the cards' fill, as every Air notice; the error keeps its container.
+            ok && LocalAirPalette.current != null -> scheme.surfaceContainer
+            ok -> scheme.surface
+            else -> scheme.errorContainer
+        },
         border = if (ok) null else BorderStroke(1.dp, scheme.error.copy(alpha = 0.4f)),
     ) {
         Row(
@@ -1217,7 +1324,8 @@ private fun SectionsSheet(text: String, onPick: (Int) -> Unit, onClosed: () -> U
 }
 
 /** Что значат частые разделы — для тех, кто видит конфиг впервые. */
-private val SECTION_NAMES = mapOf(
+internal val SECTION_NAMES = mapOf(
+    "x-anchors" to R.string.config_section_anchors,
     "proxies" to R.string.config_section_proxies,
     "proxy-groups" to R.string.config_section_groups,
     "proxy-providers" to R.string.config_section_providers,
@@ -1226,7 +1334,7 @@ private val SECTION_NAMES = mapOf(
     "dns" to R.string.config_section_dns,
 )
 
-private enum class SaveAs { Profile, File, Bare }
+internal enum class SaveAs { Profile, File, Bare }
 
 /**
  * «Сохранить как» (D-124): отдельной подпиской в ducker, файлом на телефон или файлом без
@@ -1301,9 +1409,15 @@ private fun editorColors(): EditorColorScheme {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     // The glass style: the code over the pane's glass, which an opaque ground would cover.
-    val ground = if (LocalGlassBackdrop.current != null) Color.Transparent else scheme.surface
+    // Air: the code card's fill and the concept's colours (D-637).
+    val air = LocalAirPalette.current != null && !LocalTv.current
+    val ground = when {
+        LocalGlassBackdrop.current != null -> Color.Transparent
+        air -> scheme.surfaceContainer
+        else -> scheme.surface
+    }
 
-    return remember(scheme, dark, ground) {
+    return remember(scheme, dark, ground, air) {
         EditorColorScheme().apply {
             fun set(id: Int, color: Color) = setColor(id, color.toArgb())
 
@@ -1317,13 +1431,13 @@ private fun editorColors(): EditorColorScheme {
             set(EditorColorScheme.SELECTED_TEXT_BACKGROUND, scheme.primary.copy(alpha = 0.25f))
             set(EditorColorScheme.SELECTION_INSERT, scheme.onSurface)
             set(EditorColorScheme.SELECTION_HANDLE, scheme.onSurface)
-            set(EditorColorScheme.MATCHED_TEXT_BACKGROUND, Color(if (dark) 0x66FDD663 else 0x66F9AB00))
-            set(EditorColorScheme.KEYWORD, Color(if (dark) 0xFF8AB4F8 else 0xFF1A5FB4))
-            set(EditorColorScheme.LITERAL, Color(if (dark) 0xFF81C995 else 0xFF26844B))
-            set(EditorColorScheme.ANNOTATION, Color(if (dark) 0xFFD7AEFB else 0xFF8E24AA))
-            set(EditorColorScheme.COMMENT, scheme.onSurfaceVariant.copy(alpha = 0.8f))
+            set(EditorColorScheme.MATCHED_TEXT_BACKGROUND, if (air) AirCodeColors.match(dark) else Color(if (dark) 0x66FDD663 else 0x66F9AB00))
+            set(EditorColorScheme.KEYWORD, if (air) AirCodeColors.key(dark) else Color(if (dark) 0xFF8AB4F8 else 0xFF1A5FB4))
+            set(EditorColorScheme.LITERAL, if (air) AirCodeColors.text(dark) else Color(if (dark) 0xFF81C995 else 0xFF26844B))
+            set(EditorColorScheme.ANNOTATION, if (air) AirCodeColors.number(dark) else Color(if (dark) 0xFFD7AEFB else 0xFF8E24AA))
+            set(EditorColorScheme.COMMENT, if (air) AirCodeColors.comment(dark) else scheme.onSurfaceVariant.copy(alpha = 0.8f))
             set(EditorColorScheme.OPERATOR, scheme.onSurfaceVariant)
-            set(EditorColorScheme.FUNCTION_NAME, Color(if (dark) 0xFFFDBA74 else 0xFFC2410C))
+            set(EditorColorScheme.FUNCTION_NAME, if (air) AirCodeColors.anchor(dark) else Color(if (dark) 0xFFFDBA74 else 0xFFC2410C))
             set(EditorColorScheme.SCROLL_BAR_THUMB, scheme.onSurfaceVariant.copy(alpha = 0.4f))
             set(EditorColorScheme.SCROLL_BAR_THUMB_PRESSED, scheme.onSurface.copy(alpha = 0.7f))
             set(EditorColorScheme.SCROLL_BAR_TRACK, scheme.onSurface.copy(alpha = 0.06f))
