@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.theme
 
+import androidx.compose.ui.graphics.toArgb
 import com.github.kr328.clash.ui.components.SheetGlass
 import com.github.kr328.clash.ui.components.LocalSheetGlass
 import com.github.kr328.clash.ui.components.LocalFloatingSheetCount
@@ -232,6 +233,9 @@ fun DuckerTheme(
             // here would switch at once, ahead of the theme wave (D-66). No dark scrim behind the three-button
             // bar either; the list fades out there instead (DuckerScaffold).
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+            // The window's own fill, seen before the first frame and at the edges of a transition: the palette's page,
+            // not themes.xml's neutral gray (D-634).
+            if (air) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(colors.background.toArgb()))
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !(statusBarDark ?: dark)
                 isAppearanceLightNavigationBars = !dark
