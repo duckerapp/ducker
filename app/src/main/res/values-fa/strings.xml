@@ -324,6 +324,17 @@
     <string name="logs_level_hint">اکنون هسته فقط چیزهایی را که پروفایل اجازه می‌دهد ثبت می‌کند — معمولاً فقط خطاها. برای دیدن همه رویدادها این گزینه را روشن کنید؛ بلافاصله اعمال می‌شود</string>
     <string name="logs_level_on">هسته همه‌چیز از جمله رویدادهای عیب‌یابی را ثبت می‌کند، حتی وقتی برنامه در پس‌زمینه است. این کار باتری مصرف می‌کند، بنابراین پس از 24 ساعت خودبه‌خود خاموش می‌شود</string>
     <string name="logs_follow">پرش به جدیدترین خط‌ها</string>
+    <string name="logs_help_title">درباره گزارش</string>
+    <string name="logs_help_privacy">حریم خصوصی هنگام خروجی</string>
+    <string name="logs_help_privacy_text">هنگام ارسال، کپی یا ذخیره گزارش، نشانی سرورها، کلیدها و شناسه‌ها پنهان می‌شوند. سایت‌هایی که باز کرده‌اید می‌مانند</string>
+    <string name="logs_verbose_off">معمولاً فقط خطاها</string>
+    <string name="logs_verbose_on">همه رویدادها · خاموش پس از 24 ساعت</string>
+    <string name="logs_view_feed">فهرست</string>
+    <string name="logs_view_text">متن</string>
+    <string name="logs_filter_all">همه</string>
+    <string name="logs_filter_errors">خطاها</string>
+    <string name="logs_wrap">شکستن خطوط</string>
+    <string name="logs_no_errors">خطا یا هشداری نیست</string>
     <string name="edit_subscription">ویرایش اشتراک</string>
     <string name="subscription_name">نام</string>
     <string name="subscription_link_edit_hint">با تغییر لینک، اشتراک دوباره دانلود می‌شود</string>

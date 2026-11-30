@@ -328,6 +328,17 @@
     <string name="logs_level_hint">تسجّل النواة حاليًا ما يسمح به ملف التعريف فقط، وعادةً ما يكون الأخطاء وحدها. فعّل هذا الخيار لرؤية كل الأحداث؛ يسري فورًا</string>
     <string name="logs_level_on">تسجّل النواة كل شيء، بما في ذلك أحداث تصحيح الأخطاء، حتى عندما يعمل التطبيق في الخلفية. يستهلك ذلك البطارية، لذا يُوقف تلقائيًا بعد 24 ساعة</string>
     <string name="logs_follow">الانتقال إلى أحدث السجلات</string>
+    <string name="logs_help_title">عن السجل</string>
+    <string name="logs_help_privacy">الخصوصية عند التصدير</string>
+    <string name="logs_help_privacy_text">عند إرسال السجل أو نسخه أو حفظه تُخفى عناوين الخوادم والمفاتيح والمعرّفات. تبقى المواقع التي فتحتها</string>
+    <string name="logs_verbose_off">عادةً الأخطاء فقط</string>
+    <string name="logs_verbose_on">كل الأحداث · يتوقف بعد 24 ساعة</string>
+    <string name="logs_view_feed">قائمة</string>
+    <string name="logs_view_text">نص</string>
+    <string name="logs_filter_all">الكل</string>
+    <string name="logs_filter_errors">الأخطاء</string>
+    <string name="logs_wrap">التفاف الأسطر</string>
+    <string name="logs_no_errors">لا أخطاء ولا تحذيرات</string>
     <string name="edit_subscription">تعديل الاشتراك</string>
     <string name="subscription_name">الاسم</string>
     <string name="subscription_link_edit_hint">عند تغيير الرابط، يُنزّل الاشتراك مجددًا</string>

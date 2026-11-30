@@ -334,7 +334,7 @@
     <string name="system_proxy">Системный прокси</string>
     <string name="system_proxy_hint">Второй путь для приложений, которые слушаются системного прокси, — в основном браузеров. Выключено — всё идёт одним путём, через VPN</string>
     <string name="logs_empty">Пока пусто. Без подробного журнала ядро пишет сюда, только пока этот экран открыт — повторите проблему, и строки появятся</string>
-    <string name="logs_copy">Скопировать</string>
+    <string name="logs_copy">Копировать</string>
     <string name="logs_share">Отправить</string>
     <string name="logs_save">Сохранить</string>
     <string name="logs_clear">Очистить</string>
@@ -342,6 +342,17 @@
     <string name="logs_level_hint">Сейчас ядро пишет только то, что разрешает профиль, — обычно одни ошибки. Включите, чтобы видеть все события; сработает сразу</string>
     <string name="logs_level_on">Ядро пишет всё, включая отладочные события, даже когда приложение свёрнуто. Это расходует батарею, поэтому через сутки журнал выключится сам</string>
     <string name="logs_follow">К новым строкам</string>
+    <string name="logs_help_title">О журнале</string>
+    <string name="logs_help_privacy">Приватность при выгрузке</string>
+    <string name="logs_help_privacy_text">Когда журнал отправляют, копируют или сохраняют, адреса узлов, ключи и идентификаторы прячутся. Открытые вами сайты остаются</string>
+    <string name="logs_verbose_off">Обычно только ошибки</string>
+    <string name="logs_verbose_on">Все события · выкл. через 24 ч</string>
+    <string name="logs_view_feed">Лента</string>
+    <string name="logs_view_text">Текст</string>
+    <string name="logs_filter_all">Все</string>
+    <string name="logs_filter_errors">Ошибки</string>
+    <string name="logs_wrap">Перенос строк</string>
+    <string name="logs_no_errors">Ни ошибок, ни предупреждений</string>
     <!-- Правка подписки (этап 8.3) -->
     <string name="edit_subscription">Правка подписки</string>
     <string name="subscription_name">Название</string>

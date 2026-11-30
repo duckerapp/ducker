@@ -324,6 +324,17 @@
     <string name="logs_level_hint">Şu anda çekirdek yalnızca profilin izin verdiği olayları kaydediyor; genellikle sadece hataları. Tüm olayları görmek için açın; hemen geçerli olur</string>
     <string name="logs_level_on">Çekirdek, uygulama arka plandayken bile hata ayıklama olayları dâhil her şeyi kaydeder. Pil tükettiği için bu seçenek 24 saat sonra kendiliğinden kapanır</string>
     <string name="logs_follow">En yeni kayıtlara git</string>
+    <string name="logs_help_title">Günlük hakkında</string>
+    <string name="logs_help_privacy">Dışa aktarırken gizlilik</string>
+    <string name="logs_help_privacy_text">Günlük paylaşıldığında, kopyalandığında veya kaydedildiğinde sunucu adresleri, anahtarlar ve kimlikler gizlenir. Açtığınız siteler kalır</string>
+    <string name="logs_verbose_off">Genellikle yalnızca hatalar</string>
+    <string name="logs_verbose_on">Tüm olaylar · 24 saatte kapanır</string>
+    <string name="logs_view_feed">Akış</string>
+    <string name="logs_view_text">Metin</string>
+    <string name="logs_filter_all">Tümü</string>
+    <string name="logs_filter_errors">Hatalar</string>
+    <string name="logs_wrap">Satırları kaydır</string>
+    <string name="logs_no_errors">Hata veya uyarı yok</string>
     <string name="edit_subscription">Aboneliği düzenle</string>
     <string name="subscription_name">Ad</string>
     <string name="subscription_link_edit_hint">Bağlantı değişince abonelik yeniden indirilir</string>

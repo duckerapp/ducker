@@ -323,6 +323,17 @@
     <string name="logs_level_hint">当前内核仅记录配置文件允许的内容（通常只有错误）。开启后可查看所有事件，立即生效</string>
     <string name="logs_level_on">即使应用在后台运行，内核也会记录包括调试事件在内的所有日志。这会消耗电量，因此会在 24 小时后自动关闭</string>
     <string name="logs_follow">跳到最新日志</string>
+    <string name="logs_help_title">关于日志</string>
+    <string name="logs_help_privacy">导出时的隐私</string>
+    <string name="logs_help_privacy_text">发送、复制或保存日志时，节点地址、密钥和标识符会被隐藏。你打开过的网站会保留</string>
+    <string name="logs_verbose_off">通常只有错误</string>
+    <string name="logs_verbose_on">全部事件 · 24 小时后关闭</string>
+    <string name="logs_view_feed">列表</string>
+    <string name="logs_view_text">文本</string>
+    <string name="logs_filter_all">全部</string>
+    <string name="logs_filter_errors">错误</string>
+    <string name="logs_wrap">自动换行</string>
+    <string name="logs_no_errors">没有错误或警告</string>
     <string name="edit_subscription">编辑订阅</string>
     <string name="subscription_name">名称</string>
     <string name="subscription_link_edit_hint">更改链接后会重新下载订阅</string>

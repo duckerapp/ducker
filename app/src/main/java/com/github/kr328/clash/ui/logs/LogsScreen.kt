@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,6 +66,7 @@ import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.labelWeights
 import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 
 /**
  * Журнал ядра (этап 8.3, замена экрана CMFA).
@@ -85,41 +88,17 @@ fun LogsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirLogsScreen(state, verbose, onVerbose, onCopy, onShare, onSave, onClear, onBack, modifier)
+        return
+    }
     val listState = rememberLazyListState()
     val tv = LocalTv.current
     val scope = rememberCoroutineScope()
     val keyScroll = remember(listState, scope) { TvKeyScroll(listState, scope) }
 
-    // Following the stream is a state of its own (D-290), not a guess from where the list happens
-    // to stand: on — the list keeps to the newest line. A scroll that comes to rest above the end
-    // switches it off, so the text stays under the eyes; one that reaches the end, or the button,
-    // switches it back on. Not saved: after an eviction the lines are read anew, and the old place
-    // in the list would point at other ones.
-    var follow by remember { mutableStateOf(true) }
-
-    // A finger on the list takes it from the stream at once, without waiting for the scroll to
-    // end: a batch arriving in the middle of a fling pulled the list back to the end.
-    LaunchedEffect(listState) {
-        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) follow = false }
-    }
-
-    LaunchedEffect(listState) {
-        var moving = false
-
-        snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }.collect { (now, more) ->
-            if (moving && !now) follow = !more
-
-            moving = now
-        }
-    }
-
     // The number after the last line, not the count: the count stops changing at the cap.
-    val end = state.first + state.lines.size
-
-    LaunchedEffect(follow, end) {
-        // Прокрутка без анимации: обновления приходят чаще, чем анимация успевает дойти.
-        if (follow && state.lines.isNotEmpty()) listState.scrollToItem(state.lines.lastIndex)
-    }
+    var follow by rememberLogFollow(listState, state.lines.lastIndex, state.first + state.lines.size)
 
     Column(
         modifier = modifier.fillMaxSize().screenInsets().padding(horizontal = 16.dp),
@@ -270,6 +249,40 @@ fun LogsScreen(
             }
         }
     }
+}
+
+/**
+ * Following the stream is a state of its own (D-290), not a guess from where the list happens to stand: on — the list
+ * keeps to the newest line, [last]. A scroll that comes to rest above the end switches it off, so the text stays under
+ * the eyes; one that reaches the end, or the button, switches it back on. Not saved: after an eviction the lines are
+ * read anew, and the old place in the list would point at other ones. [keys] — what else moves the end: new lines.
+ */
+@Composable
+internal fun rememberLogFollow(listState: LazyListState, last: Int, vararg keys: Any?): MutableState<Boolean> {
+    val follow = remember { mutableStateOf(true) }
+
+    // A finger on the list takes it from the stream at once, without waiting for the scroll to
+    // end: a batch arriving in the middle of a fling pulled the list back to the end.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) follow.value = false }
+    }
+
+    LaunchedEffect(listState) {
+        var moving = false
+
+        snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }.collect { (now, more) ->
+            if (moving && !now) follow.value = !more
+
+            moving = now
+        }
+    }
+
+    LaunchedEffect(follow.value, last, *keys) {
+        // Прокрутка без анимации: обновления приходят чаще, чем анимация успевает дойти.
+        if (follow.value && last >= 0) listState.scrollToItem(last)
+    }
+
+    return follow
 }
 
 /** [Pill]'s room on each side of its label. */

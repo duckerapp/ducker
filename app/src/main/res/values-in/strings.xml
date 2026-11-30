@@ -323,6 +323,17 @@
     <string name="logs_level_hint">Saat ini inti hanya mencatat yang diizinkan profil, biasanya hanya kesalahan. Aktifkan untuk melihat semua peristiwa; langsung berlaku</string>
     <string name="logs_level_on">Inti mencatat semuanya, termasuk peristiwa debug, meskipun aplikasi di latar belakang. Ini memakai baterai, jadi akan nonaktif sendiri setelah 24 jam</string>
     <string name="logs_follow">Ke catatan terbaru</string>
+    <string name="logs_help_title">Tentang log</string>
+    <string name="logs_help_privacy">Privasi saat ekspor</string>
+    <string name="logs_help_privacy_text">Saat log dibagikan, disalin, atau disimpan, alamat server, kunci, dan ID disembunyikan. Situs yang Anda buka tetap ada</string>
+    <string name="logs_verbose_off">Biasanya hanya kesalahan</string>
+    <string name="logs_verbose_on">Semua peristiwa · mati dalam 24 jam</string>
+    <string name="logs_view_feed">Umpan</string>
+    <string name="logs_view_text">Teks</string>
+    <string name="logs_filter_all">Semua</string>
+    <string name="logs_filter_errors">Kesalahan</string>
+    <string name="logs_wrap">Bungkus baris</string>
+    <string name="logs_no_errors">Tidak ada kesalahan atau peringatan</string>
     <string name="edit_subscription">Edit langganan</string>
     <string name="subscription_name">Nama</string>
     <string name="subscription_link_edit_hint">Mengubah tautan akan mengunduh ulang langganan</string>

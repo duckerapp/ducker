@@ -323,6 +323,17 @@
     <string name="logs_level_hint">Hiện lõi chỉ ghi những gì hồ sơ cho phép, thường chỉ là lỗi. Bật để xem mọi sự kiện; có hiệu lực ngay</string>
     <string name="logs_level_on">Lõi ghi lại mọi sự kiện, kể cả gỡ lỗi, ngay cả khi ứng dụng chạy nền. Việc này tiêu thụ pin nên sẽ tự tắt sau 24 giờ</string>
     <string name="logs_follow">Đến bản ghi mới nhất</string>
+    <string name="logs_help_title">Về nhật ký</string>
+    <string name="logs_help_privacy">Quyền riêng tư khi xuất</string>
+    <string name="logs_help_privacy_text">Khi gửi, sao chép hoặc lưu nhật ký, địa chỉ máy chủ, khóa và mã định danh sẽ được ẩn. Các trang bạn đã mở vẫn còn</string>
+    <string name="logs_verbose_off">Thường chỉ có lỗi</string>
+    <string name="logs_verbose_on">Mọi sự kiện · tắt sau 24 giờ</string>
+    <string name="logs_view_feed">Danh sách</string>
+    <string name="logs_view_text">Văn bản</string>
+    <string name="logs_filter_all">Tất cả</string>
+    <string name="logs_filter_errors">Lỗi</string>
+    <string name="logs_wrap">Ngắt dòng</string>
+    <string name="logs_no_errors">Không có lỗi hay cảnh báo</string>
     <string name="edit_subscription">Sửa gói đăng ký</string>
     <string name="subscription_name">Tên</string>
     <string name="subscription_link_edit_hint">Đổi liên kết sẽ tải lại gói đăng ký</string>

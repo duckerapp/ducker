@@ -325,6 +325,17 @@
     <string name="logs_level_hint">No momento, o núcleo registra apenas o que o perfil permite, geralmente só erros. Ative para ver todos os eventos; entra em vigor imediatamente</string>
     <string name="logs_level_on">O núcleo registra tudo, incluindo eventos de depuração, mesmo com o aplicativo em segundo plano. Isso consome bateria, por isso a opção é desativada automaticamente após 24 horas</string>
     <string name="logs_follow">Ir aos registros mais recentes</string>
+    <string name="logs_help_title">Sobre o registro</string>
+    <string name="logs_help_privacy">Privacidade ao exportar</string>
+    <string name="logs_help_privacy_text">Ao enviar, copiar ou salvar o registro, endereços de servidores, chaves e identificadores ficam ocultos. Os sites que você abriu permanecem</string>
+    <string name="logs_verbose_off">Geralmente só erros</string>
+    <string name="logs_verbose_on">Todos os eventos · desliga em 24 h</string>
+    <string name="logs_view_feed">Lista</string>
+    <string name="logs_view_text">Texto</string>
+    <string name="logs_filter_all">Tudo</string>
+    <string name="logs_filter_errors">Erros</string>
+    <string name="logs_wrap">Quebrar linhas</string>
+    <string name="logs_no_errors">Sem erros nem avisos</string>
     <string name="edit_subscription">Editar assinatura</string>
     <string name="subscription_name">Nome</string>
     <string name="subscription_link_edit_hint">Ao mudar o link, a assinatura será baixada novamente</string>

@@ -352,6 +352,17 @@
     <string name="logs_level_hint">Right now the core logs only what the profile allows — usually just errors. Turn this on to see all events; it applies immediately</string>
     <string name="logs_level_on">The core logs everything, including debug events, even while the app is in the background. This uses battery, so it turns itself off after 24 hours</string>
     <string name="logs_follow">Jump to the newest lines</string>
+    <string name="logs_help_title">About the log</string>
+    <string name="logs_help_privacy">Privacy when exporting</string>
+    <string name="logs_help_privacy_text">When the log is shared, copied or saved, node addresses, keys and IDs are hidden. The sites you opened remain</string>
+    <string name="logs_verbose_off">Usually errors only</string>
+    <string name="logs_verbose_on">All events · off in 24 h</string>
+    <string name="logs_view_feed">Feed</string>
+    <string name="logs_view_text">Text</string>
+    <string name="logs_filter_all">All</string>
+    <string name="logs_filter_errors">Errors</string>
+    <string name="logs_wrap">Wrap lines</string>
+    <string name="logs_no_errors">No errors or warnings</string>
     <!-- Editing a subscription (stage 8.3) -->
     <string name="edit_subscription">Edit subscription</string>
     <string name="subscription_name">Name</string>

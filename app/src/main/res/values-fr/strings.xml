@@ -325,6 +325,17 @@
     <string name="logs_level_hint">Le moteur ne consigne actuellement que ce que le profil autorise, généralement les erreurs. Activez cette option pour voir tous les événements ; elle s’applique immédiatement</string>
     <string name="logs_level_on">Le moteur consigne tout, y compris les événements de débogage, même en arrière-plan. Cela consomme de la batterie : l’option se désactive donc automatiquement au bout de 24 heures</string>
     <string name="logs_follow">Aller aux dernières entrées</string>
+    <string name="logs_help_title">À propos du journal</string>
+    <string name="logs_help_privacy">Confidentialité à l’export</string>
+    <string name="logs_help_privacy_text">Quand le journal est envoyé, copié ou enregistré, les adresses des serveurs, les clés et les identifiants sont masqués. Les sites que vous avez ouverts restent</string>
+    <string name="logs_verbose_off">En général, seules les erreurs</string>
+    <string name="logs_verbose_on">Tous les événements · s’arrête dans 24 h</string>
+    <string name="logs_view_feed">Flux</string>
+    <string name="logs_view_text">Texte</string>
+    <string name="logs_filter_all">Tout</string>
+    <string name="logs_filter_errors">Erreurs</string>
+    <string name="logs_wrap">Renvoi à la ligne</string>
+    <string name="logs_no_errors">Ni erreur ni avertissement</string>
     <string name="edit_subscription">Modifier l’abonnement</string>
     <string name="subscription_name">Nom</string>
     <string name="subscription_link_edit_hint">Changer le lien relance le téléchargement</string>
