@@ -1172,7 +1172,11 @@ internal fun SheetButton(
     val height = if (compact) 48.dp else 56.dp
     val shownText = if (done) doneText!! else text
     val shownIcon = if (done) Symbols.Check else icon
-    val glint = if (LocalThemeDark.current) 0.12f else 0.18f
+    // The light on the fill's leading edge: soft and wide, easing in and easing off just before the edge, so the nose
+    // reads as a sheen rather than a whitish band (the owner, 01.12). It fades with the fill: left drawn while the fill
+    // went after a cancel, it flashed on the dark button's start.
+    val glint = if (LocalThemeDark.current) 0.07f else 0.10f
+    val glow by animateFloatAsState(if (filling && !done) 1f else 0f, tween(GLINT_FADE_MS), label = "Sheet button glint")
 
     val pill: @Composable (Modifier) -> Unit = { pillModifier -> Box(
         modifier = pillModifier.fillMaxWidth()
@@ -1226,13 +1230,17 @@ internal fun SheetButton(
                     ) {
                         if (matte != null) drawRect(matte) else drawRect(container)
                         // Air: a soft light on the fill's leading edge while it moves.
-                        if (floating != null && share > 0.001f && share < 0.999f) {
-                            val width = minOf(28.dp.toPx(), edge)
+                        if (floating != null && share > 0.001f && share < 0.999f && glow > 0f) {
+                            val width = minOf(GLINT_WIDTH.toPx(), edge)
                             val rtl = layoutDirection == LayoutDirection.Rtl
                             val lead = if (rtl) size.width - edge else edge
                             val tail = if (rtl) lead + width else lead - width
+                            val light = content.copy(alpha = glint * glow)
                             drawRect(
-                                Brush.horizontalGradient(listOf(Color.Transparent, content.copy(alpha = glint)), startX = tail, endX = lead),
+                                Brush.horizontalGradient(
+                                    *GLINT_STOPS.map { (at, strength) -> at to light.copy(alpha = light.alpha * strength) }.toTypedArray(),
+                                    startX = tail, endX = lead,
+                                ),
                                 topLeft = Offset(minOf(lead, tail), 0f),
                                 size = Size(width, size.height),
                             )
@@ -1275,6 +1283,12 @@ internal fun SheetButton(
 }
 
 private val SplitSize = tween<IntSize>(260, easing = FastOutSlowInEasing)
+
+private val GLINT_WIDTH = 44.dp
+private const val GLINT_FADE_MS = 150
+
+/** The glint's shape along its width, tail to edge: a smooth rise, its peak a little before the edge, a soft fall-off. */
+private val GLINT_STOPS = listOf(0f to 0f, 0.35f to 0.12f, 0.6f to 0.42f, 0.8f to 0.82f, 0.9f to 1f, 0.96f to 0.85f, 1f to 0.55f)
 
 @Composable
 private fun SheetButtonLabel(
