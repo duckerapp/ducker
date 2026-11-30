@@ -128,18 +128,22 @@ internal fun AirProbeScreen(
     var pickShown by remember { mutableStateOf(false) }
     val pick = { pickOpen = true; pickShown = true }
 
-    // «✓ Готово» for a moment after all twenty rounds, then «Замерить снова»; a stopped run goes back at once.
-    var beat by remember { mutableStateOf(false) }
-    val wasProbing = remember { booleanArrayOf(state.probing) }
+    // «✓ Готово» for a moment after all twenty rounds, then «Замерить снова»; a stopped run goes back at once. Shown in
+    // the very frame the run ends: set by an effect, it came a frame late, and the button showed its light track
+    // between the run and the beat. A run arms it; the effect ends it.
+    var beatOver by remember { mutableStateOf(true) }
+    val finished = !state.probing && state.done == state.planned
     LaunchedEffect(state.probing) {
-        val finished = wasProbing[0] && !state.probing && state.done == state.planned
-        wasProbing[0] = state.probing
-        beat = finished
-        if (finished) {
-            delay(DONE_BEAT_MS)
-            beat = false
+        when {
+            state.probing -> beatOver = false
+            finished && !beatOver -> {
+                delay(DONE_BEAT_MS)
+                beatOver = true
+            }
+            else -> beatOver = true
         }
     }
+    val beat = finished && !beatOver
 
     val fill = rememberProbeFill(state)
 

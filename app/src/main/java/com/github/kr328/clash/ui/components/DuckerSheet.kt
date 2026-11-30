@@ -1158,6 +1158,10 @@ internal fun SheetButton(
         tween(FILL_FADE_MS),
         label = "Sheet button matte fill",
     )
+    // Leaving the fill, the filled part stays on top while the track under it darkens back to the button's fill, then
+    // goes: dropped at once, the light track showed for the colours' fade («мигает белым», the owner, 30.11).
+    val leaving by animateFloatAsState(if (filling) 1f else 0f, tween(FILL_FADE_MS), label = "Sheet button fill leave")
+    val overlay = filling || leaving > 0f
     val edge = airEdge(if (filling) scheme.surface else container)
     // The pane glass: a glass button swells under a finger as Home's do, without a ripple.
     val press = if (pane != null || (redGlass && backdrop != null)) rememberGlassPress() else null
@@ -1206,7 +1210,7 @@ internal fun SheetButton(
 
         // Залитая часть — та же надпись другим цветом, обрезанная по доле: буквы на границе
         // заливки двухцветные и читаются по обе её стороны.
-        if (filling) {
+        if (overlay) {
             Box(
                 modifier = Modifier.matchParentSize().drawWithContent {
                     val share = fill?.invoke() ?: filled
@@ -1279,9 +1283,10 @@ private fun SheetButtonLabel(
     compact: Boolean = false,
 ) {
     // Надпись сменяется растворением, а не подменой: кнопка — то, куда человек
-    // смотрит в момент нажатия.
+    // смотрит в момент нажатия. The idle label is part of the key, so «✓ Готово» dissolves into the next one too; the
+    // busy one is not, so a count that changes while busy does not.
     AnimatedContent(
-        targetState = busy,
+        targetState = if (busy) null else text to icon,
         modifier = Modifier.padding(horizontal = if (compact) 12.dp else 20.dp),
         // Без обрезки по ширине: иначе новая надпись проявляется по буквам, как печатается.
         transitionSpec = {
@@ -1289,9 +1294,9 @@ private fun SheetButtonLabel(
                 .using(SizeTransform(clip = false))
         },
         label = "sheetButton",
-    ) { working ->
+    ) { idle ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (working && ring) {
+            if (idle == null && ring) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     color = color,
@@ -1301,13 +1306,13 @@ private fun SheetButtonLabel(
                 Spacer(Modifier.width(12.dp))
             }
 
-            if (!working && icon != null) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            idle?.second?.let {
+                Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
             }
 
             Text(
-                text = if (working) busyText else text,
+                text = idle?.first ?: busyText,
                 color = color,
                 style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
