@@ -53,6 +53,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import com.github.kr328.clash.ui.theme.airFieldNoticeColors
+import com.github.kr328.clash.ui.theme.AirFieldNoticeShape
+import com.github.kr328.clash.ui.features.FeatureIcon
+import com.github.kr328.clash.ui.components.SheetButton
 import com.github.kr328.clash.ui.theme.segments
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.AirNestedShape
@@ -110,6 +120,15 @@ internal fun LazyListScope.aboutItems(
     item(key = "about-card") { AboutCard(appVersion, coreVersion, compact, onSupport) }
     // The author right under the card, before the links (the owner, 24.11).
     item(key = "about-author") {
+        // Air: the author's links as rows, as the community's below them (the owner, 30.11).
+        if (LocalAirPalette.current != null) {
+            SettingsNavigationGroup(stringResource(R.string.about_author), compact) {
+                ProjectLinkRow("Telegram", Symbols.Send, AUTHOR, compact) { onLink(AUTHOR_TELEGRAM) }
+                SettingsNavigationDivider(compact)
+                ProjectLinkRow("GitHub", Symbols.Code, AUTHOR, compact) { onLink(AUTHOR_GITHUB) }
+            }
+            return@item
+        }
         SettingsNavigationGroup(stringResource(R.string.about_author), compact) {
             FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = if (compact) SettingsRowInset else 16.dp, vertical = 10.dp),
@@ -119,13 +138,8 @@ internal fun LazyListScope.aboutItems(
             ) {
                 Text(AUTHOR, Modifier.padding(end = 8.dp), style = if (compact) settingsTitleStyle() else MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (LocalAirPalette.current != null) {
-                        AirChip("Telegram") { onLink(AUTHOR_TELEGRAM) }
-                        AirChip("GitHub") { onLink(AUTHOR_GITHUB) }
-                    } else {
-                        Pill("Telegram", onClick = { onLink(AUTHOR_TELEGRAM) }, onCard = true)
-                        Pill("GitHub", onClick = { onLink(AUTHOR_GITHUB) }, onCard = true)
-                    }
+                    Pill("Telegram", onClick = { onLink(AUTHOR_TELEGRAM) }, onCard = true)
+                    Pill("GitHub", onClick = { onLink(AUTHOR_GITHUB) }, onCard = true)
                 }
             }
         }
@@ -174,7 +188,9 @@ internal fun LazyListScope.projectSupportItems(compact: Boolean, onLink: (String
         }
     }
     item(key = "mail") {
-        if (compact) {
+        if (LocalAirPalette.current != null) {
+            SupportLinkCard(Symbols.Email, stringResource(R.string.settings_project_mail), MAIL, onMail)
+        } else if (compact) {
             SettingsSurface(compact = true) {
                 SettingsNavigationRow(
                     stringResource(R.string.settings_project_mail), Symbols.Email, onMail,
@@ -233,7 +249,12 @@ private fun AboutCard(appVersion: String, coreVersion: String, compact: Boolean,
                 // «mihomo 1.19.34» names itself: no «Ядро» before it (the owner, 24.11).
                 if (coreVersion.isNotEmpty()) VersionChip(coreVersion)
             }
-            SupportButton(onClick = onSupport, compact = compact) {
+            // Air: the app's one main button, as «Замерить» (D-622).
+            if (LocalAirPalette.current != null) SheetButton(
+                text = stringResource(R.string.settings_project), busyText = "", busy = false, enabled = true,
+                onClick = onSupport, icon = Symbols.Favorite, graphite = true, modifier = Modifier.padding(top = 4.dp),
+            )
+            else SupportButton(onClick = onSupport, compact = compact) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Symbols.Favorite, contentDescription = null, modifier = Modifier.size(if (compact) SettingsIconSize else 20.dp))
                     Text(stringResource(R.string.settings_project), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge,
@@ -286,16 +307,14 @@ private fun VersionChip(text: String) {
 
 /**
  * Air's chip on a card: the light gray of its badges at body weight (the owner, 30.11: the Material plate read too
- * dark and its label too bold); [onClick] makes it a link.
+ * dark and its label too bold).
  */
 @Composable
-private fun AirChip(text: String, onClick: (() -> Unit)? = null) {
+private fun AirChip(text: String) {
     val scheme = MaterialTheme.colorScheme
     Text(
         text,
-        Modifier.clip(CircleShape).background(scheme.surfaceContainerHigh)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.clip(CircleShape).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 8.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = scheme.onSurface,
     )
@@ -303,6 +322,10 @@ private fun AirChip(text: String, onClick: (() -> Unit)? = null) {
 
 @Composable
 private fun CryptoBotCard(compact: Boolean, onOpen: () -> Unit) {
+    if (LocalAirPalette.current != null) {
+        SupportLinkCard(Symbols.SmartToy, stringResource(R.string.donate_cryptobot_open), stringResource(R.string.donate_cryptobot_hint), onOpen)
+        return
+    }
     if (compact) {
         SettingsSurface(compact = true) {
             SettingsNavigationRow(
@@ -365,6 +388,7 @@ private fun WalletCard(compact: Boolean) {
                 labels = DonationCoins.map { it.first },
                 selected = coinIndex,
                 onSelect = { coinIndex = it; networkIndex = 0 },
+                compact = true,
             )
             else FlowRow(
                 Modifier.fillMaxWidth().selectableGroup(),
@@ -384,6 +408,7 @@ private fun WalletCard(compact: Boolean) {
                     labels = networks.map { it.title },
                     selected = networks.indexOf(network),
                     onSelect = { networkIndex = it },
+                    compact = true,
                 )
                 else FlowRow(
                     Modifier.fillMaxWidth().selectableGroup(),
@@ -398,19 +423,26 @@ private fun WalletCard(compact: Boolean) {
                     }
                 }
             }
+            val copy = {
+                context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
+                    clipboard.setPrimaryClip(ClipData.newPlainText("$coin · ${network.label}", network.address))
+                    // Android 13+ already confirms clipboard copies itself.
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                }
+                Unit
+            }
+            if (air) {
+                AirAddress(network.address, copy)
+                AirNetworkWarning(stringResource(R.string.donate_only_network, coin, network.label))
+                return@Column
+            }
             SelectionContainer {
                 Text(
                     network.address,
-                    Modifier.fillMaxWidth().then(
-                        // Air: the tracks' gray and a nested corner, so the address belongs with the choices above it.
-                        LocalAirPalette.current?.let { air ->
-                            Modifier.clip(AirNestedShape).background(air.segments(LocalThemeDark.current).track)
-                        } ?: Modifier.plate(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium),
-                    )
+                    Modifier.fillMaxWidth().plate(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)
                         .padding(horizontal = SettingsRowInset, vertical = SettingsBodyInset),
-                    // Air: Onest Medium as Share's values (D-611); the glass style keeps the system monospace.
-                    style = if (LocalAirPalette.current != null) MachineValue else MaterialTheme.typography.bodyMedium,
-                    fontFamily = if (LocalAirPalette.current != null) null else FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.Monospace,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -426,13 +458,7 @@ private fun WalletCard(compact: Boolean) {
             }
             SupportButton(
                 compact = compact,
-                onClick = {
-                    context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
-                        clipboard.setPrimaryClip(ClipData.newPlainText("$coin · ${network.label}", network.address))
-                        // Android 13+ already confirms clipboard copies itself.
-                        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onClick = copy,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Symbols.ContentCopy, contentDescription = null, modifier = Modifier.size(if (compact) SettingsIconSize else 20.dp))
@@ -444,11 +470,82 @@ private fun WalletCard(compact: Boolean) {
     }
 }
 
+/**
+ * Air: the address on the tracks' gray, in Onest Medium as Share's values (D-611), selectable, with its copy circle at
+ * its end — the check for a moment after a copy (D-622, in place of the black button).
+ */
+@Composable
+private fun AirAddress(address: String, onCopy: () -> Unit) {
+    val air = checkNotNull(LocalAirPalette.current)
+    val scheme = MaterialTheme.colorScheme
+    var copiedNow by remember { mutableStateOf(false) }
+    LaunchedEffect(copiedNow) {
+        if (copiedNow) {
+            delay(COPIED_MS)
+            copiedNow = false
+        }
+    }
+    val label = stringResource(R.string.donate_copy)
+    Row(
+        Modifier.fillMaxWidth().clip(AirNestedShape).background(air.segments(LocalThemeDark.current).track)
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SelectionContainer(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(address, style = MachineValue, color = scheme.onSurface)
+        }
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainer)
+                .clickable(role = Role.Button) { onCopy(); copiedNow = true }
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (copiedNow) Symbols.Check else Symbols.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.onSurface)
+        }
+    }
+}
+
+/** Air: «only on this network» in the warning's amber, as the field notices (D-603): a wrong network loses the coins. */
+@Composable
+private fun AirNetworkWarning(text: String) {
+    val colors = airFieldNoticeColors(LocalThemeDark.current, warning = true)
+    Row(
+        Modifier.fillMaxWidth().clip(AirFieldNoticeShape).background(colors.fill).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Symbols.WarningAmber, contentDescription = null, modifier = Modifier.padding(top = 1.dp).size(16.dp), tint = colors.ink)
+        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 17.sp), fontWeight = FontWeight.Medium, color = colors.ink)
+    }
+}
+
+private const val COPIED_MS = 1500L
+
 @Composable
 private fun WalletLabel(text: String) {
     // Air: the page's own heading style, so «Монета» is no louder than «На кошелёк» above it.
     Text(text, style = if (LocalAirPalette.current != null) settingsHeadingStyle() else MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Air: a way to give as a card of its own, its icon on a circle as the features' cards (D-622). */
+@Composable
+private fun SupportLinkCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    SettingsSurface(compact = true) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FeatureIcon(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            Icon(Symbols.OpenInNew, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        }
+    }
 }
 
 /** A row of a settings group that opens a page outside the app. */
