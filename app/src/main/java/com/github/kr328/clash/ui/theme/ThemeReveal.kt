@@ -47,12 +47,9 @@ import kotlin.math.roundToInt
  * что именно сработало. Здесь последний кадр старой темы замирает поверх новой и
  * стирается растущим кругом из точки нажатия: волна идёт от угла, где стоит кнопка.
  */
-interface ThemeSwitch {
+fun interface ThemeSwitch {
     /** @param from центр волны в координатах корня окна. */
     fun toggle(from: Offset)
-
-    /** Any other recolouring under the same wave: Air's palette (D-634). */
-    fun reveal(from: Offset, change: () -> Unit)
 }
 
 val LocalThemeSwitch = staticCompositionLocalOf<ThemeSwitch?> { null }
@@ -67,7 +64,7 @@ fun ThemeReveal(onToggle: () -> Unit, content: @Composable () -> Unit) {
     val window = LocalActivity.current?.window
     val scope = rememberCoroutineScope()
     val radius = remember { Animatable(0f) }
-    val flip by rememberUpdatedState(onToggle)
+    val toggle by rememberUpdatedState(onToggle)
 
     var frozen by remember { mutableStateOf<ImageBitmap?>(null) }
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -78,11 +75,11 @@ fun ThemeReveal(onToggle: () -> Unit, content: @Composable () -> Unit) {
         // Not a state: a second press in the same frame must already see it.
         var running = false
 
-        fun run(from: Offset, change: () -> Unit) {
+        ThemeSwitch { from ->
             // Второе нажатие посреди наката оставило бы поверх экрана кадр, которому
             // уже нечего накрывать. Dropped from the press on: let through while the snapshot was
             // being taken, it ran a second switch beside the first, and the theme came back.
-            if (running) return
+            if (running) return@ThemeSwitch
 
             running = true
 
@@ -94,7 +91,7 @@ fun ThemeReveal(onToggle: () -> Unit, content: @Composable () -> Unit) {
 
                     frozen = window?.let { snapshot(it, area) }
 
-                    change()
+                    toggle()
 
                     // No picture of the old theme: it just switches, without a wave.
                     if (frozen == null) return@launch
@@ -111,11 +108,6 @@ fun ThemeReveal(onToggle: () -> Unit, content: @Composable () -> Unit) {
                     running = false
                 }
             }
-        }
-
-        object : ThemeSwitch {
-            override fun toggle(from: Offset) = run(from) { flip() }
-            override fun reveal(from: Offset, change: () -> Unit) = run(from, change)
         }
     }
 

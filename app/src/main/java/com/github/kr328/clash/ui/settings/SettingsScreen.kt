@@ -2,11 +2,7 @@ package com.github.kr328.clash.ui.settings
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.runtime.withFrameNanos
-import com.github.kr328.clash.ui.theme.LocalThemeSwitch
 import com.github.kr328.clash.ui.theme.airTint
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.github.kr328.clash.ui.components.drawAirSegmentPill
@@ -1512,8 +1508,8 @@ private const val TRAFFIC_WAVE = "wave"
 
 /**
  * Air's palettes (D-634): a round sample of each, its name beside the title as the backdrop's. The sample shows the hue
- * a few times stronger than the app wears it — at 40 % the five read as one gray. The ring moves at once; the palette
- * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
+ * a few times stronger than the app wears it — at 40 % the five read as one gray. A pick recolours at once, without the
+ * theme's wave: under its frozen frame the tinted button's unfolding could not be seen (the owner, 30.11).
  */
 @Composable
 private fun PaletteRow(
@@ -1532,18 +1528,12 @@ private fun PaletteRow(
     )
     val scheme = MaterialTheme.colorScheme
     val dark = LocalThemeDark.current
-    val switch = LocalThemeSwitch.current
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    // The tapped sample, ahead of the stored choice: the wave would otherwise hold the old check until it passed.
-    var pending by remember { mutableStateOf<String?>(null) }
-    val shown = pending ?: selected
-    LaunchedEffect(selected) { pending = null }
 
     Column {
         SettingsRow(
             stringResource(R.string.palette), compact = compact, icon = Symbols.Colors,
-            value = stringResource(names[shown] ?: R.string.palette_neutral),
+            value = stringResource(names[selected] ?: R.string.palette_neutral),
         )
         Row(
             Modifier.fillMaxWidth()
@@ -1552,25 +1542,16 @@ private fun PaletteRow(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SettingsStore.PALETTES.forEach { value ->
-                val chosen = value == shown
+                val chosen = value == selected
                 val label = stringResource(names.getValue(value))
-                var center by remember { mutableStateOf(Offset.Zero) }
                 Box(
                     // The chosen one: a ring in the palette's accent with a gap to the sample (the owner, 30.11). The
                     // whole ring takes the tap, with no ripple.
                     Modifier.size(PALETTE_SWATCH + (PALETTE_RING + PALETTE_GAP) * 2)
-                        .onGloballyPositioned { center = it.boundsInRoot().center }
                         .selectable(selected = chosen, interactionSource = null, indication = null, role = Role.RadioButton) {
                             if (chosen) return@selectable
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            pending = value
-                            if (switch == null) onSelect(value)
-                            else scope.launch {
-                                // Two frames: the moved ring drawn and shown before the wave's snapshot is read back.
-                                withFrameNanos {}
-                                withFrameNanos {}
-                                switch.reveal(center) { onSelect(value) }
-                            }
+                            onSelect(value)
                         }
                         .semantics { contentDescription = label }
                         .border(PALETTE_RING, if (chosen) scheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
