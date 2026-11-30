@@ -44,21 +44,13 @@ internal data class AirPalette(
  * its own — the running green, the warnings, the failure red — passes unchanged. Hues and chromas measured from the
  * owner's Gemini spec of 30.11.2026 (its 40 % intensity); Neutral keeps the accepted grays and has no tint.
  */
-internal data class AirTint(
-    val hue: Float,
-    val chroma: Float,
-    /** Home's power button in the light theme with «Цветная кнопка»: a calm mid tone (the owner's spec, 30.11). */
-    val lightButton: Color? = null,
-) {
+internal data class AirTint(val hue: Float, val chroma: Float) {
     private val cosHue = cos(Math.toRadians(hue.toDouble())).toFloat()
     private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
     private val cache = ConcurrentHashMap<Any, Any>()
 
     /** The same hue at a strength that shows: the palette samples, Home's petal, the optional power button. */
     val vivid: AirTint by lazy { copy(chroma = VIVID_CHROMA) }
-
-    /** [lightButton], or for the wallpaper's hue the same mid tone worked out (L ≈ 0.5, the spec's chroma ≈ 0.05). */
-    val powerButton: Color by lazy { lightButton ?: copy(chroma = BUTTON_CHROMA)(Color(0xFF6A6A6A)) }
 
     operator fun invoke(color: Color): Color {
         if (color.isUnspecified) return color
@@ -79,17 +71,16 @@ internal data class AirTint(
         const val DARK_RAMP = 0.3f
         const val LIGHT_RAMP = 0.1f
         const val VIVID_CHROMA = 0.045f
-        const val BUTTON_CHROMA = 0.05f
     }
 }
 
 /** The tint of a stored palette name, see [SettingsStore.palette]. */
 internal fun airTint(palette: String): AirTint? = when (palette) {
     // Mocha measured from the owner's spec of 30.11 (hue ≈ 60°, chroma ≈ 0.015 in the middle tones).
-    SettingsStore.PALETTE_MOCHA -> AirTint(60f, 0.016f, Color(0xFF755D4E))
-    SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f, Color(0xFF4E6E58))
-    SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f, Color(0xFF4D6880))
-    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.013f, Color(0xFF66587D))
+    SettingsStore.PALETTE_MOCHA -> AirTint(60f, 0.016f)
+    SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
+    SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
+    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.013f)
     else -> null
 }
 

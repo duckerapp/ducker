@@ -1907,13 +1907,7 @@ private fun AirConnectionButton(
     // Always the filled button, off too (D-623, the owner after the gray try: «все таки так лучше было»).
     // Neutral graphite unless Appearance's «Цветная кнопка» is on, then at the palette's sample strength (D-634).
     val gray = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
-    val tint = LocalAirPalette.current?.tint?.takeIf { LocalPaletteButton.current }
-    // Light: the palette's calm mid tone, lighter than graphite (the owner, 30.11); dark: the graphite in the hue.
-    val fill = when {
-        tint == null -> gray
-        dark -> tint.vivid(gray)
-        else -> tint.powerButton
-    }
+    val fill = if (LocalPaletteButton.current) LocalAirPalette.current.vivid(gray) else gray
     val ink = if (dark) Color(0xFF141414) else Color.White
     val shadowAlpha = if (dark) 0.27f else 0.13f
     // One curve drives the cookie's depth, the glyph's morph and the state scale.
