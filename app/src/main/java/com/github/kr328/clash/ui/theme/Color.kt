@@ -53,9 +53,9 @@ internal data class AirTint(
     val darkShare: Float = 1f,
     /**
      * The dark theme's chroma for its dark grays: one number read stronger in a warm hue (the owner, 01.12). Around
-     * #1B1B1B a step of 0.001 moves a channel by about half a level, so the cool hues need 0.007 to show at all.
+     * #1B1B1B a step of 0.001 moves a channel by about half a level; the cool hues take 0.009, the owner's pick after 0.007.
      */
-    val darkTheme: Float = 0.007f,
+    val darkTheme: Float = 0.009f,
 ) {
     private val cosHue = cos(Math.toRadians(hue.toDouble())).toFloat()
     private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
@@ -96,7 +96,7 @@ internal data class AirTint(
 internal fun airTint(palette: String): AirTint? = when (palette) {
     // One strength for every tinted palette (the owner, 30.11: «всем … по 0,012»). Chocolate after Mocha: milk and dark
     // chocolate sit at 50–57° in OKLCH, a touch redder than Mocha's coffee 60°.
-    // In dark the warm Chocolate shows at 0.0025, where the cool hues looked bare (the owner, 01.12): they take 0.007.
+    // In dark the warm Chocolate shows at 0.0025, where the cool hues looked bare (the owner, 01.12): they take 0.009.
     SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.012f, darkTheme = 0.0025f)
     SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
     SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
