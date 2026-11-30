@@ -1059,8 +1059,8 @@ private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modi
             style = style,
             fontFamily = if (LocalAirPalette.current != null) Onest else FontFamily.Default,
             fontWeight = FontWeight.Black,
-            // Air's Onest a touch tighter (the owner, 30.11).
-            letterSpacing = if (LocalAirPalette.current != null) 0.12.em else 0.14.em,
+            // Air's Onest tighter (the owner, 30.11, twice).
+            letterSpacing = if (LocalAirPalette.current != null) 0.09.em else 0.14.em,
             maxLines = 1,
         )
     }
