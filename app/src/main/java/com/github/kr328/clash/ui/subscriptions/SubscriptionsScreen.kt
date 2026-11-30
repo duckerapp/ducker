@@ -1795,16 +1795,16 @@ fun AddSubscriptionButton() {
 }
 
 /**
- * Air's other subscriptions and «+ Добавить»: in light the fill of Home's «Обновить» pill, lighter and so less tinted
- * than the page track (the owner, 01.12: the track's palette hue was loud); in dark that fill is above the active card,
- * so the page track stays.
+ * Air's other subscriptions and «+ Добавить»: in light the page's recess (#EAEAEA before the tint), seen on the page
+ * yet lighter and so less tinted than the track (the owner, 01.12: the track's hue was loud, Home's «Обновить» fill
+ * merged with the page); in dark the page track, which stays under the active card.
  */
 @Composable
 @ReadOnlyComposable
 private fun airQuietFill(air: AirPalette): Color =
-    if (LocalThemeDark.current) air.segments(true, onPage = true).track else MaterialTheme.colorScheme.surfaceContainerHigh
+    if (LocalThemeDark.current) air.segments(true, onPage = true).track else MaterialTheme.colorScheme.surfaceContainerLowest
 
-/** Air's «+ Добавить» beside «Другие подписки»: Home's «Обновить» pill — its fill, type, icon and ink. */
+/** Air's «+ Добавить» beside «Другие подписки»: the rows' fill; Home's «Обновить» pill's type, icon and ink. */
 @Composable
 private fun AirAddPill(onClick: () -> Unit) {
     val air = LocalAirPalette.current ?: return
