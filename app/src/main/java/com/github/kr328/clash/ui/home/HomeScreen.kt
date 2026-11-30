@@ -1704,16 +1704,17 @@ private fun AirConnectionCard(
                                 color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
                             )
                         }
-                        Spacer(Modifier.height(1.dp))
+                        // The ink gaps a quarter tighter (the owner, 30.11): 23 → 17 px under the status and 48 → 36 px
+                        // above the timer at 480 dpi. The protocol sits 1 dp into the status line's bottom padding.
                         Text(
                             text = protocol.orEmpty(),
-                            modifier = Modifier.padding(start = 1.5.dp),
+                            modifier = Modifier.padding(start = 1.5.dp).offset(y = (-1).dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (dark) Color(0xFF888888) else Color(0xFF8A8A8A),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(3.dp))
                         AirConnectionTimer(connection, metrics, dark, air.oled, shown)
                     }
                     AirConnectionButton(
