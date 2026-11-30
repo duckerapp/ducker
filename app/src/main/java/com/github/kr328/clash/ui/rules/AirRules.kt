@@ -79,13 +79,19 @@ internal fun AirRulesScreen(
     row: @Composable (UserRule) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxSize().screenInsets()) {
+    // With no rules the whole page is the card's white, its few words in the middle: a lone card on the gray page
+    // stood out of the style (the owner, 30.11).
+    val empty = rules.isEmpty()
+    Column(modifier.fillMaxSize().then(if (empty) Modifier.background(scheme.surfaceContainer) else Modifier).screenInsets()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RuleIconButton(Symbols.ArrowBack, stringResource(R.string.back), onBack, background = scheme.surfaceContainer)
+            RuleIconButton(
+                Symbols.ArrowBack, stringResource(R.string.back), onBack,
+                background = if (empty) scheme.surfaceContainerHigh else scheme.surfaceContainer,
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.rules_title), style = MaterialTheme.typography.headlineSmall)
                 Text(
@@ -145,30 +151,28 @@ private fun EmptyRules(onAdd: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.8f))
-            DuckerCard(Modifier.widthIn(max = 400.dp).fillMaxWidth(), shape = AirSheetGroupShape) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        Modifier.size(52.dp).background(air.sheetNestedSurface, RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Symbols.Tune, null, Modifier.size(24.dp))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        stringResource(R.string.rules_empty_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.rules_air_empty),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
-                        color = air.scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    AddRuleButton(onAdd)
+            Column(Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(52.dp).background(air.sheetNestedSurface, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Symbols.Tune, null, Modifier.size(24.dp))
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.rules_empty_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.rules_air_empty),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
+                    color = air.scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                AddRuleButton(onAdd)
             }
             Spacer(Modifier.weight(1.2f))
         }
@@ -182,7 +186,6 @@ private fun AddRuleButton(onClick: () -> Unit) {
         busyText = "",
         busy = false,
         enabled = true,
-        icon = Symbols.Add,
         onClick = onClick,
         graphite = true,
     )
