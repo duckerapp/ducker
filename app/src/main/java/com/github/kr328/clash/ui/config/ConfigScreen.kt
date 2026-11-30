@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.config
 
+import com.github.kr328.clash.ui.theme.AirPositive
 import com.github.kr328.clash.ui.components.AirShadow
 import com.github.kr328.clash.ui.components.duckerSoftShadow
 import com.github.kr328.clash.ui.theme.LocalAirPalette
@@ -1175,15 +1176,18 @@ private fun ResultPill(result: ConfigResult?, onLine: (Int) -> Unit, onDismiss: 
     val last = remember { arrayOfNulls<ConfigResult>(1) }
     if (result != null) last[0] = result
 
+    // Every result goes after [RESULT_MS], an error too (the owner, 01.12): a good one is cleared, an error only hides,
+    // so its line keeps the wavy mark in the code until it is fixed.
+    var hidden by remember(result) { mutableStateOf(false) }
     LaunchedEffect(result) {
-        if (result?.ok == true) {
+        if (result != null) {
             delay(RESULT_MS)
-            onDismiss()
+            if (result.ok) onDismiss() else hidden = true
         }
     }
 
     AnimatedVisibility(
-        visible = result != null,
+        visible = result != null && !hidden,
         modifier = modifier,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
@@ -1215,6 +1219,8 @@ private fun ResultContent(result: ConfigResult, onLine: (Int) -> Unit, onDismiss
     }
     val line = (result as? ConfigResult.Invalid)?.line
     val color = if (ok) scheme.onSurface else scheme.error
+    // Air: the check in the palette's running green, as «Активна» (the owner, 01.12).
+    val mark = if (ok && LocalAirPalette.current != null) AirPositive else color
 
     val backdrop = LocalGlassBackdrop.current
     Surface(
@@ -1411,7 +1417,8 @@ private fun SaveOption(icon: ImageVector, title: String, hint: String, onClick: 
 private const val MIN_TEXT = 9f
 private const val MAX_TEXT = 22f
 
-private const val RESULT_MS = 4000L
+/** A fifth under the 4 s it was (the owner, 01.12). */
+private const val RESULT_MS = 3200L
 
 /** Цвета редактора — из темы приложения; подсветка — спокойная, читаемая в обеих темах. */
 @Composable
