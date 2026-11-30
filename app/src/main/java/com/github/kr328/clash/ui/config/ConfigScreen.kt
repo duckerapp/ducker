@@ -432,7 +432,9 @@ fun ConfigScreen(
             if (!tvTyping) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (compact) 4.dp else if (bare) 8.dp else 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                    // Air: no gap of the column's own; the unfolding search and note carry theirs, so it folds with
+                    // them — two gaps at once in the swap, one dropped at its end, made a jump (the owner, 01.12).
+                    verticalArrangement = Arrangement.spacedBy(if (airBar) 0.dp else if (compact) 8.dp else 12.dp),
                 ) {
                     if (airBar) {
                         AirConfigHeader(
@@ -456,36 +458,40 @@ fun ConfigScreen(
                     // Search and the note unfold and fold in place, as Settings' tinted-button row (the owner, 01.12).
                     if (airBar) {
                         AnimatedVisibility(visible = searching, enter = AirUnfold, exit = AirFold) {
-                            AirConfigSearch(
-                                query = query,
-                                onQuery = {
-                                    query = it
-                                    val searcher = editor?.searcher
-                                    if (searcher != null) {
-                                        if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
-                                        else searcher.search(it, EditorSearcher.SearchOptions(true, false))
-                                    }
-                                },
-                                matches = matches,
-                                current = current,
-                                onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
-                                onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
-                                onClose = ::closeSearch,
-                                replacement = replacement,
-                                onReplacement = { replacement = it },
-                                onReplaceOne = ::replaceOne,
-                                onReplaceAll = ::replaceAll,
-                            )
+                            Box(Modifier.padding(top = 12.dp)) {
+                                AirConfigSearch(
+                                    query = query,
+                                    onQuery = {
+                                        query = it
+                                        val searcher = editor?.searcher
+                                        if (searcher != null) {
+                                            if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
+                                            else searcher.search(it, EditorSearcher.SearchOptions(true, false))
+                                        }
+                                    },
+                                    matches = matches,
+                                    current = current,
+                                    onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
+                                    onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
+                                    onClose = ::closeSearch,
+                                    replacement = replacement,
+                                    onReplacement = { replacement = it },
+                                    onReplaceOne = ::replaceOne,
+                                    onReplaceAll = ::replaceAll,
+                                )
+                            }
                         }
                         AnimatedVisibility(
                             visible = !searching && (state.fromSubscription || state.file != null) && !hintClosed,
                             enter = AirUnfold,
                             exit = AirFold,
                         ) {
-                            AirConfigBanner(
-                                stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
-                                onClose = { hintClosed = true },
-                            )
+                            Box(Modifier.padding(top = 12.dp)) {
+                                AirConfigBanner(
+                                    stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
+                                    onClose = { hintClosed = true },
+                                )
+                            }
                         }
                     } else if (!airBar && !bare && !compact) {
                         Header(
