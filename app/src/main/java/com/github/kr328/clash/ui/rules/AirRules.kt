@@ -379,7 +379,8 @@ internal fun RuleSystemFilter(text: String, selected: Boolean, onClick: () -> Un
     }
     val ink = if (selected) air.onPowerOn else air.scheme.onSurfaceVariant
     Box(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape).background(fill)
+        // The search field's corner beside it, not a lone oval (the owner, 30.11).
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(18.dp)).background(fill)
             .toggleable(selected, role = Role.Switch) { onClick() }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
