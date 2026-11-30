@@ -52,9 +52,9 @@ class AirTintTest {
     }
 
     @Test
-    fun `Mocha takes Sand's place in the row, at a coffee hue`() {
-        assertEquals(SettingsStore.PALETTE_MOCHA, SettingsStore.PALETTES[1])
-        assertEquals(60f, checkNotNull(airTint(SettingsStore.PALETTE_MOCHA)).hue)
+    fun `Chocolate takes Sand's place in the row, at a chocolate hue`() {
+        assertEquals(SettingsStore.PALETTE_CHOCOLATE, SettingsStore.PALETTES[1])
+        assertEquals(50f, checkNotNull(airTint(SettingsStore.PALETTE_CHOCOLATE)).hue)
     }
 
     @Test
