@@ -103,6 +103,7 @@ ICONS = [
     ("Speed", "speed", False, False),
     ("Star", "star", True, False),
     ("StarOutline", "star", False, False),
+    ("Colors", "colors", False, False),
     ("SupportAgent", "support_agent", False, False),
     ("SystemUpdate", "mobile_arrow_down", False, False),
     ("TaskAlt", "task_alt", False, False),

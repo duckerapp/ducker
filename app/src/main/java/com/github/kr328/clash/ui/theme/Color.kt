@@ -49,6 +49,9 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
     private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
     private val cache = ConcurrentHashMap<Any, Any>()
 
+    /** The same hue at a strength that shows: the palette samples, Home's petal, the optional power button. */
+    val vivid: AirTint by lazy { copy(chroma = VIVID_CHROMA) }
+
     operator fun invoke(color: Color): Color {
         if (color.isUnspecified) return color
         val lab = color.convert(ColorSpaces.Oklab)
@@ -67,6 +70,7 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
         const val GRAY_CHROMA = 0.004f
         const val DARK_RAMP = 0.3f
         const val LIGHT_RAMP = 0.1f
+        const val VIVID_CHROMA = 0.045f
     }
 }
 
@@ -81,6 +85,9 @@ internal fun airTint(palette: String): AirTint? = when (palette) {
 
 /** A fixed Air gray in the chosen palette; Neutral, or outside Air, as it is. */
 internal fun AirPalette?.tone(color: Color): Color = this?.tint?.invoke(color) ?: color
+
+/** A gray in the chosen palette's hue at [AirTint.vivid]; Neutral, or outside Air, as it is. */
+internal fun AirPalette?.vivid(color: Color): Color = this?.tint?.vivid?.invoke(color) ?: color
 
 internal val AirOledEdge = Color(0xFFFFFFFF).copy(alpha = 0.08f)
 

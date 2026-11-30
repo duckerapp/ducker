@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.settings
 
+import androidx.compose.runtime.withFrameNanos
 import com.github.kr328.clash.ui.theme.LocalThemeSwitch
 import com.github.kr328.clash.ui.theme.airTint
 import androidx.compose.ui.layout.boundsInRoot
@@ -1512,8 +1513,8 @@ private const val TRAFFIC_WAVE = "wave"
 
 /**
  * Air's palettes (D-634): a round sample of each, its name beside the title as the backdrop's. The sample shows the hue
- * a few times stronger than the app wears it — at 40 % the five read as one gray. A pick recolours under the theme's
- * wave from the sample.
+ * a few times stronger than the app wears it — at 40 % the five read as one gray. The check moves at once; the palette
+ * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
  */
 @Composable
 private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Boolean) {
@@ -1528,11 +1529,16 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
     val dark = LocalThemeDark.current
     val switch = LocalThemeSwitch.current
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    // The tapped sample, ahead of the stored choice: the wave would otherwise hold the old check until it passed.
+    var pending by remember { mutableStateOf<String?>(null) }
+    val shown = pending ?: selected
+    LaunchedEffect(selected) { pending = null }
 
     Column {
         SettingsRow(
-            stringResource(R.string.palette), compact = compact, icon = Symbols.Brush,
-            value = stringResource(names[selected] ?: R.string.palette_neutral),
+            stringResource(R.string.palette), compact = compact, icon = Symbols.Colors,
+            value = stringResource(names[shown] ?: R.string.palette_neutral),
         )
         Row(
             Modifier.fillMaxWidth()
@@ -1541,20 +1547,25 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SettingsStore.PALETTES.forEach { value ->
-                val chosen = value == selected
+                val chosen = value == shown
                 val label = stringResource(names.getValue(value))
                 var center by remember { mutableStateOf(Offset.Zero) }
                 Box(
-                    Modifier.size(PALETTE_SWATCH + 8.dp)
+                    Modifier.size(PALETTE_SWATCH)
                         .onGloballyPositioned { center = it.boundsInRoot().center }
-                        .border(2.dp, if (chosen) scheme.onSurface else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                        .padding(4.dp)
                         .clip(CircleShape)
                         .background(paletteSample(value, dark))
                         .selectable(selected = chosen, interactionSource = null, indication = paneIndication(), role = Role.RadioButton) {
                             if (chosen) return@selectable
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            switch?.reveal(center) { onSelect(value) } ?: onSelect(value)
+                            pending = value
+                            if (switch == null) onSelect(value)
+                            else scope.launch {
+                                // Two frames: the moved check drawn and shown before the wave's snapshot is read back.
+                                withFrameNanos {}
+                                withFrameNanos {}
+                                switch.reveal(center) { onSelect(value) }
+                            }
                         }
                         .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,
@@ -1566,14 +1577,13 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
     }
 }
 
-/** A palette's sample: a mid gray of the theme in the palette's hue at [PALETTE_SAMPLE_CHROMA]; Neutral stays gray. */
+/** A palette's sample: a mid gray of the theme in the palette's hue at [AirTint.vivid]; Neutral stays gray. */
 private fun paletteSample(palette: String, dark: Boolean): androidx.compose.ui.graphics.Color {
     val gray = androidx.compose.ui.graphics.Color(if (dark) 0xFF5C5C5C else 0xFFD4D4D4)
-    return airTint(palette)?.copy(chroma = PALETTE_SAMPLE_CHROMA)?.invoke(gray) ?: gray
+    return airTint(palette)?.vivid?.invoke(gray) ?: gray
 }
 
-private val PALETTE_SWATCH = 40.dp
-private const val PALETTE_SAMPLE_CHROMA = 0.045f
+private val PALETTE_SWATCH = 44.dp
 
 @Composable
 private fun SectionTitle(text: String) {
