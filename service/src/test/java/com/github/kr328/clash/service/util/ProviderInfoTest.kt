@@ -85,6 +85,13 @@ class ProviderInfoTest {
         assertFalse(ProviderInfo.of(emptyMap()).shareOff)
     }
 
+    @Test
+    fun `the wordmark hides only on ducker-wordmark off (D-634)`() {
+        assertTrue(ProviderInfo.of(mapOf("Ducker-Wordmark" to " Off ")).wordmarkHidden)
+        assertFalse(ProviderInfo.of(mapOf("ducker-wordmark" to "on")).wordmarkHidden)
+        assertFalse(ProviderInfo.of(emptyMap()).wordmarkHidden)
+    }
+
     private val link = "https://sub.example.com/sub/TOKEN"
     private val mirror = "https://sub2.example.net/sub/TOKEN"
 

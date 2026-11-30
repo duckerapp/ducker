@@ -727,6 +727,8 @@
     <string name="donate_only_network">Отправляйте %1$s только в сети %2$s. Из другой сети перевод не дойдёт.</string>
     <string name="settings_category_updates">Обновления</string>
     <string name="settings_oled_short">Для OLED-экранов</string>
+    <string name="wordmark">Надпись DUCKER</string>
+    <string name="wordmark_hint">В шапке «Главной»</string>
     <string name="settings_dynamic_color_short">Цвета из ваших обоев</string>
     <string name="settings_update_tap">Нажмите, чтобы проверить</string>
     <string name="settings_community_short">Вопросы и обсуждения</string>

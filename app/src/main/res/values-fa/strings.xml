@@ -696,6 +696,8 @@
     <string name="donate_only_network">%1$s را فقط در شبکه %2$s بفرستید. انتقال از شبکه دیگر نمی‌رسد.</string>
     <string name="settings_category_updates">به‌روزرسانی‌ها</string>
     <string name="settings_oled_short">برای صفحه‌های OLED</string>
+    <string name="wordmark">عنوان DUCKER</string>
+    <string name="wordmark_hint">بالای «خانه»</string>
     <string name="settings_dynamic_color_short">رنگ‌ها از تصویر زمینه</string>
     <string name="settings_update_tap">برای بررسی بزنید</string>
     <string name="settings_community_short">پرسش و گفتگو</string>

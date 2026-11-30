@@ -149,6 +149,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -929,9 +931,14 @@ internal fun RowScope.BrandTitle(profile: Profile?, onBird: (() -> Unit)? = null
     if (brand != null) {
         BrandName(brand, style.copy(fontWeight = FontWeight.Bold), Modifier.weight(1f), taps)
     } else {
-        Wordmark(style, Modifier.weight(1f), taps)
+        // Hidden by the person or by the provider's `ducker-wordmark: off` (D-634): still laid out, so the header keeps
+        // its height, and still taking the taps, so the egg stays where it was.
+        Wordmark(style, Modifier.weight(1f), taps, shown = LocalWordmark.current && profile?.wordmarkHidden != true)
     }
 }
+
+/** DUCKER in Home's header, as Appearance's switch says (D-634). */
+internal val LocalWordmark = staticCompositionLocalOf { true }
 
 /**
  * Six quick taps open Ducker Bird ([onBird]). The first is felt as nothing — a single tap on the title stays a plain tap —
@@ -1050,12 +1057,12 @@ private val BRAND_FLOOR = 16.sp
  * написано — в чёрно-белом стиле это единственный способ сделать шапку заметной.
  */
 @Composable
-private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modifier = Modifier) {
+private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modifier = Modifier, shown: Boolean = true) {
     // The room around the word is not part of it: only the word takes the taps.
     Box(modifier) {
         Text(
             text = "DUCKER",
-            modifier = taps,
+            modifier = if (shown) taps else taps.alpha(0f).clearAndSetSemantics {},
             style = style,
             fontFamily = if (LocalAirPalette.current != null) Onest else FontFamily.Default,
             fontWeight = FontWeight.Black,

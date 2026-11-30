@@ -45,6 +45,8 @@ data class Profile(
     val buyUrl: String = "",
     val overrideUser: Boolean = false,
     val globalHidden: Boolean = false,
+    /** `ducker-wordmark: off` (D-634). */
+    val wordmarkHidden: Boolean = false,
     val refillAt: Long = 0,
     val hwidBlocked: Boolean = false,
     val hwidReason: String = "",

@@ -701,6 +701,8 @@
     <string name="donate_only_network">Envie %1$s somente pela rede %2$s. Uma transferência de outra rede não chegará.</string>
     <string name="settings_category_updates">Atualizações</string>
     <string name="settings_oled_short">Para telas OLED</string>
+    <string name="wordmark">Título DUCKER</string>
+    <string name="wordmark_hint">No topo do Início</string>
     <string name="settings_dynamic_color_short">Cores do seu papel de parede</string>
     <string name="settings_update_tap">Toque para verificar</string>
     <string name="settings_community_short">Perguntas e conversas</string>

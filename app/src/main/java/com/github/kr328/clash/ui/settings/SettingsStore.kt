@@ -37,6 +37,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC, false)
         set(value) = prefs.edit().putBoolean(KEY_DYNAMIC, value).apply()
 
+    /** DUCKER in Home's header; off leaves the header empty where no provider brand stands (D-634). */
+    var wordmark: Boolean
+        get() = prefs.getBoolean(KEY_WORDMARK, true)
+        set(value) = prefs.edit().putBoolean(KEY_WORDMARK, value).apply()
+
     /** New key: absent on both fresh and existing installations, so access starts disabled. */
     var allowExternalControl: Boolean
         get() = prefs.getBoolean(KEY_EXTERNAL_CONTROL, false)
@@ -125,6 +130,7 @@ class SettingsStore(context: Context) {
         private const val KEY_THEME_TV = "theme_tv"
         private const val KEY_OLED = "oled"
         private const val KEY_DYNAMIC = "dynamic_color"
+        private const val KEY_WORDMARK = "wordmark"
         private const val KEY_HIDE_RECENTS = "hide_from_recents"
         private const val KEY_LOCK_SENSITIVE = "lock_sensitive"
         private const val KEY_EXTERNAL_CONTROL = "allow_external_control"

@@ -715,6 +715,8 @@
     <string name="donate_only_network">أرسل %1$s عبر شبكة %2$s فقط. التحويل من شبكة أخرى لن يصل.</string>
     <string name="settings_category_updates">التحديثات</string>
     <string name="settings_oled_short">لشاشات OLED</string>
+    <string name="wordmark">عنوان DUCKER</string>
+    <string name="wordmark_hint">في أعلى «الرئيسية»</string>
     <string name="settings_dynamic_color_short">ألوان من خلفيتك</string>
     <string name="settings_update_tap">اضغط للتحقق</string>
     <string name="settings_community_short">أسئلة ونقاشات</string>

@@ -75,6 +75,7 @@ class SettingsViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         theme = ours.theme, oled = ours.oled, dynamicColor = ours.dynamicColor,
+                        wordmark = ours.wordmark,
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
                         glassBackdrop = ours.glassBackdrop, glassBlurBoost = ours.glassBlurBoost,
@@ -107,6 +108,7 @@ class SettingsViewModel : ViewModel() {
                         .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag().orEmpty(),
                     oled = ours.oled,
                     dynamicColor = ours.dynamicColor,
+                    wordmark = ours.wordmark,
                     style = ours.style,
                     glassBackdrop = ours.glassBackdrop,
                     glassBlurBoost = ours.glassBlurBoost,
@@ -183,6 +185,11 @@ class SettingsViewModel : ViewModel() {
     fun setOled(context: Context, value: Boolean) = edit(context) { it.oled = value }
 
     fun setDynamicColor(context: Context, value: Boolean) = edit(context) { it.dynamicColor = value }
+
+    fun setWordmark(context: Context, value: Boolean) {
+        _state.update { it.copy(wordmark = value) }
+        SettingsStore(context).wordmark = value
+    }
 
     /**
      * The look and the glass's settings: the state first, so the screen behind follows the finger as with the theme,

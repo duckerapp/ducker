@@ -690,6 +690,8 @@
     <string name="donate_only_network">Kirim %1$s hanya lewat jaringan %2$s. Transfer dari jaringan lain tidak akan sampai.</string>
     <string name="settings_category_updates">Pembaruan</string>
     <string name="settings_oled_short">Untuk layar OLED</string>
+    <string name="wordmark">Judul DUCKER</string>
+    <string name="wordmark_hint">Di atas Beranda</string>
     <string name="settings_dynamic_color_short">Warna dari wallpaper</string>
     <string name="settings_update_tap">Ketuk untuk memeriksa</string>
     <string name="settings_community_short">Tanya jawab dan diskusi</string>

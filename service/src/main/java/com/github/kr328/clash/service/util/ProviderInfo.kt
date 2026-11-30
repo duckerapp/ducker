@@ -32,6 +32,8 @@ data class ProviderInfo(
     val localProxyOff: Boolean = false,
     /** `ducker-share: off` — keep «Раздача по Wi-Fi» closed (D-471). */
     val shareOff: Boolean = false,
+    /** `ducker-wordmark: off` — no DUCKER in Home's header where no brand name stands (D-634). */
+    val wordmarkHidden: Boolean = false,
     /** `ducker-mobile-group` — the group for «Мобильная сеть» when the config's `ducker: {mobile-group}` names none (D-534). */
     val mobileGroup: String = "",
     /** The provider's «Мобильная сеть» list, worked out where the download is committed (D-534); empty — no preset. */
@@ -120,6 +122,7 @@ data class ProviderInfo(
                 globalHidden = h["ducker-global"]?.trim()?.equals("off", true) == true,
                 localProxyOff = h["ducker-local-proxy"]?.trim()?.equals("off", true) == true,
                 shareOff = h["ducker-share"]?.trim()?.equals("off", true) == true,
+                wordmarkHidden = h["ducker-wordmark"]?.trim()?.equals("off", true) == true,
                 mobileGroup = h["ducker-mobile-group"].decode().trim(),
                 updateIntervalHours = h["profile-update-interval"]?.trim()?.toIntOrNull()
                     ?.takeIf { it > 0 } ?: 0,

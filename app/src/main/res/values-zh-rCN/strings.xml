@@ -690,6 +690,8 @@
     <string name="donate_only_network">%1$s 只能通过 %2$s 网络发送。从其他网络转账将无法到账。</string>
     <string name="settings_category_updates">更新</string>
     <string name="settings_oled_short">适用于 OLED 屏幕</string>
+    <string name="wordmark">DUCKER 标题</string>
+    <string name="wordmark_hint">显示在首页顶部</string>
     <string name="settings_dynamic_color_short">取自壁纸的颜色</string>
     <string name="settings_update_tap">点按检查</string>
     <string name="settings_community_short">提问与交流</string>

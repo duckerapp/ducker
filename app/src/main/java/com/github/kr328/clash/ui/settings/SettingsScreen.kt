@@ -170,6 +170,8 @@ data class SettingsState(
     val language: String = "",
     val oled: Boolean = false,
     val dynamicColor: Boolean = false,
+    /** DUCKER in Home's header (D-634), see [SettingsStore.wordmark]. */
+    val wordmark: Boolean = true,
     /** The look, Air or glass, and the glass's settings, see [SettingsStore.style]. */
     val style: String = SettingsStore.STYLE_AIR,
     val glassBackdrop: String = SettingsStore.BACKDROPS.first(),
@@ -242,6 +244,7 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onOled: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onWordmark: (Boolean) -> Unit,
     onStyle: (String) -> Unit,
     onGlassBackdrop: (String) -> Unit,
     onGlassBlurBoost: (Int) -> Unit,
@@ -542,6 +545,18 @@ fun SettingsScreen(
                                     subtitle = stringResource(if (compact) R.string.settings_dynamic_color_short else R.string.dynamic_color_hint),
                                     checked = state.dynamicColor,
                                     onChange = onDynamicColor, icon = Symbols.Palette, compact = compact,
+                                )
+                            }
+                        })
+
+                        // DUCKER in Home's header, every style (D-634).
+                        settingsRows("appearance-home", compact = compact, rows = buildList {
+                            add {
+                                SwitchRow(
+                                    title = stringResource(R.string.wordmark),
+                                    subtitle = stringResource(R.string.wordmark_hint),
+                                    checked = state.wordmark,
+                                    onChange = onWordmark, icon = Symbols.TextFields, compact = compact,
                                 )
                             }
                         })

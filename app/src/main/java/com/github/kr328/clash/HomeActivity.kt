@@ -61,6 +61,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.github.kr328.clash.ui.home.ThemeButton
 import com.github.kr328.clash.ui.home.BrandTitle
+import com.github.kr328.clash.ui.home.LocalWordmark
 import com.github.kr328.clash.ui.components.TvTool
 import com.github.kr328.clash.ui.components.DuckerConfirmSheet
 import com.github.kr328.clash.ui.components.tvCanvas
@@ -459,7 +460,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 val tuning = remember(tv) {
                     if (!tv && glassSupported && packageName == GLASS_TUNING_PACKAGE) GlassTuning(applicationContext) else null
                 }
-                CompositionLocalProvider(LocalGlassTuning provides tuning) {
+                CompositionLocalProvider(LocalGlassTuning provides tuning, LocalWordmark provides settingsState.wordmark) {
                 val pagerState = rememberPagerState { TABS }
                 val scope = rememberCoroutineScope()
                 val focusManager = LocalFocusManager.current
@@ -1538,6 +1539,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
                                 onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
                                 onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
+                                onWordmark = { settingsViewModel.setWordmark(this@HomeActivity, it) },
                                 onStyle = { settingsViewModel.setStyle(this@HomeActivity, it) },
                                 onGlassBackdrop = { settingsViewModel.setGlassBackdrop(this@HomeActivity, it) },
                                 onGlassBlurBoost = { settingsViewModel.setGlassBlurBoost(this@HomeActivity, it) },
