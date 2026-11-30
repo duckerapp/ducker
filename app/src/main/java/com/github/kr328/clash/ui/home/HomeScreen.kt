@@ -1689,7 +1689,7 @@ private fun AirConnectionCard(
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer, contentColor = scheme.onSurface),
     ) {
         Box(Modifier.fillMaxWidth().clip(HeroInner)) {
-            AirConnectionWave(connection, on, dark, air.oled, shown, Modifier.matchParentSize())
+            AirConnectionWave(connection, on, shown, Modifier.matchParentSize())
             Column(
                 Modifier.fillMaxWidth().zIndex(1f)
                     .padding(start = AirHomeControlInset, end = AirHomeControlInset,
@@ -2101,8 +2101,6 @@ private fun airPowerRotation(spinning: Boolean, shown: Boolean): State<Float> {
 private fun AirConnectionWave(
     connection: AirConnection,
     on: Boolean,
-    dark: Boolean,
-    oled: Boolean,
     shown: Boolean,
     modifier: Modifier,
 ) {
@@ -2117,15 +2115,9 @@ private fun AirConnectionWave(
         lastOn[0] = on
         turn.animateTo(turn.targetValue + if (on) 360f / 7 else -360f / 7, AirWaveTurnSpec)
     }
-    val activeAlpha = if (oled) 0.06f else if (dark) 0.055f else 0.04f
-    // The card a step darker (dark: lighter), as the old black or white at [activeAlpha], then in the palette's hue at
-    // its sample strength: at the app's own chroma a 4 % petal showed no hue (the owner, 30.11: «красить всегда»).
-    // Drawn opaque at the wave's opacity: the same as the old overlay on the card, which is all it lies on.
-    val air = LocalAirPalette.current
-    val card = MaterialTheme.colorScheme.surfaceContainer
-    val color = remember(air, card, dark, activeAlpha) {
-        air.vivid(lerp(card, if (dark) Color.White else Color.Black, activeAlpha))
-    }
+    // The page's own color on the card, so it follows the palette as the page does (the owner, 30.11: the sample's
+    // strength was too much). Opaque at the wave's opacity: it lies on the card alone.
+    val color = MaterialTheme.colorScheme.background
 
     Box(modifier.drawWithCache {
         // Use the button's rounded layout pixels as the origin for the wave offsets.
