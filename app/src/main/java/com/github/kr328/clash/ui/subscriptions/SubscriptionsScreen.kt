@@ -85,6 +85,7 @@ import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.theme.AirSheetGroupShape
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.proxyTiles
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ButtonDefaults
@@ -1376,7 +1377,8 @@ private fun AirUpdateRow(updatedAt: Long?, updating: Boolean, failed: Boolean, f
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
-            color = scheme.onSurfaceVariant,
+            // The proxy tiles' protocol gray (the owner, 30.11).
+            color = LocalAirPalette.current?.proxyTiles(LocalThemeDark.current)?.protocol ?: scheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
