@@ -11,16 +11,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +63,6 @@ import androidx.compose.ui.unit.sp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.ui.components.AirChoiceTrack
-import com.github.kr328.clash.ui.components.DuckerShadowOutsets
 import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.Icon
 import com.github.kr328.clash.ui.components.ScreenHeader
@@ -87,6 +83,16 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.airFieldNoticeColors
 import com.github.kr328.clash.ui.theme.airHairline
+import com.github.kr328.clash.ui.theme.segments
+import com.github.kr328.clash.ui.components.drawAirSegmentTrack
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -112,6 +118,13 @@ internal fun AirLogsScreen(
     var helpOpen by remember { mutableStateOf(false) }
     var helpShown by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    // The first lines come with the first batch, up to 300 ms in: «Очистить» stays as it will be with them rather than
+    // turning from pale to rose as the log opens (the owner, 30.11); an empty log pales it after that.
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(CLEAR_SETTLE_MS)
+        settled = true
+    }
     LaunchedEffect(copied) {
         if (copied) {
             delay(COPIED_MS)
@@ -138,18 +151,16 @@ internal fun AirLogsScreen(
             checked = verbose, enabled = true, onChange = onVerbose,
         )
 
-        // Выгрузка доступна и с пустым экраном: в ней справка о телефоне и записи самописца (D-111).
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-            ActionTile(Symbols.IosShare, stringResource(R.string.logs_share), onShare)
-            ActionTile(
-                if (copied) Symbols.Check else Symbols.ContentCopy, stringResource(R.string.logs_copy),
-                { onCopy(); copied = true },
+        // The exports on the log card's head (D-630). Выгрузка доступна и с пустым экраном: в ней справка о телефоне и
+        // записи самописца (D-111).
+        LogCard(state, settled, Modifier.weight(1f)) {
+            ActionPill(stringResource(R.string.logs_share), onShare)
+            ActionPill(stringResource(R.string.logs_copy), { onCopy(); copied = true }, done = copied)
+            ActionPill(stringResource(R.string.logs_save), onSave)
+            ActionPill(
+                stringResource(R.string.logs_clear), onClear, enabled = state.lines.isNotEmpty() || !settled, danger = true,
             )
-            ActionTile(Symbols.FileDownload, stringResource(R.string.logs_save), onSave)
-            ActionTile(Symbols.DeleteOutline, stringResource(R.string.logs_clear), onClear, enabled = state.lines.isNotEmpty(), danger = true)
         }
-
-        LogCard(state, Modifier.weight(1f))
     }
 
     if (helpShown) AirSettingsHelp(
@@ -164,32 +175,70 @@ internal fun AirLogsScreen(
     )
 }
 
-/** An export as a tile: its icon over a short label; «Очистить» in the error's rose. */
+/**
+ * An export as a pill on the log card's head (the owner, 30.11, D-630): the views' and filter's gray track and their
+ * 11 sp label, «Очистить» in the error's rose; under a finger the track's white pill comes up. [done] — «Копировать»
+ * just copied: the label gives way to a check.
+ */
 @Composable
-private fun RowScope.ActionTile(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
-    val scheme = MaterialTheme.colorScheme
-    val ink = if (danger) airFieldNoticeColors(LocalThemeDark.current, warning = false).ink else scheme.onSurface
-    Column(
-        Modifier.weight(1f).fillMaxHeight()
-            .graphicsLayer {
-                alpha = if (enabled) 1f else DISABLED_ALPHA
-                outsets = DuckerShadowOutsets
+private fun RowScope.ActionPill(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    done: Boolean = false,
+) {
+    val air = LocalAirPalette.current ?: return
+    val dark = LocalThemeDark.current
+    val colors = air.segments(dark)
+    val ink = if (danger) airFieldNoticeColors(dark, warning = false).ink else MaterialTheme.colorScheme.onSurface
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val lift by animateFloatAsState(
+        if (pressed) 1f else 0f, tween(if (pressed) 90 else 240), label = "Log action press",
+    )
+    val shade by animateFloatAsState(if (enabled) 1f else DISABLED_ALPHA, tween(220), label = "Log action enabled")
+    Box(
+        Modifier.weight(1f).height(ACTION_HEIGHT)
+            .graphicsLayer { alpha = shade }
+            .drawBehind {
+                drawAirSegmentTrack(colors, air.oled, Offset.Zero, size)
+                if (lift > 0f) {
+                    val inset = ACTION_INSET.toPx()
+                    val pill = Size(size.width - 2 * inset, size.height - 2 * inset)
+                    val fill = colors.pill.copy(alpha = colors.pill.alpha * lift)
+                    drawRoundRect(fill, Offset(inset, inset), pill, CornerRadius(pill.height / 2))
+                }
             }
-            .featureCard(TileShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = TILE_HEIGHT)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            .clip(CircleShape)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = ink)
-        // 11 sp, the toolbar's size below: at 12 the labels filled the tiles edge to edge (the owner, 30.11).
-        FitLabel(label, MaterialTheme.typography.labelSmall.copy(textAlign = TextAlign.Center), color = ink)
+        AnimatedContent(
+            targetState = done,
+            transitionSpec = {
+                ((fadeIn(tween(200, delayMillis = 60)) + scaleIn(tween(260, delayMillis = 60), initialScale = 0.6f)) togetherWith
+                    fadeOut(tween(120))).using(null)
+            },
+            contentAlignment = Alignment.Center,
+            label = "Log action label",
+        ) { copied ->
+            if (copied) {
+                Icon(Symbols.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = ink)
+            } else {
+                FitLabel(
+                    label,
+                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+                    color = ink,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun LogCard(state: LogsState, modifier: Modifier) {
+private fun LogCard(state: LogsState, settled: Boolean, modifier: Modifier, actions: @Composable RowScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalThemeDark.current
     var feed by rememberSaveable { mutableStateOf(true) }
@@ -213,6 +262,7 @@ private fun LogCard(state: LogsState, modifier: Modifier) {
     val card = scheme.surfaceContainer
 
     Column(modifier.fillMaxWidth().featureCard()) {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AirChoiceTrack(
                 listOf(stringResource(R.string.logs_view_feed), stringResource(R.string.logs_view_text)),
@@ -226,10 +276,17 @@ private fun LogCard(state: LogsState, modifier: Modifier) {
         HorizontalDivider(color = hairline)
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (count == 0) {
+            // «Журнал пуст» only once the first batch has had its time: it showed for a moment on every opening
+            // (the owner, 30.11). A filter that leaves nothing says so at once.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = count == 0 && (settled || lines.isNotEmpty()),
+                modifier = Modifier.align(Alignment.Center),
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(120)),
+            ) {
                 Text(
                     stringResource(if (lines.isEmpty()) R.string.logs_empty else R.string.logs_no_errors),
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    modifier = Modifier.padding(24.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -372,9 +429,10 @@ private val Console = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12
 private val TagShape = RoundedCornerShape(5.dp)
 
 /** The export tiles as the owner's concept (30.11): 50 dp tall, a 16 dp corner, 10 dp apart (12 was a little wide). */
-private val TileShape = RoundedCornerShape(16.dp)
-private val TILE_HEIGHT = 50.dp
-private val TILE_GAP = 10.dp
+/** The compact track's height: its 30 dp buttons and 4 dp around them ([AirChoiceTrack]). */
+private val ACTION_HEIGHT = 38.dp
+private val ACTION_INSET = 4.dp
 private val EDGE_FADE = 20.dp
 private const val COPIED_MS = 1500L
+private const val CLEAR_SETTLE_MS = 600L
 private const val DISABLED_ALPHA = 0.4f
