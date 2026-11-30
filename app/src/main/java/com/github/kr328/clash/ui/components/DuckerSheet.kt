@@ -319,6 +319,10 @@ internal fun DuckerSheet(
         // измерена, панель стоит за нижним краем.
         var height by remember { mutableFloatStateOf(0f) }
         var offset by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+        // A kept sheet built closed (Home's node sheet, built ahead, D-625) hides its window before its first frame:
+        // hidden only by the effect below, the window drew a frame or two and its top showed over the dock as the app
+        // started (the owner, 30.11). The first open shows it to be measured, as for any kept window not laid out yet.
+        if (keep && !open && height == 0f) SideEffect { window?.decorView?.visibility = View.GONE }
         var motion by remember { mutableStateOf<Job?>(null) }
         var exitVelocity by remember { mutableStateOf<Float?>(null) }
         val gestureDensity by rememberUpdatedState(LocalDensity.current.density)
