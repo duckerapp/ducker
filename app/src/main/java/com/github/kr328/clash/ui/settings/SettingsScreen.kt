@@ -1530,7 +1530,7 @@ private const val TRAFFIC_WAVE = "wave"
 
 /**
  * Air's palettes (D-634): a round sample of each, its name beside the title as the backdrop's. The sample shows the hue
- * a few times stronger than the app wears it — at 40 % the five read as one gray. The check moves at once; the palette
+ * a few times stronger than the app wears it — at 40 % the five read as one gray. The ring moves at once; the palette
  * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
  */
 @Composable
@@ -1568,30 +1568,30 @@ private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: B
                 val label = stringResource(names.getValue(value))
                 var center by remember { mutableStateOf(Offset.Zero) }
                 Box(
-                    Modifier.size(PALETTE_SWATCH)
+                    // The chosen one: a ring in the palette's accent with a gap to the sample (the owner, 30.11). The
+                    // whole ring takes the tap, with no ripple.
+                    Modifier.size(PALETTE_SWATCH + (PALETTE_RING + PALETTE_GAP) * 2)
                         .onGloballyPositioned { center = it.boundsInRoot().center }
-                        .clip(CircleShape)
-                        .background(paletteSample(value, dark))
-                        // A hairline keeps the light samples' edge on the white card.
-                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape)
-                        .selectable(selected = chosen, interactionSource = null, indication = paneIndication(), role = Role.RadioButton) {
+                        .selectable(selected = chosen, interactionSource = null, indication = null, role = Role.RadioButton) {
                             if (chosen) return@selectable
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             pending = value
                             if (switch == null) onSelect(value)
                             else scope.launch {
-                                // Two frames: the moved check drawn and shown before the wave's snapshot is read back.
+                                // Two frames: the moved ring drawn and shown before the wave's snapshot is read back.
                                 withFrameNanos {}
                                 withFrameNanos {}
                                 switch.reveal(center) { onSelect(value) }
                             }
                         }
-                        .semantics { contentDescription = label },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // The chosen one: a small dot of the ink, as a radio button's (the owner did not like the check).
-                    if (chosen) Box(Modifier.size(10.dp).background(scheme.onSurface, CircleShape))
-                }
+                        .semantics { contentDescription = label }
+                        .border(PALETTE_RING, if (chosen) scheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+                        .padding(PALETTE_RING + PALETTE_GAP)
+                        .clip(CircleShape)
+                        .background(paletteSample(value, dark))
+                        // A hairline keeps the light samples' edge on the white card.
+                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape),
+                )
             }
         }
     }
@@ -1605,7 +1605,9 @@ private fun paletteSample(palette: String, dark: Boolean): androidx.compose.ui.g
     return airTint(palette)?.vivid?.invoke(gray) ?: gray
 }
 
-private val PALETTE_SWATCH = 44.dp
+private val PALETTE_SWATCH = 40.dp
+private val PALETTE_RING = 2.dp
+private val PALETTE_GAP = 2.75.dp
 
 @Composable
 private fun SectionTitle(text: String) {
