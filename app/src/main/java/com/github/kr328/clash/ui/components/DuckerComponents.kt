@@ -1323,7 +1323,7 @@ fun ThinBar(
 @Composable
 private fun WaveBar(fraction: Float, color: Color, trackColor: Color) {
     Spacer(
-        Modifier.fillMaxWidth().height(WAVE_AMPLITUDE * 2 + WAVE_STROKE).drawWithCache {
+        Modifier.fillMaxWidth().padding(bottom = WAVE_CAPTION_GAP).height(WAVE_AMPLITUDE * 2 + WAVE_STROKE).drawWithCache {
             val stroke = WAVE_STROKE.toPx()
             val cap = stroke / 2
             val mid = size.height / 2
@@ -1359,7 +1359,9 @@ private fun WaveBar(fraction: Float, color: Color, trackColor: Color) {
 
 private val WAVE_LENGTH = 28.dp
 private val WAVE_AMPLITUDE = 2.6.dp
-private val WAVE_STROKE = 3.dp
+private val WAVE_STROKE = 3.5.dp
+/** The wave's lower bends kept off the usage line under it (the owner's polish, 30.11). */
+private val WAVE_CAPTION_GAP = 3.dp
 private val WAVE_GAP = 4.dp
 
 /**
