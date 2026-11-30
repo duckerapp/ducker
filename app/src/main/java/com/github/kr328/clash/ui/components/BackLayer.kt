@@ -158,7 +158,9 @@ fun BackLayer(
                 progress.snapTo(it.progress)
 
                 // Undispatched: the newest chase takes the offset at once, and the leave below takes it from the last.
-                val target = (it.touchX - start).coerceIn(-width, width)
+                // The curved edge's dead zone reports the finger ~85 px out within 30 ms (F-457): the card takes that
+                // slack in with the system's smooth progress over the gesture's start, then follows the finger.
+                val target = (it.touchX - start).coerceIn(-width, width) * edgeTakeUp(it.progress)
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.animateTo(target, BackFollow) }
             }
 
@@ -533,3 +535,13 @@ private const val LEAVE_MAX_MS = 340
  * С быстрым стартом экран отзывается сразу.
  */
 private fun eased(progress: Float): Float = 1f - (1f - progress) * (1f - progress)
+
+/**
+ * How much of the finger's way the card takes at the gesture's [progress]: 0 → 1 by [EDGE_TAKE_UP] on a smoothstep,
+ * so the card leaves its place gently and meets the finger's speed at the end, with no seam (the owner, 30.11).
+ */
+internal fun edgeTakeUp(progress: Float): Float {
+    val t = (progress / EDGE_TAKE_UP).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+private const val EDGE_TAKE_UP = 0.1f
