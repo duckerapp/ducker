@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import com.github.kr328.clash.ui.components.motionScale
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private fun <T> airTravelSpring(dampingRatio: Float = Spring.DampingRatioNoBouncy) = spring<T>(
     dampingRatio = dampingRatio,
@@ -31,7 +34,20 @@ internal val AirTravelColorSpring = airTravelSpring<Color>()
 internal val AirSizeSpring = airTravelSpring<IntSize>()
 
 private const val AirDockDamping = 0.80f
-internal val AirDockTravelSpring = airTravelSpring<Float>(AirDockDamping)
+
+/**
+ * A dock tap's page travel (D-629): no spring. The spring started at its full pull, two pages went by in about 190 ms
+ * at up to 260 px a frame and then crept the rest (the owner, 30.11: «пружину убрать», «плавнее»). A soft start and a
+ * long settle instead, a little longer over two pages.
+ */
+internal fun airPageTravel(pages: Float) = tween<Float>(
+    durationMillis = (AirPageMs + AirPageExtraMs * (pages - 1f).coerceIn(0f, 1f)).roundToInt(),
+    easing = AirPageEasing,
+)
+
+private const val AirPageMs = 380
+private const val AirPageExtraMs = 140
+private val AirPageEasing = CubicBezierEasing(0.35f, 0f, 0.15f, 1f)
 internal val AirDockColorSpring = airTravelSpring<Color>(AirDockDamping)
 
 private val AirPressSpring = spring<Float>(

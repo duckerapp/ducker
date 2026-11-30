@@ -18,8 +18,7 @@ import com.github.kr328.clash.ui.components.screenWallSource
 import androidx.activity.result.PickVisualMediaRequest
 import com.github.kr328.clash.ui.components.backdropTopDark
 import com.github.kr328.clash.ui.theme.LocalBackdropTone
-import com.github.kr328.clash.ui.theme.AirDockTravelSpring
-import com.github.kr328.clash.ui.theme.AirTravelSpring
+import com.github.kr328.clash.ui.theme.airPageTravel
 import androidx.compose.runtime.SideEffect
 import com.github.kr328.clash.ui.components.glassSupported
 import com.github.kr328.clash.ui.components.GLASS_TUNING_PACKAGE
@@ -1160,11 +1159,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 else if (glassOn) pagerState.glide(tab, flight)
                                 else pagerState.animateScrollToPage(
                                     tab,
-                                    animationSpec = when {
-                                        tv -> spring(stiffness = Spring.StiffnessMediumLow)
-                                        low -> AirTravelSpring
-                                        else -> AirDockTravelSpring
-                                    },
+                                    animationSpec = if (tv) spring(stiffness = Spring.StiffnessMediumLow) else airPageTravel(
+                                        abs(tab - pagerState.currentPage - pagerState.currentPageOffsetFraction),
+                                    ),
                                 )
                             }
                         }
