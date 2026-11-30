@@ -707,6 +707,8 @@
     <string name="palette_sage">Sauge</string>
     <string name="palette_mist">Brume</string>
     <string name="palette_lavender">Lavande</string>
+    <string name="palette_button">Bouton teinté</string>
+    <string name="palette_button_hint">Le bouton de connexion aux tons de la palette</string>
     <string name="traffic_bar">Barre de trafic</string>
     <string name="traffic_bar_flat">Plate</string>
     <string name="traffic_bar_wave">Vague</string>

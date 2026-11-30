@@ -42,6 +42,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_PALETTE, PALETTE_NEUTRAL) ?: PALETTE_NEUTRAL
         set(value) = prefs.edit().putString(KEY_PALETTE, value).apply()
 
+    /** Home's power button in the palette's hue (D-634); the petal behind it takes the hue always. */
+    var paletteButton: Boolean
+        get() = prefs.getBoolean(KEY_PALETTE_BUTTON, false)
+        set(value) = prefs.edit().putBoolean(KEY_PALETTE_BUTTON, value).apply()
+
     /** Air's traffic bar drawn as a wave instead of a flat line (D-634). */
     var trafficWave: Boolean
         get() = prefs.getBoolean(KEY_TRAFFIC_WAVE, false)
@@ -141,6 +146,7 @@ class SettingsStore(context: Context) {
         private const val KEY_OLED = "oled"
         private const val KEY_DYNAMIC = "dynamic_color"
         private const val KEY_PALETTE = "palette"
+        private const val KEY_PALETTE_BUTTON = "palette_button"
         private const val KEY_TRAFFIC_WAVE = "traffic_wave"
         private const val KEY_WORDMARK = "wordmark"
         private const val KEY_HIDE_RECENTS = "hide_from_recents"

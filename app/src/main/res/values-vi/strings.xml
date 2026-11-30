@@ -696,6 +696,8 @@
     <string name="palette_sage">Xô thơm</string>
     <string name="palette_mist">Sương mù</string>
     <string name="palette_lavender">Oải hương</string>
+    <string name="palette_button">Nút có màu</string>
+    <string name="palette_button_hint">Nút kết nối theo màu bảng màu</string>
     <string name="traffic_bar">Thanh lưu lượng</string>
     <string name="traffic_bar_flat">Phẳng</string>
     <string name="traffic_bar_wave">Sóng</string>

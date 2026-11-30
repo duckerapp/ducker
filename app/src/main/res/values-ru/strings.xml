@@ -733,6 +733,8 @@
     <string name="palette_sage">Шалфей</string>
     <string name="palette_mist">Туман</string>
     <string name="palette_lavender">Лаванда</string>
+    <string name="palette_button">Цветная кнопка</string>
+    <string name="palette_button_hint">Кнопка подключения в цвет палитры</string>
     <string name="traffic_bar">Полоса трафика</string>
     <string name="traffic_bar_flat">Ровная</string>
     <string name="traffic_bar_wave">Волна</string>

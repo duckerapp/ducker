@@ -696,6 +696,8 @@
     <string name="palette_sage">Sage</string>
     <string name="palette_mist">Kabut</string>
     <string name="palette_lavender">Lavender</string>
+    <string name="palette_button">Tombol berwarna</string>
+    <string name="palette_button_hint">Tombol sambung mengikuti palet</string>
     <string name="traffic_bar">Bilah kuota</string>
     <string name="traffic_bar_flat">Datar</string>
     <string name="traffic_bar_wave">Gelombang</string>

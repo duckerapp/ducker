@@ -701,6 +701,8 @@
     <string name="palette_sage">Adaçayı</string>
     <string name="palette_mist">Sis</string>
     <string name="palette_lavender">Lavanta</string>
+    <string name="palette_button">Renkli düğme</string>
+    <string name="palette_button_hint">Bağlan düğmesi paletin renginde</string>
     <string name="traffic_bar">Trafik çubuğu</string>
     <string name="traffic_bar_flat">Düz</string>
     <string name="traffic_bar_wave">Dalga</string>

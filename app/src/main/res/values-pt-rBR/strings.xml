@@ -707,6 +707,8 @@
     <string name="palette_sage">Sálvia</string>
     <string name="palette_mist">Névoa</string>
     <string name="palette_lavender">Lavanda</string>
+    <string name="palette_button">Botão tingido</string>
+    <string name="palette_button_hint">O botão de conexão na cor da paleta</string>
     <string name="traffic_bar">Barra de tráfego</string>
     <string name="traffic_bar_flat">Reta</string>
     <string name="traffic_bar_wave">Onda</string>

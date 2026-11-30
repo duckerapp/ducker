@@ -75,7 +75,7 @@ class SettingsViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         theme = ours.theme, oled = ours.oled, dynamicColor = ours.dynamicColor,
-                        palette = ours.palette, trafficWave = ours.trafficWave, wordmark = ours.wordmark,
+                        palette = ours.palette, paletteButton = ours.paletteButton, trafficWave = ours.trafficWave, wordmark = ours.wordmark,
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
                         glassBackdrop = ours.glassBackdrop, glassBlurBoost = ours.glassBlurBoost,
@@ -109,6 +109,7 @@ class SettingsViewModel : ViewModel() {
                     oled = ours.oled,
                     dynamicColor = ours.dynamicColor,
                     palette = ours.palette,
+                    paletteButton = ours.paletteButton,
                     trafficWave = ours.trafficWave,
                     wordmark = ours.wordmark,
                     style = ours.style,
@@ -192,6 +193,11 @@ class SettingsViewModel : ViewModel() {
     fun setPalette(context: Context, value: String) {
         _state.update { it.copy(palette = value) }
         SettingsStore(context).palette = value
+    }
+
+    fun setPaletteButton(context: Context, value: Boolean) {
+        _state.update { it.copy(paletteButton = value) }
+        SettingsStore(context).paletteButton = value
     }
 
     fun setTrafficWave(context: Context, value: Boolean) {

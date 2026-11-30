@@ -721,6 +721,8 @@
     <string name="palette_sage">مريمية</string>
     <string name="palette_mist">ضباب</string>
     <string name="palette_lavender">لافندر</string>
+    <string name="palette_button">زر ملوّن</string>
+    <string name="palette_button_hint">زر الاتصال بلون اللوحة</string>
     <string name="traffic_bar">شريط الاستهلاك</string>
     <string name="traffic_bar_flat">مستوٍ</string>
     <string name="traffic_bar_wave">موجة</string>

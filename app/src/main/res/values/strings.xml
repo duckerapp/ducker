@@ -738,6 +738,8 @@
     <string name="palette_sage">Sage</string>
     <string name="palette_mist">Mist</string>
     <string name="palette_lavender">Lavender</string>
+    <string name="palette_button">Tinted button</string>
+    <string name="palette_button_hint">The connect button in the palette</string>
     <string name="traffic_bar">Traffic bar</string>
     <string name="traffic_bar_flat">Flat</string>
     <string name="traffic_bar_wave">Wave</string>

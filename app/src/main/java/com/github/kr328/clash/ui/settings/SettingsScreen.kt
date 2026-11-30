@@ -177,6 +177,7 @@ data class SettingsState(
     val dynamicColor: Boolean = false,
     /** Air's palette, its traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
     val palette: String = SettingsStore.PALETTE_NEUTRAL,
+    val paletteButton: Boolean = false,
     val trafficWave: Boolean = false,
     val wordmark: Boolean = true,
     /** The look, Air or glass, and the glass's settings, see [SettingsStore.style]. */
@@ -252,6 +253,7 @@ fun SettingsScreen(
     onOled: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
     onPalette: (String) -> Unit,
+    onPaletteButton: (Boolean) -> Unit,
     onTrafficWave: (Boolean) -> Unit,
     onWordmark: (Boolean) -> Unit,
     onStyle: (String) -> Unit,
@@ -550,6 +552,15 @@ fun SettingsScreen(
                                 }
                             }
                             if (airLook) add { PaletteRow(state.palette, onPalette, compact) }
+                            // Only where it changes something: Neutral has no hue to give the button.
+                            if (airLook && state.palette != SettingsStore.PALETTE_NEUTRAL) add {
+                                SwitchRow(
+                                    title = stringResource(R.string.palette_button),
+                                    subtitle = stringResource(R.string.palette_button_hint),
+                                    checked = state.paletteButton,
+                                    onChange = onPaletteButton, icon = Symbols.PowerSettingsNew, compact = compact,
+                                )
+                            }
                             // The wallpaper gives its colour from Android 8.1.
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) add {
                                 SwitchRow(

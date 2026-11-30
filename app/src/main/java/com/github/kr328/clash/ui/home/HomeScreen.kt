@@ -1,6 +1,8 @@
 package com.github.kr328.clash.ui.home
 
 import com.github.kr328.clash.ui.theme.tone
+import com.github.kr328.clash.ui.theme.vivid
+import com.github.kr328.clash.ui.theme.LocalPaletteButton
 import android.os.Build
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
@@ -1903,8 +1905,10 @@ private fun AirConnectionButton(
     onToggle: () -> Unit,
 ) {
     // Always the filled button, off too (D-623, the owner after the gray try: «все таки так лучше было»).
-    val fill = LocalAirPalette.current.tone(if (dark) Color(0xFFC6C6C6) else Color(0xFF464646))
-    val ink = LocalAirPalette.current.tone(if (dark) Color(0xFF141414) else Color.White)
+    // Neutral graphite unless Appearance's «Цветная кнопка» is on, then at the palette's sample strength (D-634).
+    val gray = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
+    val fill = if (LocalPaletteButton.current) LocalAirPalette.current.vivid(gray) else gray
+    val ink = if (dark) Color(0xFF141414) else Color.White
     val shadowAlpha = if (dark) 0.27f else 0.13f
     // One curve drives the cookie's depth, the glyph's morph and the state scale.
     val morph = remember { Animatable(if (on) 1f else 0f) }
@@ -2113,8 +2117,15 @@ private fun AirConnectionWave(
         lastOn[0] = on
         turn.animateTo(turn.targetValue + if (on) 360f / 7 else -360f / 7, AirWaveTurnSpec)
     }
-    val color = if (dark) Color.White else Color.Black
     val activeAlpha = if (oled) 0.06f else if (dark) 0.055f else 0.04f
+    // The card a step darker (dark: lighter), as the old black or white at [activeAlpha], then in the palette's hue at
+    // its sample strength: at the app's own chroma a 4 % petal showed no hue (the owner, 30.11: «красить всегда»).
+    // Drawn opaque at the wave's opacity: the same as the old overlay on the card, which is all it lies on.
+    val air = LocalAirPalette.current
+    val card = MaterialTheme.colorScheme.surfaceContainer
+    val color = remember(air, card, dark, activeAlpha) {
+        air.vivid(lerp(card, if (dark) Color.White else Color.Black, activeAlpha))
+    }
 
     Box(modifier.drawWithCache {
         // Use the button's rounded layout pixels as the origin for the wave offsets.
@@ -2128,7 +2139,7 @@ private fun AirConnectionWave(
         val wave = connectionOutline(center, 268.dp.toPx() / 2f * scale.value) { ConnectionWave[it] }
         onDrawBehind {
             rotate(angle.value + turn.value, pivot = center) {
-                drawPath(wave, color, alpha = (activeAlpha * opacity.value).coerceIn(0f, 1f))
+                drawPath(wave, color, alpha = opacity.value.coerceIn(0f, 1f))
             }
         }
     })

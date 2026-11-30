@@ -458,6 +458,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 statusBarDark = if (overScreen.value) null else backdropTop,
                 palette = settingsState.palette,
                 trafficWave = settingsState.trafficWave,
+                paletteButton = settingsState.paletteButton,
             ) {
                 val tuning = remember(tv) {
                     if (!tv && glassSupported && packageName == GLASS_TUNING_PACKAGE) GlassTuning(applicationContext) else null
@@ -1542,6 +1543,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
                                 onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
                                 onPalette = { settingsViewModel.setPalette(this@HomeActivity, it) },
+                                onPaletteButton = { settingsViewModel.setPaletteButton(this@HomeActivity, it) },
                                 onTrafficWave = { settingsViewModel.setTrafficWave(this@HomeActivity, it) },
                                 onWordmark = { settingsViewModel.setWordmark(this@HomeActivity, it) },
                                 onStyle = { settingsViewModel.setStyle(this@HomeActivity, it) },

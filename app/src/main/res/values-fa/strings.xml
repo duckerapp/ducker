@@ -702,6 +702,8 @@
     <string name="palette_sage">مریم‌گلی</string>
     <string name="palette_mist">مه</string>
     <string name="palette_lavender">اسطوخودوس</string>
+    <string name="palette_button">دکمهٔ رنگی</string>
+    <string name="palette_button_hint">دکمهٔ اتصال به رنگ پالت</string>
     <string name="traffic_bar">نوار مصرف</string>
     <string name="traffic_bar_flat">صاف</string>
     <string name="traffic_bar_wave">موج</string>

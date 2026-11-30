@@ -220,6 +220,9 @@ val LocalBackdropTone = staticCompositionLocalOf<Boolean?> { null }
 /** Air's traffic bar as a wave rather than flat (D-634). */
 val LocalTrafficWave = staticCompositionLocalOf { false }
 
+/** Home's power button in the palette's hue rather than graphite (D-634). */
+val LocalPaletteButton = staticCompositionLocalOf { false }
+
 /** Whether the app's theme is dark, which [BackdropTone] does not change. */
 val LocalThemeDark = staticCompositionLocalOf { false }
 
@@ -276,6 +279,8 @@ fun DuckerTheme(
     /** Air's palette and traffic bar (D-634); TV and glass keep their own. */
     palette: String = SettingsStore.PALETTE_NEUTRAL,
     trafficWave: Boolean = false,
+    /** Home's power button in the palette's hue (D-634). */
+    paletteButton: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val wallpaper = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) rememberWallpaperColor() else null
@@ -327,6 +332,7 @@ fun DuckerTheme(
         CompositionLocalProvider(
             LocalAirPalette provides airColors,
             LocalTrafficWave provides (air && trafficWave),
+            LocalPaletteButton provides (air && paletteButton),
             LocalTv provides tv,
             LocalRingInk provides colors.onBackground,
             LocalGlassStyle provides glass,
