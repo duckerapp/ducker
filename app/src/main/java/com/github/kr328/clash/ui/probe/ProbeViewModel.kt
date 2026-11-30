@@ -11,6 +11,7 @@ import com.github.kr328.clash.util.withClash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,6 +107,8 @@ class ProbeViewModel : ViewModel() {
                 val result = runCatching {
                     withContext(Dispatchers.IO) { withClash { probeProxy(name) } }
                 }.getOrNull()
+                // «×» mid-round: runCatching took the cancellation for a failure and counted the round as lost.
+                ensureActive()
 
                 _state.update { current ->
                     val stats = current.stats.copy(
