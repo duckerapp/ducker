@@ -518,7 +518,8 @@ internal val BackFollow: AnimationSpec<Float> = spring(stiffness = Spring.Stiffn
 
 /** Отпущенная карточка уезжает на ширину экрана с запасом — чтобы и тень ушла за край. */
 private const val LEAVE_DISTANCE = 1.15f
-private const val LEAVE_MS = SLIDE_OUT_MS
+/** A fifth under the slide's 240 ms: released at half way the card hung too long (the owner, 01.12). */
+private const val LEAVE_MS = 190
 /**
  * The released card leaves as the back arrow takes a page away: its time and its gathering curve. Linear-out-slow-in
  * shot it off at its fastest from wherever the finger let go (the owner, 30.11). A quick flick, its card held back by
@@ -527,7 +528,7 @@ private const val LEAVE_MS = SLIDE_OUT_MS
  */
 private fun leaveMs(remaining: Float) = (LEAVE_MS * remaining / LEAVE_EASY).toInt().coerceIn(LEAVE_MS, LEAVE_MAX_MS)
 private const val LEAVE_EASY = 0.8f
-private const val LEAVE_MAX_MS = 340
+private const val LEAVE_MAX_MS = 270
 
 /**
  * Система отдаёт ход почти линейно от пройденного пальцем: 320 пикселей из 1080 —
