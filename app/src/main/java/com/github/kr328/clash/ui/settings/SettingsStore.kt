@@ -39,7 +39,8 @@ class SettingsStore(context: Context) {
 
     /** Air's palette (D-634): [PALETTE_NEUTRAL] or one of the tinted ones. */
     var palette: String
-        get() = prefs.getString(KEY_PALETTE, PALETTE_NEUTRAL) ?: PALETTE_NEUTRAL
+        // Sand became Mocha (the owner, 30.11): a stored "sand" keeps its place.
+        get() = prefs.getString(KEY_PALETTE, PALETTE_NEUTRAL).let { if (it == "sand") PALETTE_MOCHA else it } ?: PALETTE_NEUTRAL
         set(value) = prefs.edit().putString(KEY_PALETTE, value).apply()
 
     /** Home's power button in the palette's hue (D-634); the petal behind it takes the hue always. */
@@ -188,11 +189,11 @@ class SettingsStore(context: Context) {
         val BACKDROPS = listOf(BACKDROP_LIQUID, BACKDROP_FERN)
 
         const val PALETTE_NEUTRAL = "neutral"
-        const val PALETTE_SAND = "sand"
+        const val PALETTE_MOCHA = "mocha"
         const val PALETTE_SAGE = "sage"
         const val PALETTE_MIST = "mist"
         const val PALETTE_LAVENDER = "lavender"
-        val PALETTES = listOf(PALETTE_NEUTRAL, PALETTE_SAND, PALETTE_SAGE, PALETTE_MIST, PALETTE_LAVENDER)
+        val PALETTES = listOf(PALETTE_NEUTRAL, PALETTE_MOCHA, PALETTE_SAGE, PALETTE_MIST, PALETTE_LAVENDER)
 
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"

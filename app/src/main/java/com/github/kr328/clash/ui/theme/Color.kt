@@ -76,7 +76,8 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
 
 /** The tint of a stored palette name, see [SettingsStore.palette]. */
 internal fun airTint(palette: String): AirTint? = when (palette) {
-    SettingsStore.PALETTE_SAND -> AirTint(80f, 0.0085f)
+    // Mocha measured from the owner's spec of 30.11 (hue ≈ 60°, chroma ≈ 0.015 in the middle tones).
+    SettingsStore.PALETTE_MOCHA -> AirTint(60f, 0.016f)
     SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
     SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
     SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.013f)

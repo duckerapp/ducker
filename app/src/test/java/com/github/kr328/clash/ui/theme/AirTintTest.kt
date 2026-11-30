@@ -52,6 +52,12 @@ class AirTintTest {
     }
 
     @Test
+    fun `Mocha takes Sand's place in the row, at a coffee hue`() {
+        assertEquals(SettingsStore.PALETTE_MOCHA, SettingsStore.PALETTES[1])
+        assertEquals(60f, checkNotNull(airTint(SettingsStore.PALETTE_MOCHA)).hue)
+    }
+
+    @Test
     fun `system colors take the wallpaper's hue, and a gray wallpaper none`() {
         val green = checkNotNull(wallpaperAirTint(0xFF2E7D32.toInt()))
         assertTrue(abs(green.hue - hue(Color(0xFF2E7D32))) < 1, "hue ${green.hue}")

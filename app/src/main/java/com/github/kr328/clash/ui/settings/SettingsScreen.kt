@@ -1537,7 +1537,7 @@ private const val TRAFFIC_WAVE = "wave"
 private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: Boolean) {
     val names = mapOf(
         SettingsStore.PALETTE_NEUTRAL to R.string.palette_neutral,
-        SettingsStore.PALETTE_SAND to R.string.palette_sand,
+        SettingsStore.PALETTE_MOCHA to R.string.palette_mocha,
         SettingsStore.PALETTE_SAGE to R.string.palette_sage,
         SettingsStore.PALETTE_MIST to R.string.palette_mist,
         SettingsStore.PALETTE_LAVENDER to R.string.palette_lavender,
@@ -1599,6 +1599,8 @@ private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: B
 
 /** A palette's sample: a mid gray of the theme in the palette's hue at [AirTint.vivid]; Neutral stays gray. */
 private fun paletteSample(palette: String, dark: Boolean): androidx.compose.ui.graphics.Color {
+    // Mocha's light sample is the owner's milky coffee.
+    if (palette == SettingsStore.PALETTE_MOCHA && !dark) return androidx.compose.ui.graphics.Color(0xFFCBB6A6)
     val gray = androidx.compose.ui.graphics.Color(if (dark) 0xFF5C5C5C else 0xFFD4D4D4)
     return airTint(palette)?.vivid?.invoke(gray) ?: gray
 }
