@@ -3,18 +3,13 @@ package com.github.kr328.clash.ui.proxy
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -129,6 +124,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateMapOf
@@ -759,13 +756,17 @@ private fun ProxyRow(
     }
 }
 
-private val GroupShape = RoundedCornerShape(AirCardCorner)
 private val GroupInset = 10.dp
 private val AirTileMinHeight = 94.dp
 
 private enum class AirGroupPart { Header, OpenHeader, Row, LastRow }
 
-/** One panel clip covers the header and grid while the list still measures individual rows lazily. */
+/**
+ * Draws each visible group's panel behind its header and rows, as round rects the GPU fills itself. The list was once
+ * clipped to the union of the panels: an arbitrary path, its mask redrawn in software and uploaded at the list's size
+ * (984 × 2112 px) on every frame of a scroll or a fold, 9–12.5 ms of the render thread at 120 Hz (F-720). The rows
+ * sit inside their panels; only a folding row is cut, by [foldRow], at its panel's round bottom corners.
+ */
 private fun Modifier.airGroupPanels(
     air: AirPalette,
     list: LazyListState,
@@ -773,9 +774,7 @@ private fun Modifier.airGroupPanels(
     shadow: Boolean,
     overscroll: () -> Float,
 ): Modifier = drawWithCache {
-    val panels = Path()
-    val content = Path()
-    val panel = Path()
+    val panels = ArrayList<Rect>()
     val left = padding.calculateLeftPadding(layoutDirection).roundToPx().toFloat()
     val width = size.width - left - padding.calculateRightPadding(layoutDirection).roundToPx()
     val corner = AirCardCorner.toPx()
@@ -788,8 +787,7 @@ private fun Modifier.airGroupPanels(
             return@onDrawWithContent
         }
 
-        panels.rewind()
-        content.rewind()
+        panels.clear()
         val origin = info.beforeContentPadding + overscroll()
         var top = Float.NaN
         var bottom = 0f
@@ -797,14 +795,9 @@ private fun Modifier.airGroupPanels(
         fun finishPanel() {
             if (top.isNaN()) return
             if (bottom > top) {
-                panel.rewind()
-                val outline = GroupShape.createOutline(Size(width, bottom - top), layoutDirection, this)
-                if (shadow) {
-                    val radius = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
-                    drawDuckerSoftShadow(Rect(left, top, left + width, bottom), radius)
-                }
-                panel.addOutline(outline)
-                panels.addPath(panel, Offset(left, top))
+                val rect = Rect(left, top, left + width, bottom)
+                if (shadow) drawDuckerSoftShadow(rect, corner)
+                panels += rect
             }
             top = Float.NaN
         }
@@ -824,10 +817,7 @@ private fun Modifier.airGroupPanels(
                     bottom = y + item.size
                     if (item.contentType == AirGroupPart.LastRow) finishPanel()
                 }
-                else -> {
-                    finishPanel()
-                    content.addRect(Rect(0f, y, size.width, y + item.size))
-                }
+                else -> finishPanel()
             }
         }
         // The final visible item can precede the group's real bottom.
@@ -836,9 +826,10 @@ private fun Modifier.airGroupPanels(
             finishPanel()
         }
 
-        drawPath(panels, air.scheme.surfaceContainer)
-        content.addPath(panels)
-        clipPath(content) { this@onDrawWithContent.drawContent() }
+        val fill = air.scheme.surfaceContainer
+        val radius = CornerRadius(corner)
+        for (rect in panels) drawRoundRect(fill, rect.topLeft, rect.size, radius)
+        drawContent()
     }
 }
 
@@ -1125,8 +1116,14 @@ private class RowMeasure {
  * (the owner, 24.11). Without a fold, the row as it is.
  */
 private fun Modifier.foldRow(fold: Fold?, row: Int, measure: RowMeasure, nested: Boolean): Modifier =
-    (if (fold == null) this else if (nested) drawWithContent {
-        if (size.height > 0f) clipRect { this@drawWithContent.drawContent() }
+    (if (fold == null) this else if (nested) drawWithCache {
+        // The slot, its bottom corners the panel's: the row cut at the slot's bottom is the panel's bottom while it
+        // unrolls. One round rect, which the GPU clips itself; its top corners stand above the slot.
+        val corner = AirCardCorner.toPx()
+        val slot = Path().apply {
+            addRoundRect(RoundRect(Rect(0f, -corner, size.width, size.height), CornerRadius(corner)))
+        }
+        onDrawWithContent { if (size.height > 0f) clipPath(slot) { this@onDrawWithContent.drawContent() } }
     } else zIndex(-1f - row).drawWithContent {
         // A row not out yet is not drawn at all: cut to nothing, its glass panes still rendered their layers, and a
         // fold on glass took twice the GPU of a scroll.
