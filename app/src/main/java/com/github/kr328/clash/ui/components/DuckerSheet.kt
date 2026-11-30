@@ -25,6 +25,8 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.activity.compose.PredictiveBackHandler
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -397,6 +399,32 @@ internal fun DuckerSheet(
             if (!(down && close())) {
                 exitVelocity = null
                 move(0f, sheetReleaseSpec(-offset, velocity, SETTLE_MS))
+            }
+        }
+
+        // Predictive Back (Android 14+): the sheet sinks with the gesture, as if eased down by a finger, on a spring
+        // so the edge's late finger reports do not jerk it (F-457); released, it leaves from there, cancelled — or kept
+        // open by a busy sheet or a question first — it rises back (the owner, 30.11). Before 14 the flow is empty and
+        // Back closes it as before. Over the Dialog's own Back, which it replaces while shown.
+        PredictiveBackHandler(enabled = open && !tv) { events ->
+            var velocity = 0f
+            val peak = minOf(height * BACK_SINK, BACK_SINK_MAX.value * gestureDensity)
+            try {
+                events.collect { event ->
+                    val p = event.progress
+                    val target = peak * (1f - (1f - p) * (1f - p))
+                    motion?.cancel()
+                    motion = scope.launch {
+                        animate(offset.coerceAtMost(height), target, velocity, BackSinkSpring) { value, speed ->
+                            offset = value
+                            velocity = speed
+                        }
+                    }
+                }
+                if (!close()) move(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
+            } catch (e: CancellationException) {
+                move(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
+                throw e
             }
         }
 
@@ -872,6 +900,11 @@ private val LIFT_ROOM = 540.dp
 /** Between the field being typed into and a TV keyboard's top. */
 private val LIFT_GAP = 16.dp
 private const val SETTLE_MS = 200
+
+/** How far Back's gesture sinks a sheet at its end: a share of its height, at most [BACK_SINK_MAX]. */
+private const val BACK_SINK = 0.35f
+private val BACK_SINK_MAX = 220.dp
+private val BackSinkSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
 private const val SCRIM = 0.32f
 /** The owner's (23.11, F-585): no dim under a glass sheet, and its body dense; 0.12 and the panes' 0.55 before. */
 internal const val GLASS_SCRIM = 0f
