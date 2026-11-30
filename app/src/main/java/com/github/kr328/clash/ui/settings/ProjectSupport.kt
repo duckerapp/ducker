@@ -53,6 +53,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.theme.segments
+import com.github.kr328.clash.ui.theme.LocalThemeDark
+import com.github.kr328.clash.ui.theme.AirNestedShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import com.github.kr328.clash.ui.components.Pill
 import com.github.kr328.clash.ui.components.AirChoiceTrack
 import com.github.kr328.clash.ui.components.smoothResource
@@ -114,8 +119,13 @@ internal fun LazyListScope.aboutItems(
             ) {
                 Text(AUTHOR, Modifier.padding(end = 8.dp), style = if (compact) settingsTitleStyle() else MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Telegram", onClick = { onLink(AUTHOR_TELEGRAM) }, onCard = true)
-                    Pill("GitHub", onClick = { onLink(AUTHOR_GITHUB) }, onCard = true)
+                    if (LocalAirPalette.current != null) {
+                        AirChip("Telegram") { onLink(AUTHOR_TELEGRAM) }
+                        AirChip("GitHub") { onLink(AUTHOR_GITHUB) }
+                    } else {
+                        Pill("Telegram", onClick = { onLink(AUTHOR_TELEGRAM) }, onCard = true)
+                        Pill("GitHub", onClick = { onLink(AUTHOR_GITHUB) }, onCard = true)
+                    }
                 }
             }
         }
@@ -263,10 +273,31 @@ private fun Modifier.plate(shape: Shape): Modifier =
 
 @Composable
 private fun VersionChip(text: String) {
+    if (LocalAirPalette.current != null) {
+        AirChip(text)
+        return
+    }
     Text(
         text,
         Modifier.plate(RoundedCornerShape(percent = 50)).padding(horizontal = 12.dp, vertical = 6.dp),
         style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+/**
+ * Air's chip on a card: the light gray of its badges at body weight (the owner, 30.11: the Material plate read too
+ * dark and its label too bold); [onClick] makes it a link.
+ */
+@Composable
+private fun AirChip(text: String, onClick: (() -> Unit)? = null) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.clip(CircleShape).background(scheme.surfaceContainerHigh)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = scheme.onSurface,
     )
 }
 
@@ -370,7 +401,12 @@ private fun WalletCard(compact: Boolean) {
             SelectionContainer {
                 Text(
                     network.address,
-                    Modifier.fillMaxWidth().plate(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)
+                    Modifier.fillMaxWidth().then(
+                        // Air: the tracks' gray and a nested corner, so the address belongs with the choices above it.
+                        LocalAirPalette.current?.let { air ->
+                            Modifier.clip(AirNestedShape).background(air.segments(LocalThemeDark.current).track)
+                        } ?: Modifier.plate(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium),
+                    )
                         .padding(horizontal = SettingsRowInset, vertical = SettingsBodyInset),
                     // Air: Onest Medium as Share's values (D-611); the glass style keeps the system monospace.
                     style = if (LocalAirPalette.current != null) MachineValue else MaterialTheme.typography.bodyMedium,
