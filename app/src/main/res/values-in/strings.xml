@@ -110,8 +110,6 @@
     <string name="theme_dark">Gelap</string>
     <string name="oled">Hitam pekat</string>
     <string name="oled_hint">Menghemat baterai pada layar OLED</string>
-    <string name="dynamic_color">Warna sistem</string>
-    <string name="dynamic_color_hint">Gunakan warna wallpaper sebagai pengganti hitam putih</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Aktifkan hanya jika didukung oleh penyedia</string>
     <string name="access_control">Aplikasi</string>
@@ -703,7 +701,6 @@
     <string name="traffic_bar_wave">Gelombang</string>
     <string name="wordmark">Judul DUCKER</string>
     <string name="wordmark_hint">Di atas Beranda</string>
-    <string name="settings_dynamic_color_short">Warna dari wallpaper</string>
     <string name="settings_update_tap">Ketuk untuk memeriksa</string>
     <string name="settings_community_short">Tanya jawab dan diskusi</string>
     <string name="settings_external_title">Kontrol eksternal</string>

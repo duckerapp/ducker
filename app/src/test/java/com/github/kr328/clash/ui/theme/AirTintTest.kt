@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import com.github.kr328.clash.ui.settings.SettingsStore
 import kotlin.math.abs
@@ -48,7 +49,7 @@ class AirTintTest {
     @Test
     fun `neutral has no tint and keeps the accepted grays`() {
         assertNull(airTint(SettingsStore.PALETTE_NEUTRAL))
-        assertEquals(airPalette(false, oled = false, wallpaper = null), airPalette(false, oled = false, wallpaper = null, tint = null))
+        assertEquals(airPalette(false, oled = false), airPalette(false, oled = false, tint = null))
     }
 
     @Test
@@ -58,20 +59,21 @@ class AirTintTest {
     }
 
     @Test
-    fun `system colors take the wallpaper's hue, and a gray wallpaper none`() {
-        val green = checkNotNull(wallpaperAirTint(0xFF2E7D32.toInt()))
-        assertTrue(abs(green.hue - hue(Color(0xFF2E7D32))) < 1, "hue ${green.hue}")
-        assertNull(wallpaperAirTint(0xFF808080.toInt()))
-        // The wallpaper wins over a chosen palette (ColorScheme has no equals of its own: compare what it holds).
-        val system = airPalette(true, oled = false, wallpaper = 0xFF2E7D32.toInt(), tint = sage)
-        val direct = airPalette(true, oled = false, wallpaper = null, tint = green)
-        assertEquals(direct.tint, system.tint)
-        assertEquals(direct.scheme.surfaceContainer, system.scheme.surfaceContainer)
+    fun `text takes the palette's hue too, faintly`() {
+        val chocolate = checkNotNull(airTint(SettingsStore.PALETTE_CHOCOLATE))
+        for (dark in listOf(false, true)) {
+            val scheme = airPalette(dark, oled = false, tint = chocolate).scheme
+            for (ink in listOf(scheme.onSurface, scheme.onBackground, scheme.onSurfaceVariant)) {
+                val c = chroma(ink)
+                println("dark=$dark ink=${Integer.toHexString(ink.toArgb())} chroma=$c hue=${hue(ink)}")
+                assertTrue(c > 0.003f, "dark=$dark ink chroma $c")
+            }
+        }
     }
 
     @Test
     fun `a tinted palette keeps OLED black and its green`() {
-        val oled = airPalette(dark = true, oled = true, wallpaper = null, tint = sage)
+        val oled = airPalette(dark = true, oled = true, tint = sage)
         assertEquals(Color.Black, oled.scheme.background)
         assertEquals(AirPositive, oled.positive)
         assertTrue(chroma(oled.scheme.surfaceContainer) > 0.002f)

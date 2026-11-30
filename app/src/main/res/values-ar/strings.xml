@@ -110,8 +110,6 @@
     <string name="theme_dark">داكن</string>
     <string name="oled">أسود خالص</string>
     <string name="oled_hint">يوفّر البطارية على شاشات OLED</string>
-    <string name="dynamic_color">ألوان النظام</string>
-    <string name="dynamic_color_hint">ألوان الخلفية بدلًا من الأبيض والأسود</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">فعّله فقط إذا كان مزوّد الخدمة يدعمه</string>
     <string name="access_control">التطبيقات</string>
@@ -728,7 +726,6 @@
     <string name="traffic_bar_wave">موجة</string>
     <string name="wordmark">عنوان DUCKER</string>
     <string name="wordmark_hint">في أعلى «الرئيسية»</string>
-    <string name="settings_dynamic_color_short">ألوان من خلفيتك</string>
     <string name="settings_update_tap">اضغط للتحقق</string>
     <string name="settings_community_short">أسئلة ونقاشات</string>
     <string name="settings_external_title">التحكم الخارجي</string>

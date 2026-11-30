@@ -110,8 +110,6 @@
     <string name="theme_dark">深色</string>
     <string name="oled">纯黑背景</string>
     <string name="oled_hint">在 OLED 屏幕上更省电</string>
-    <string name="dynamic_color">系统配色</string>
-    <string name="dynamic_color_hint">使用壁纸颜色而非黑白配色</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">仅在服务商支持时开启</string>
     <string name="access_control">应用</string>
@@ -703,7 +701,6 @@
     <string name="traffic_bar_wave">波浪</string>
     <string name="wordmark">DUCKER 标题</string>
     <string name="wordmark_hint">显示在首页顶部</string>
-    <string name="settings_dynamic_color_short">取自壁纸的颜色</string>
     <string name="settings_update_tap">点按检查</string>
     <string name="settings_community_short">提问与交流</string>
     <string name="settings_external_title">外部控制</string>

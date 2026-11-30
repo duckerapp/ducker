@@ -129,78 +129,6 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
- * Цвета системы, но в нашей раскладке (D-139): our black and white tinted with the wallpaper's own
- * color (D-312). The system's palette was not used: on a grey-blue wallpaper the `VIBRANT` style
- * made a bright blue out of it (F-278). The greys keep their tones and take the wallpaper's hue
- * barely; everything filled and selected is one deep tone of that hue instead of our black (in the
- * dark theme, a light one instead of white). The chroma is capped and never above the wallpaper's
- * own, so a grey wallpaper gives a grey app. The error colors stay as they are.
- */
-private fun wallpaperTinted(base: ColorScheme, wallpaper: Int, dark: Boolean): ColorScheme {
-    val tint = WallpaperTint(wallpaper)
-    fun grey(color: Color) = tint.neutral(color)
-
-    val ink = tint.atTone(if (dark) 90f else 20f, maxChroma = 16f)
-    val onInk = grey(base.onPrimary)
-
-    return base.copy(
-        primary = ink,
-        onPrimary = onInk,
-        primaryContainer = ink,
-        onPrimaryContainer = onInk,
-        inversePrimary = grey(base.inversePrimary),
-        secondary = ink,
-        onSecondary = onInk,
-        secondaryContainer = ink,
-        onSecondaryContainer = onInk,
-        tertiary = grey(base.tertiary),
-        onTertiary = grey(base.onTertiary),
-        tertiaryContainer = grey(base.tertiaryContainer),
-        onTertiaryContainer = grey(base.onTertiaryContainer),
-        background = grey(base.background),
-        onBackground = grey(base.onBackground),
-        surface = grey(base.surface),
-        onSurface = grey(base.onSurface),
-        surfaceVariant = grey(base.surfaceVariant),
-        onSurfaceVariant = grey(base.onSurfaceVariant),
-        surfaceTint = ink,
-        outline = grey(base.outline),
-        outlineVariant = grey(base.outlineVariant),
-        inverseSurface = grey(base.inverseSurface),
-        inverseOnSurface = grey(base.inverseOnSurface),
-        surfaceContainer = grey(base.surfaceContainer),
-        surfaceContainerHigh = grey(base.surfaceContainerHigh),
-        surfaceContainerLow = grey(base.surfaceContainerLow),
-        surfaceContainerLowest = grey(base.surfaceContainerLowest),
-        surfaceContainerHighest = grey(base.surfaceContainerHighest),
-    )
-}
-
-/**
- * The home screen wallpaper's main color, and again whenever it changes; `null` when the wallpaper
- * gives none (a live one may not), the selected appearance uses its fixed palette. API 27, no permission.
- */
-@RequiresApi(Build.VERSION_CODES.O_MR1)
-@Composable
-private fun rememberWallpaperColor(): Int? {
-    val context = LocalContext.current
-    val manager = remember(context) { WallpaperManager.getInstance(context) }
-    var color by remember(manager) {
-        mutableStateOf(runCatching { manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb() }.getOrNull())
-    }
-
-    DisposableEffect(manager) {
-        val listener = WallpaperManager.OnColorsChangedListener { colors, which ->
-            if (which and WallpaperManager.FLAG_SYSTEM != 0) color = colors?.primaryColor?.toArgb()
-        }
-        manager.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
-        onDispose { manager.removeOnColorsChangedListener(listener) }
-    }
-
-    return color
-}
-
-/**
  * The failure red that reads on a fill whose letters are [content]: the light red under light letters, the dark one
  * under dark. The scheme's own `error` assumes the screen's background and vanished on a selected card's fill.
  */
@@ -261,11 +189,6 @@ fun DuckerTheme(
     dark: Boolean = isSystemInDarkTheme(),
     oled: Boolean = false,
     /**
-     * Цвета системы: наша раскладка в оттенке обоев ([wallpaperTinted]).
-     * По умолчанию выключены (D-21).
-     */
-    dynamicColor: Boolean = false,
-    /**
      * Переключение светлой и тёмной темы. Задано — палитра меняется накатом волны
      * от кнопки (D-66); не задано — экран просто не умеет её переключать.
      */
@@ -283,24 +206,19 @@ fun DuckerTheme(
     paletteButton: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val wallpaper = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) rememberWallpaperColor() else null
     fun schemeFor(dark: Boolean): ColorScheme {
         val base = if (dark) DarkColors else LightColors
-        val palette = if (wallpaper != null) wallpaperTinted(base, wallpaper, dark) else base
-        // OLED применяется и к системной палитре: это две независимые настройки.
-        val scheme = if (dark && oled) {
-            palette.copy(background = Color.Black, surface = Color.Black)
-        } else palette
+        val scheme = if (dark && oled) base.copy(background = Color.Black, surface = Color.Black) else base
         // On glass the picture shows through behind the letters: the secondary grey goes halfway to the main colour,
         // or captions such as «Безлимит» merged with leaves and snow.
         return if (glass.enabled) scheme.copy(onSurfaceVariant = lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.5f)) else scheme
     }
     val air = !tv && !glass.enabled
-    val airSchemes = remember(air, wallpaper, oled, palette) {
+    val airSchemes = remember(air, oled, palette) {
         val tint = airTint(palette)
-        if (air) airPalette(false, oled, wallpaper, tint) to airPalette(true, oled, wallpaper, tint) else null
+        if (air) airPalette(false, oled, tint) to airPalette(true, oled, tint) else null
     }
-    val schemes = remember(airSchemes, wallpaper, oled, glass.enabled) {
+    val schemes = remember(airSchemes, oled, glass.enabled) {
         airSchemes?.let { it.first.scheme to it.second.scheme } ?: (schemeFor(false) to schemeFor(true))
     }
     val airColors = if (dark) airSchemes?.second else airSchemes?.first

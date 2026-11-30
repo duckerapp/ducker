@@ -132,8 +132,6 @@
     <string name="theme_dark">Dark</string>
     <string name="oled">Pure black</string>
     <string name="oled_hint">Saves battery on OLED screens</string>
-    <string name="dynamic_color">System colors</string>
-    <string name="dynamic_color_hint">Wallpaper colors instead of black and white</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Turn on only if your provider supports it</string>
     <string name="access_control">Apps</string>
@@ -745,7 +743,6 @@
     <string name="traffic_bar_wave">Wave</string>
     <string name="wordmark">DUCKER title</string>
     <string name="wordmark_hint">In the Home header</string>
-    <string name="settings_dynamic_color_short">Colors from your wallpaper</string>
     <string name="settings_update_tap">Tap to check</string>
     <string name="settings_community_short">Questions and discussion</string>
     <string name="settings_external_title">External control</string>

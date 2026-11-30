@@ -174,7 +174,6 @@ data class SettingsState(
     /** Пустая строка — язык системы. */
     val language: String = "",
     val oled: Boolean = false,
-    val dynamicColor: Boolean = false,
     /** Air's palette, its traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
     val palette: String = SettingsStore.PALETTE_NEUTRAL,
     val paletteButton: Boolean = false,
@@ -251,7 +250,6 @@ fun SettingsScreen(
     onTheme: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onOled: (Boolean) -> Unit,
-    onDynamicColor: (Boolean) -> Unit,
     onPalette: (String) -> Unit,
     onPaletteButton: (Boolean) -> Unit,
     onTrafficWave: (Boolean) -> Unit,
@@ -551,29 +549,14 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            // «Цвета системы» on, no palette is chosen; a pick turns them off (D-634).
-                            if (airLook) add {
-                                PaletteRow(state.palette.takeUnless { state.dynamicColor }, {
-                                    onPalette(it)
-                                    if (state.dynamicColor) onDynamicColor(false)
-                                }, compact)
-                            }
+                            if (airLook) add { PaletteRow(state.palette, onPalette, compact) }
                             // Only where it changes something: Neutral has no hue to give the button.
-                            if (airLook && (state.palette != SettingsStore.PALETTE_NEUTRAL || state.dynamicColor)) add {
+                            if (airLook && state.palette != SettingsStore.PALETTE_NEUTRAL) add {
                                 SwitchRow(
                                     title = stringResource(R.string.palette_button),
                                     subtitle = stringResource(R.string.palette_button_hint),
                                     checked = state.paletteButton,
                                     onChange = onPaletteButton, icon = Symbols.PowerSettingsNew, compact = compact,
-                                )
-                            }
-                            // The wallpaper gives its colour from Android 8.1.
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) add {
-                                SwitchRow(
-                                    title = stringResource(R.string.dynamic_color),
-                                    subtitle = stringResource(if (compact) R.string.settings_dynamic_color_short else R.string.dynamic_color_hint),
-                                    checked = state.dynamicColor,
-                                    onChange = onDynamicColor, icon = Symbols.Palette, compact = compact,
                                 )
                             }
                             add {
@@ -1534,7 +1517,7 @@ private const val TRAFFIC_WAVE = "wave"
  * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
  */
 @Composable
-private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: Boolean) {
+private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Boolean) {
     val names = mapOf(
         SettingsStore.PALETTE_NEUTRAL to R.string.palette_neutral,
         SettingsStore.PALETTE_CHOCOLATE to R.string.palette_chocolate,
@@ -1555,7 +1538,7 @@ private fun PaletteRow(selected: String?, onSelect: (String) -> Unit, compact: B
     Column {
         SettingsRow(
             stringResource(R.string.palette), compact = compact, icon = Symbols.Colors,
-            value = stringResource(shown?.let(names::get) ?: R.string.dynamic_color),
+            value = stringResource(names[shown] ?: R.string.palette_neutral),
         )
         Row(
             Modifier.fillMaxWidth()

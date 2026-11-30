@@ -435,7 +435,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 dark = dark,
                 // Pure black is the theme's background; Ducker Glass lies on its pictures and its own black.
                 oled = settingsState.oled && !glassOn,
-                dynamicColor = settingsState.dynamicColor,
                 // Тему переключает кнопка в шапке, и новая палитра накатывает волной
                 // от неё же (D-66).
                 onToggleDark = {
@@ -1541,7 +1540,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 state = settingsState,
                                 onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
                                 onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
-                                onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
                                 onPalette = { settingsViewModel.setPalette(this@HomeActivity, it) },
                                 onPaletteButton = { settingsViewModel.setPaletteButton(this@HomeActivity, it) },
                                 onTrafficWave = { settingsViewModel.setTrafficWave(this@HomeActivity, it) },

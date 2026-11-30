@@ -230,27 +230,10 @@ private val NeutralGrayDark = AirPalette(
     positive = AirPositive,
 )
 
-/** [wallpaper] — «Цвета системы» on: its hue in place of [tint], see [wallpaperAirTint]. */
-internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?, tint: AirTint? = null): AirPalette {
+internal fun airPalette(dark: Boolean, oled: Boolean, tint: AirTint? = null): AirPalette {
     val gray = neutralPalette(dark, oled)
-    val hue = if (wallpaper != null) wallpaperAirTint(wallpaper) else tint
-    return if (hue == null) gray else gray.tinted(hue)
+    return if (tint == null) gray else gray.tinted(tint)
 }
-
-/**
- * «Цвета системы» in Air (D-634): the wallpaper's OKLab hue on the grays at the palettes' strength, so it works as a
- * sixth palette. The old path kept the grays' tones at zero chroma and changed nothing. A gray wallpaper gives none.
- */
-internal fun wallpaperAirTint(wallpaper: Int): AirTint? {
-    val lab = Color(wallpaper).convert(ColorSpaces.Oklab)
-    if (hypot(lab.green, lab.blue) < WALLPAPER_GRAY) return null
-    val hue = Math.toDegrees(kotlin.math.atan2(lab.blue, lab.green).toDouble()).toFloat()
-    return AirTint((hue + 360f) % 360f, WALLPAPER_CHROMA)
-}
-
-/** Below this the wallpaper reads gray; the chroma is Sage's and Mist's. */
-private const val WALLPAPER_GRAY = 0.02f
-private const val WALLPAPER_CHROMA = 0.012f
 
 private fun neutralPalette(dark: Boolean, oled: Boolean): AirPalette {
     val palette = if (dark) NeutralGrayDark else NeutralGrayLight
@@ -335,20 +318,6 @@ private fun ColorScheme.tinted(t: AirTint): ColorScheme = copy(
     surfaceContainerHigh = t(surfaceContainerHigh),
     surfaceContainerHighest = t(surfaceContainerHighest),
 )
-
-internal class WallpaperTint(wallpaper: Int) {
-    private val seed = FloatArray(3).also { ColorUtils.colorToM3HCT(wallpaper, it) }
-
-    fun atTone(tone: Float, maxChroma: Float): Color =
-        Color(ColorUtils.M3HCTToColor(seed[0], minOf(seed[1], maxChroma), tone))
-
-    fun withToneOf(color: Color, maxChroma: Float): Color {
-        val hct = FloatArray(3).also { ColorUtils.colorToM3HCT(color.toArgb(), it) }
-        return atTone(hct[2], maxChroma)
-    }
-
-    fun neutral(color: Color): Color = withToneOf(color, maxChroma = 4f)
-}
 
 internal data class AirProxyTileColors(
     val surface: Color,

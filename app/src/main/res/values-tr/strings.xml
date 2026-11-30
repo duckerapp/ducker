@@ -110,8 +110,6 @@
     <string name="theme_dark">Koyu</string>
     <string name="oled">Tam siyah</string>
     <string name="oled_hint">OLED ekranlarda pil tasarrufu sağlar</string>
-    <string name="dynamic_color">Sistem renkleri</string>
-    <string name="dynamic_color_hint">Siyah beyaz yerine duvar kâğıdının renklerini kullanır</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Yalnızca sağlayıcınız destekliyorsa açın</string>
     <string name="access_control">Uygulamalar</string>
@@ -708,7 +706,6 @@
     <string name="traffic_bar_wave">Dalga</string>
     <string name="wordmark">DUCKER başlığı</string>
     <string name="wordmark_hint">Ana sayfanın üstünde</string>
-    <string name="settings_dynamic_color_short">Duvar kâğıdınızın renkleri</string>
     <string name="settings_update_tap">Denetlemek için dokunun</string>
     <string name="settings_community_short">Sorular ve tartışmalar</string>
     <string name="settings_external_title">Dış kontrol</string>

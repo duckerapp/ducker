@@ -78,7 +78,7 @@ internal fun DuckerConfirmSheet(
 ) {
     val dark = LocalThemeDark.current
     val oled = dark && MaterialTheme.colorScheme.background == Color.Black
-    val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled, wallpaper = null) }
+    val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled) }
     val safe = remember { FocusRequester() }
 
     MaterialTheme(colorScheme = air.scheme, typography = AirTypography, shapes = AirShapes) {

@@ -110,8 +110,6 @@
     <string name="theme_dark">تیره</string>
     <string name="oled">سیاه خالص</string>
     <string name="oled_hint">کاهش مصرف باتری در صفحه‌های OLED</string>
-    <string name="dynamic_color">رنگ‌های سیستم</string>
-    <string name="dynamic_color_hint">رنگ‌های تصویر زمینه به‌جای سیاه و سفید</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">فقط در صورتی روشن کنید که ارائه‌دهنده شما از آن پشتیبانی کند</string>
     <string name="access_control">برنامه‌ها</string>
@@ -709,7 +707,6 @@
     <string name="traffic_bar_wave">موج</string>
     <string name="wordmark">عنوان DUCKER</string>
     <string name="wordmark_hint">بالای «خانه»</string>
-    <string name="settings_dynamic_color_short">رنگ‌ها از تصویر زمینه</string>
     <string name="settings_update_tap">برای بررسی بزنید</string>
     <string name="settings_community_short">پرسش و گفتگو</string>
     <string name="settings_external_title">کنترل از بیرون</string>

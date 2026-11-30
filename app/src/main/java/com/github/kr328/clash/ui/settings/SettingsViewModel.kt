@@ -74,7 +74,7 @@ class SettingsViewModel : ViewModel() {
                 // Seed the lock before a covered screen can open while the rest loads.
                 _state.update {
                     it.copy(
-                        theme = ours.theme, oled = ours.oled, dynamicColor = ours.dynamicColor,
+                        theme = ours.theme, oled = ours.oled,
                         palette = ours.palette, paletteButton = ours.paletteButton, trafficWave = ours.trafficWave, wordmark = ours.wordmark,
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
@@ -107,7 +107,6 @@ class SettingsViewModel : ViewModel() {
                     language = AppCompatDelegate.getApplicationLocales()
                         .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag().orEmpty(),
                     oled = ours.oled,
-                    dynamicColor = ours.dynamicColor,
                     palette = ours.palette,
                     paletteButton = ours.paletteButton,
                     trafficWave = ours.trafficWave,
@@ -186,12 +185,6 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun setOled(context: Context, value: Boolean) = edit(context) { it.oled = value }
-
-    /** As [setPalette]: a palette pick turns this off under the same wave. */
-    fun setDynamicColor(context: Context, value: Boolean) {
-        _state.update { it.copy(dynamicColor = value) }
-        SettingsStore(context).dynamicColor = value
-    }
 
     /** As [setStyle]: the state first, so the palette's wave (D-66) runs over the new colors. */
     fun setPalette(context: Context, value: String) {

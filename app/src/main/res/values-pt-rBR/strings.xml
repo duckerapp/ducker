@@ -110,8 +110,6 @@
     <string name="theme_dark">Escuro</string>
     <string name="oled">Preto puro</string>
     <string name="oled_hint">Economiza bateria em telas OLED</string>
-    <string name="dynamic_color">Cores do sistema</string>
-    <string name="dynamic_color_hint">Usa as cores do papel de parede em vez de preto e branco</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Ative somente se o provedor oferecer suporte</string>
     <string name="access_control">Aplicativos</string>
@@ -714,7 +712,6 @@
     <string name="traffic_bar_wave">Onda</string>
     <string name="wordmark">Título DUCKER</string>
     <string name="wordmark_hint">No topo do Início</string>
-    <string name="settings_dynamic_color_short">Cores do seu papel de parede</string>
     <string name="settings_update_tap">Toque para verificar</string>
     <string name="settings_community_short">Perguntas e conversas</string>
     <string name="settings_external_title">Controle externo</string>

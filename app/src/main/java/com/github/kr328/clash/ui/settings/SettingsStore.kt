@@ -29,14 +29,6 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_OLED, false)
         set(value) = prefs.edit().putBoolean(KEY_OLED, value).apply()
 
-    /**
-     * Цвета системы (Material You). По умолчанию выключены: иначе фирменный зелёный
-     * исчезнет на большинстве телефонов (D-21).
-     */
-    var dynamicColor: Boolean
-        get() = prefs.getBoolean(KEY_DYNAMIC, false)
-        set(value) = prefs.edit().putBoolean(KEY_DYNAMIC, value).apply()
-
     /** Air's palette (D-634): [PALETTE_NEUTRAL] or one of the tinted ones. */
     var palette: String
         // Sand became Mocha, then Chocolate (the owner, 30.11): a stored "sand" or "mocha" keeps its place.
@@ -146,7 +138,6 @@ class SettingsStore(context: Context) {
         private const val KEY_THEME = "theme"
         private const val KEY_THEME_TV = "theme_tv"
         private const val KEY_OLED = "oled"
-        private const val KEY_DYNAMIC = "dynamic_color"
         private const val KEY_PALETTE = "palette"
         private const val KEY_PALETTE_BUTTON = "palette_button"
         private const val KEY_TRAFFIC_WAVE = "traffic_wave"

@@ -234,7 +234,7 @@ private fun AirUpdateSheet(
     val refused = !ask && state.error == UpdateError.Install && !state.busy
     val dark = LocalThemeDark.current
     val oled = dark && MaterialTheme.colorScheme.background == Color.Black
-    val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled, wallpaper = null) }
+    val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled) }
 
     MaterialTheme(colorScheme = air.scheme, typography = AirTypography, shapes = AirShapes) {
         CompositionLocalProvider(LocalAirPalette provides air) {

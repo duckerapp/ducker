@@ -110,8 +110,6 @@
     <string name="theme_dark">Sombre</string>
     <string name="oled">Noir pur</string>
     <string name="oled_hint">Économise la batterie sur les écrans OLED</string>
-    <string name="dynamic_color">Couleurs du système</string>
-    <string name="dynamic_color_hint">Utilise les couleurs du fond d’écran à la place du noir et blanc</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">À activer uniquement si votre fournisseur le prend en charge</string>
     <string name="access_control">Applications</string>
@@ -714,7 +712,6 @@
     <string name="traffic_bar_wave">Vague</string>
     <string name="wordmark">Titre DUCKER</string>
     <string name="wordmark_hint">En haut de l’Accueil</string>
-    <string name="settings_dynamic_color_short">Couleurs de votre fond</string>
     <string name="settings_update_tap">Touchez pour vérifier</string>
     <string name="settings_community_short">Questions et échanges</string>
     <string name="settings_external_title">Contrôle externe</string>

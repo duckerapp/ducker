@@ -124,8 +124,6 @@
     <string name="theme_dark">Тёмная</string>
     <string name="oled">Чёрный фон</string>
     <string name="oled_hint">Экономит батарею на экранах OLED</string>
-    <string name="dynamic_color">Цвета системы</string>
-    <string name="dynamic_color_hint">Цвета обоев вместо чёрно-белых</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Включайте, только если провайдер его поддерживает</string>
     <string name="access_control">Приложения</string>
@@ -740,7 +738,6 @@
     <string name="traffic_bar_wave">Волна</string>
     <string name="wordmark">Надпись DUCKER</string>
     <string name="wordmark_hint">В шапке «Главной»</string>
-    <string name="settings_dynamic_color_short">Цвета из ваших обоев</string>
     <string name="settings_update_tap">Нажмите, чтобы проверить</string>
     <string name="settings_community_short">Вопросы и обсуждения</string>
     <string name="settings_external_title">Внешнее управление</string>

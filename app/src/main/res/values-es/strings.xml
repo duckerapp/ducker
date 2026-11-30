@@ -110,8 +110,6 @@
     <string name="theme_dark">Oscuro</string>
     <string name="oled">Negro puro</string>
     <string name="oled_hint">Ahorra batería en pantallas OLED</string>
-    <string name="dynamic_color">Colores del sistema</string>
-    <string name="dynamic_color_hint">Usa los colores del fondo de pantalla en lugar de blanco y negro</string>
     <string name="ipv6">IPv6</string>
     <string name="ipv6_hint">Actívalo solo si tu proveedor lo admite</string>
     <string name="access_control">Aplicaciones</string>
@@ -713,7 +711,6 @@
     <string name="traffic_bar_wave">Onda</string>
     <string name="wordmark">Título DUCKER</string>
     <string name="wordmark_hint">Arriba en Inicio</string>
-    <string name="settings_dynamic_color_short">Colores de tu fondo</string>
     <string name="settings_update_tap">Toca para comprobar</string>
     <string name="settings_community_short">Preguntas y debates</string>
     <string name="settings_external_title">Control externo</string>
