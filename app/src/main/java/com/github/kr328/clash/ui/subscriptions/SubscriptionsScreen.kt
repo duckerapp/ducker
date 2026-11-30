@@ -88,6 +88,9 @@ import com.github.kr328.clash.ui.theme.AirSheetGroupShape
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.proxyTiles
+import com.github.kr328.clash.ui.theme.segments
+import com.github.kr328.clash.ui.theme.AirOledEdge
+import androidx.compose.foundation.border
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ButtonDefaults
@@ -191,7 +194,6 @@ import com.github.kr328.clash.ui.components.formatDate
 import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
 import com.github.kr328.clash.ui.components.airShadow
-import com.github.kr328.clash.ui.components.duckerSoftShadow
 import com.github.kr328.clash.ui.components.LocalAirTabCards
 import java.util.UUID
 import com.github.kr328.clash.ui.components.DuckerCard as Card
@@ -246,6 +248,8 @@ fun SubscriptionsScreen(
 
     val active = state.profiles.firstOrNull { it.active }
     val others = state.profiles.filter { !it.active }
+    // Air adds from the list, beside «Другие подписки»; the dock keeps its three tabs (the owner, 01.12).
+    val airAdd = LocalAirPalette.current != null
 
     // A row changes places only within its group — a favourite among favourites; the card and the
     // caption are in no group.
@@ -468,7 +472,7 @@ fun SubscriptionsScreen(
                         )
                     }
 
-                    if (others.isNotEmpty()) {
+                    if (!airAdd && others.isNotEmpty()) {
                         item(key = OTHERS_KEY) {
                             // Straight on the picture in the glass style too, as Settings' section titles: its small pane
                             // of glass read as one more button (the owner, 19.11).
@@ -478,6 +482,23 @@ fun SubscriptionsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = ROW_INSET, top = 20.dp, bottom = 8.dp),
                             )
+                        }
+                    }
+                }
+
+                if (airAdd && state.profiles.isNotEmpty()) {
+                    item(key = OTHERS_KEY) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (active != null && others.isNotEmpty()) stringResource(R.string.other_subscriptions) else "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f).padding(start = ROW_INSET),
+                            )
+                            AirAddPill(onAdd)
                         }
                     }
                 }
@@ -873,13 +894,16 @@ private fun ProfileRow(
                     if (glass) {
                         Modifier.glass(if (onList) moved?.backdrop else backdrop, GlassMaterial.Surface, shape, press = swell)
                     } else if (air != null) {
-                        Modifier.duckerSoftShadow(shape)
+                        Modifier
                     } else {
                         Modifier.airShadow(shape)
                     }
                 )
                 .clip(shape)
-                .then(if (!glass) Modifier.background(if (air != null) scheme.surfaceContainer else scheme.surface) else Modifier)
+                // Air: flat in the page's deeper track, quieter than the active card (the owner's mock-up, 01.12); one fill
+                // whether resting or lifted, so a drag changes no color.
+                .then(if (!glass) Modifier.background(air?.segments(LocalThemeDark.current, onPage = true)?.track ?: scheme.surface) else Modifier)
+                .then(if (air?.oled == true) Modifier.border(1.dp, AirOledEdge, shape) else Modifier)
                 .then(if (tv) Modifier.ringCorner(ROW_CORNER) else Modifier)
                 .focusRequester(self)
                 .focusProperties {
@@ -1765,6 +1789,29 @@ fun AddSubscriptionButton() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(Symbols.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+/** Air's «+ Добавить» beside «Другие подписки»: the config editor's quiet Save pill, a step lower. */
+@Composable
+private fun AirAddPill(onClick: () -> Unit) {
+    val air = LocalAirPalette.current ?: return
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.height(36.dp).clip(CircleShape).background(air.segments(LocalThemeDark.current, onPage = true).track)
+            .then(if (air.oled) Modifier.border(1.dp, AirOledEdge, CircleShape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Symbols.Add, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Text(
+            stringResource(R.string.add),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = ink,
+            maxLines = 1,
+        )
     }
 }
 

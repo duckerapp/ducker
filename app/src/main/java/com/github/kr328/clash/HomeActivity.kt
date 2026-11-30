@@ -1183,8 +1183,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     },
                     action = { AddSubscriptionButton() },
                     // Only once the subscriptions page has settled in view. On a phone it is what turns the
-                    // «Подписки» tab into «+ Добавить» (D-390).
-                    onAction = if (overlay == null && pagerState.settledPage == 2) {
+                    // «Подписки» tab into «+ Добавить» (D-390); Air adds from the list instead, so its dock keeps the tab.
+                    onAction = if (overlay == null && pagerState.settledPage == 2 && LocalAirPalette.current == null) {
                         { subscriptionsViewModel.showAdd(true) }
                     } else null,
                     actionLabel = stringResource(R.string.add_subscription),
