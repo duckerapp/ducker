@@ -932,7 +932,16 @@ private fun ProfileRow(
                     }
                 }
 
-                PaneIconButton(onClick = onMenu, modifier = Modifier.focusRequester(menu).then(if (tv) Modifier.ownLeft(self) else Modifier)) {
+                // Air: the active card's «⋯», its dots, gaps and ink, without its circle (the owner, 30.11).
+                if (air != null) ActiveCardIconButton(
+                    icon = ActiveCardMenuGlyph,
+                    description = stringResource(R.string.more_actions),
+                    ink = air.graphite,
+                    onClick = onMenu,
+                    modifier = Modifier.focusRequester(menu).size(40.dp),
+                    iconSize = 18.dp,
+                )
+                else PaneIconButton(onClick = onMenu, modifier = Modifier.focusRequester(menu).then(if (tv) Modifier.ownLeft(self) else Modifier)) {
                     Icon(Symbols.MoreHoriz, contentDescription = stringResource(R.string.more_actions))
                 }
             }
