@@ -264,8 +264,6 @@ import com.github.kr328.clash.ui.components.MotionTime
 import com.github.kr328.clash.ui.components.motionScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.snapshotFlow
@@ -285,6 +283,12 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.sign
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.components.AlertAction
 import com.github.kr328.clash.ui.components.AlertSeverity
@@ -1577,19 +1581,34 @@ private fun HeroCard(
     }
 }
 
-private enum class AirConnection(val waveScale: Float, val waveAlpha: Float, val degreesPerSecond: Float) {
-    Off(0.78f, 0.35f, 0f),
-    Connecting(1f, 1f, 100f),
-    Connected(1f, 1f, 12f),
+private enum class AirConnection(val waveScale: Float, val waveAlpha: Float) {
+    Off(0.78f, 0.35f),
+    Connecting(1f, 1f),
+    Connected(1f, 1f),
 }
 
 private val AirPowerSize = 102.dp
 private val AirConnectionTopInset = 16.dp
 private val AirConnectionWaveSpring = spring<Float>(dampingRatio = 0.80f, stiffness = 180f)
-private const val AirConnectingHoldMillis = 680L
 private const val AirPowerMaxDepth = 0.09f
+private const val AirPowerDepth = 0.05f
+private const val AirPowerLobes = 7
+private const val AirPowerDriftSpeed = 12f
 
-private class AirConnectingHold
+// FlClash's start toggle (D-623): one 450 ms curve, Flutter's easeOutBack on and easeInCubic off.
+private val AirPowerOnSpec = tween<Float>(450, easing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f))
+private val AirPowerOffSpec = tween<Float>(450, easing = CubicBezierEasing(0.55f, 0.055f, 0.675f, 0.19f))
+
+// The press after FlClash's ElasticPress: a bouncy swell, the pull tracking the finger critically damped.
+// Growth and pull leave the swollen, pulled cookie inside the card's 14–16 dp margins.
+private val AirPressSpring = spring<Float>(dampingRatio = 0.593f, stiffness = 311f)
+private val AirPullSpring = spring(dampingRatio = 0.593f, stiffness = 311f, visibilityThreshold = Offset(0.5f, 0.5f))
+private val AirTrackSpring = spring(dampingRatio = 1f, stiffness = 2700f, visibilityThreshold = Offset(0.5f, 0.5f))
+private const val AirPowerGrowth = 0.13f
+private val AirPowerPullLimit = 8.dp
+private const val AirPowerPullStretch = 0.5f
+private const val AirPowerLiftSnap = 0.975f
+
 private data class AirNodeProtocol(val group: String, val node: String, val label: String)
 
 @Composable
@@ -1602,36 +1621,25 @@ private fun AirConnectionCard(
     air: AirPalette,
     modifier: Modifier,
 ) {
-    val liveConnection = when {
+    val connection = when {
         state.running -> AirConnection.Connected
         state.busy -> AirConnection.Connecting
         else -> AirConnection.Off
     }
-    val motionEnabled = rememberCoroutineScope().coroutineContext.motionScale > 0f
-    var startHold by remember { mutableStateOf<AirConnectingHold?>(null) }
-    var failureBeforeStart by remember { mutableStateOf<Failure?>(null) }
-    val hold = startHold
-    val newStop = state.stopFailure != null && state.stopFailure != failureBeforeStart
-    val holding = hold != null && shown && motionEnabled && !newStop && state.linkOk != false
-    val showingHold = holding && liveConnection != AirConnection.Off
-
-    LaunchedEffect(hold, showingHold) {
-        if (hold == null) return@LaunchedEffect
-        if (showingHold) withFrameNanos { }
-        delay(AirConnectingHoldMillis)
-        startHold = null
+    // The button answers the tap itself (D-623) and keeps the tapped state while the toggle is in flight: a stop can
+    // report `running = false` before it clears `busy`. A cancelled toggle (no subscription, refused permission,
+    // timeout) clears `busy` with the tunnel unchanged, and the button turns back.
+    var target by remember { mutableStateOf<Boolean?>(null) }
+    val busy by rememberUpdatedState(state.busy)
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        // HomeActivity.toggle sets busy in the tap's own call.
+        if (withTimeoutOrNull(1_000) { snapshotFlow { busy }.first { it } } != null) {
+            snapshotFlow { busy }.first { !it }
+        }
+        target = null
     }
-    LaunchedEffect(liveConnection, shown, motionEnabled, state.stopFailure, state.linkOk) {
-        if (liveConnection == AirConnection.Off || !holding) startHold = null
-        if (state.stopFailure == null) failureBeforeStart = null
-    }
-
-    // The service still drives loading and failure. Keep the first successful start in the flower briefly.
-    val connection = when {
-        newStop && !state.running -> AirConnection.Off
-        holding && liveConnection == AirConnection.Connected -> AirConnection.Connecting
-        else -> liveConnection
-    }
+    val on = target ?: (state.running || state.busy)
     val dark = LocalThemeDark.current
     val scheme = MaterialTheme.colorScheme
     val group = state.groups.firstOrNull()
@@ -1652,7 +1660,7 @@ private fun AirConnectionCard(
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer, contentColor = scheme.onSurface),
     ) {
         Box(Modifier.fillMaxWidth().clip(HeroInner)) {
-            AirConnectionWave(liveConnection, dark, air.oled, shown, Modifier.matchParentSize())
+            AirConnectionWave(connection, dark, air.oled, shown, Modifier.matchParentSize())
             Column(
                 Modifier.fillMaxWidth().zIndex(1f)
                     .padding(start = AirHomeControlInset, end = AirHomeControlInset,
@@ -1668,7 +1676,13 @@ private fun AirConnectionCard(
                             targetState = connection,
                             modifier = Modifier.fillMaxWidth().heightIn(min = titleHeight),
                             contentAlignment = Alignment.TopStart,
-                            transitionSpec = { (fadeIn(tween(180)) togetherWith fadeOut(tween(140))).using(null) },
+                            // The words roll like the timer's digits; a crossfade showed both at once (D-623).
+                            transitionSpec = {
+                                ((slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 2 } +
+                                    fadeIn(tween(240))) togetherWith
+                                    (slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { -it / 2 } +
+                                        fadeOut(tween(120)))).using(null)
+                            },
                             label = "Connection status",
                         ) { status ->
                             FitLabel(
@@ -1694,11 +1708,15 @@ private fun AirConnectionCard(
                         Spacer(Modifier.height(8.dp))
                         AirConnectionTimer(connection, metrics, dark, air.oled, shown)
                     }
-                    AirConnectionButton(connection, !state.busy || holding, dark, air.oled, shown) {
-                        val start = liveConnection == AirConnection.Off
-                        if (start) failureBeforeStart = state.stopFailure
-                        startHold = if (start && startHold == null && shown && motionEnabled) AirConnectingHold() else null
-                        if (!state.busy) onToggle()
+                    AirConnectionButton(
+                        on = on,
+                        spinning = on && connection == AirConnection.Connected,
+                        busy = state.busy,
+                        dark = dark,
+                        shown = shown,
+                    ) {
+                        target = !on
+                        onToggle()
                     }
                 }
                 if (state.groups.isNotEmpty() || state.profile != null) {
@@ -1862,131 +1880,158 @@ private fun AirUptimeDigits(uptime: String, zero: String, style: TextStyle) {
 
 @Composable
 private fun AirConnectionButton(
-    connection: AirConnection,
-    enabled: Boolean,
+    on: Boolean,
+    spinning: Boolean,
+    busy: Boolean,
     dark: Boolean,
-    oled: Boolean,
     shown: Boolean,
     onToggle: () -> Unit,
 ) {
-    val active = connection != AirConnection.Off
-    val idleFill = when {
-        oled -> Color(0xFF242424)
-        dark -> Color(0xFF2A2A2A)
-        else -> Color(0xFFEAEAEA)
-    }
-    val fill = animateColorAsState(
-        if (active) if (dark) Color(0xFFC6C6C6) else Color(0xFF464646) else idleFill,
-        tween(200),
-        label = "Power fill",
-    )
-    val depth = animateFloatAsState(
-        targetValue = when (connection) {
-            AirConnection.Off -> 0f
-            AirConnection.Connecting -> AirPowerMaxDepth
-            AirConnection.Connected -> 0.05f
-        },
-        animationSpec = if (connection == AirConnection.Connected) {
-            tween(900, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-        } else {
-            spring(dampingRatio = 0.85f, stiffness = 200f, visibilityThreshold = 0.0001f)
-        },
-        label = "Power lobe depth",
-    )
-    val rotationAngle = airPowerRotation(connection, shown)
-    val press = remember { MutableInteractionSource() }
-    val pressScale = pressScale(press, pressedScale = 0.94f)
-    val stateScale = animateFloatAsState(
-        targetValue = if (active) 1f else 0.90f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f, visibilityThreshold = 0.001f),
-        label = "Power state scale",
-    )
+    // Always the filled button (D-623): only its shape and glyph tell the state, no gray frames between two fills.
+    val fill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
+    val ink = if (dark) Color(0xFF141414) else Color.White
+    val shadow = Color.Black.copy(alpha = if (dark) 0.45f else 0.22f)
+    // One curve drives the cookie's depth, its turn by one lobe, the glyph's morph and the state scale.
+    val morph = remember { Animatable(if (on) 1f else 0f) }
+    LaunchedEffect(on) { morph.animateTo(if (on) 1f else 0f, if (on) AirPowerOnSpec else AirPowerOffSpec) }
+    val drift = airPowerRotation(spinning, shown)
+    val lift = remember { Animatable(0f) }
+    val pull = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val action = stringResource(if (active) R.string.ducker_disconnect else R.string.ducker_connect)
+    val action = stringResource(if (on) R.string.ducker_disconnect else R.string.ducker_connect)
 
     Box(
         modifier = Modifier.size(AirPowerSize)
             .semantics { contentDescription = action }
+            .pointerInput(Unit) {
+                val limit = AirPowerPullLimit.toPx()
+                var release: Job? = null
+                // Watched on the initial pass, so the click below sees a tap. Past the touch slop the pull takes
+                // the touch: the tabs do not swipe and the page does not scroll, and a pull is no tap.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    release?.cancel()
+                    scope.launch { lift.animateTo(1f, AirPressSpring) }
+                    var pulling = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                            .firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed) break
+                        val moved = change.position - down.position
+                        if (!pulling) pulling = moved.getDistance() > viewConfiguration.touchSlop
+                        if (pulling) change.consume()
+                        val target = Offset(rubberBand(moved.x, limit), rubberBand(moved.y, limit))
+                        scope.launch { pull.animateTo(target, AirTrackSpring) }
+                    }
+                    release = scope.launch {
+                        launch { pull.animateTo(Offset.Zero, AirPullSpring) }
+                        // A tap lets go before the swell has risen: it rises all the way first, then springs back.
+                        snapshotFlow { lift.value >= AirPowerLiftSnap || !lift.isRunning }.first { it }
+                        lift.animateTo(0f, AirPressSpring)
+                    }
+                }
+            }
             .clickable(
-                interactionSource = press,
+                interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                enabled = enabled,
                 role = Role.Button,
                 onClickLabel = action,
-                onClick = {
-                    scope.launch {
-                        press.emit(Dip.Start)
-                        delay(DIP_MS)
-                        press.emit(Dip.End)
-                    }
-                    haptic.performHapticFeedback(if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
-                    onToggle()
-                },
-            ),
+            ) {
+                // A toggle in flight takes no second one (HomeActivity.toggle); the press still answers the finger.
+                if (busy) return@clickable
+                haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                onToggle()
+            },
     ) {
         Box(
             Modifier.matchParentSize().graphicsLayer {
-                val scale = stateScale.value * pressScale.value
-                scaleX = scale
-                scaleY = scale
+                val stretch = pull.value
+                val scale = (0.90f + 0.10f * morph.value) * (1f + AirPowerGrowth * lift.value)
+                scaleX = scale * (1f + abs(stretch.x) / size.width * AirPowerPullStretch)
+                scaleY = scale * (1f + abs(stretch.y) / size.height * AirPowerPullStretch)
+                translationX = stretch.x
+                translationY = stretch.y
             },
             contentAlignment = Alignment.Center,
         ) {
+            // A soft gradient for the shadow: blurred paint is software-only before Android 9, and the cookie is
+            // round enough that a circle under it reads as its own.
+            Box(
+                Modifier.matchParentSize().drawWithCache {
+                    val baseR = (size.minDimension / 2f) / (1f + AirPowerMaxDepth)
+                    val center = size.center + Offset(0f, 6.dp.toPx())
+                    val reach = baseR + 10.dp.toPx()
+                    val brush = Brush.radialGradient(
+                        0f to shadow,
+                        (baseR - 4.dp.toPx()) / reach to shadow,
+                        (baseR + 3.dp.toPx()) / reach to shadow.copy(alpha = shadow.alpha * 0.4f),
+                        1f to Color.Transparent,
+                        center = center,
+                        radius = reach,
+                    )
+                    onDrawBehind { drawCircle(brush, reach, center) }
+                },
+            )
             Box(
                 Modifier.matchParentSize()
-                    .graphicsLayer { rotationZ = rotationAngle.value }
+                    .graphicsLayer { rotationZ = drift.value + morph.value * 360f / AirPowerLobes }
                     .drawWithCache {
                         val baseR = (size.minDimension / 2f) / (1f + AirPowerMaxDepth)
-                        val lobeDepth = depth.value.coerceAtLeast(0f)
+                        val lobeDepth = (AirPowerDepth * morph.value).coerceAtLeast(0f)
                         val outline = if (lobeDepth == 0f) null else connectionOutline(size.center, baseR) { point ->
                             1f + lobeDepth * ConnectionCookieCosines[point]
                         }
                         onDrawBehind {
-                            if (outline == null) drawCircle(fill.value, baseR)
-                            else drawPath(outline, fill.value)
+                            if (outline == null) drawCircle(fill, baseR)
+                            else drawPath(outline, fill)
                         }
                     },
             )
-            AnimatedContent(
-                targetState = active,
-                contentAlignment = Alignment.Center,
-                transitionSpec = {
-                    ((scaleIn(tween(200), initialScale = 0.78f) + fadeIn(tween(200))) togetherWith
-                        (scaleOut(tween(200), targetScale = 0.78f) + fadeOut(tween(200)))).using(null)
-                },
-                label = "Power icon",
-            ) { stop ->
-                if (stop) {
-                    Box(Modifier.size(24.dp).background(
-                        if (dark) Color(0xFF141414) else Color.White, RoundedCornerShape(6.dp),
-                    ))
-                } else {
-                    val ink = if (dark) Color(0xFFE0E0E0) else Color(0xFF3A3A3A)
-                    Box(Modifier.size(30.dp).drawWithCache {
-                        val unit = size.minDimension / 30f
-                        val offset = 2.dp.toPx()
-                        val play = Path().apply {
-                            moveTo(3f * unit + offset, unit)
-                            lineTo(28f * unit + offset, 15f * unit)
-                            lineTo(3f * unit + offset, 29f * unit)
-                            close()
-                        }
-                        val paint = Paint().apply {
-                            color = ink
-                            pathEffect = PathEffect.cornerPathEffect(7.dp.toPx())
-                        }
-                        onDrawBehind { drawIntoCanvas { it.drawPath(play, paint) } }
-                    })
+            // Play folds into Stop while turning a quarter; past 1 the curve keeps turning it, so it bounces back.
+            Box(Modifier.size(30.dp).drawWithCache {
+                val unit = size.minDimension / 30f
+                val shift = 2.dp.toPx()
+                val progress = morph.value
+                val fold = progress.coerceIn(0f, 1f)
+                fun at(playX: Float, playY: Float, stopX: Float, stopY: Float) = Offset(
+                    lerp(playX * unit + shift, stopX * unit, fold),
+                    lerp(playY * unit, stopY * unit, fold),
+                )
+                val glyph = Path().apply {
+                    val corners = if (fold == 0f) {
+                        listOf(at(3f, 1f, 3f, 3f), at(28f, 15f, 27f, 3f), at(3f, 29f, 3f, 27f))
+                    } else {
+                        listOf(at(3f, 1f, 3f, 3f), at(28f, 15f, 27f, 3f), at(28f, 15f, 27f, 27f), at(3f, 29f, 3f, 27f))
+                    }
+                    corners.forEachIndexed { index, point ->
+                        if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                    }
+                    close()
                 }
-            }
+                val paint = Paint().apply {
+                    color = ink
+                    pathEffect = PathEffect.cornerPathEffect(lerp(7f, 6f, fold).dp.toPx())
+                }
+                onDrawBehind {
+                    rotate(90f * progress) { drawIntoCanvas { it.drawPath(glyph, paint) } }
+                }
+            })
         }
     }
 }
 
+/** FlClash's rubber band: the pull slows as it grows and never passes [limit]. */
+private fun rubberBand(overshoot: Float, limit: Float): Float =
+    limit * (1f - 1f / (abs(overshoot) * 0.55f / limit + 1f)) * sign(overshoot)
+
+/**
+ * The connected cookie's slow drift. It ticks only while Home is on screen, the tunnel is up and system animations
+ * are on; it eases out when that ends and then waits without frames. In the background Compose's frame clock pauses.
+ */
 @Composable
-private fun airPowerRotation(connection: AirConnection, shown: Boolean): State<Float> {
-    val targetSpeed by rememberUpdatedState(connection.degreesPerSecond)
+private fun airPowerRotation(spinning: Boolean, shown: Boolean): State<Float> {
+    val targetSpeed by rememberUpdatedState(if (spinning) AirPowerDriftSpeed else 0f)
     val visible by rememberUpdatedState(shown)
     val rotationAngle = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
@@ -2007,7 +2052,7 @@ private fun airPowerRotation(connection: AirConnection, shown: Boolean): State<F
                         val elapsed = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                         val dt = (elapsed / durationScale).coerceAtMost(0.05f)
                         val target = targetSpeed
-                        val damping = if (target > currentSpeed) 6.0f else 2.8f
+                        val damping = if (target > currentSpeed) 1.5f else 2.8f
                         currentSpeed += (target - currentSpeed) * (1f - exp(-dt * damping))
                         rotationAngle.floatValue = (rotationAngle.floatValue + currentSpeed * dt) % 360f
                     }
