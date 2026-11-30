@@ -154,7 +154,9 @@ internal fun AirProbeScreen(
     ) {
         ScreenHeader(
             stringResource(R.string.probe), onBack = onBack,
-            modifier = Modifier.padding(bottom = TabHeaderGap - FeatureGap),
+            // The chart card starts level with «Журнал»'s card on «Помощь и диагностика», which sits under its
+            // «Диагностика» heading: 80 px lower at 480 dpi (the owner, 30.11).
+            modifier = Modifier.padding(bottom = TabHeaderGap - FeatureGap + ProbeHeadingRoom),
         ) {
             AirHelpButton(stringResource(R.string.probe_help_title)) { helpOpen = true; helpShown = true }
         }
@@ -539,3 +541,5 @@ private const val CAP = 0.97f
 /** How quickly the fill takes in a step, ms: long enough to hide it, short enough not to trail. */
 private const val LAG_MS = 220f
 private const val TOP_UP_MS = 200
+
+private val ProbeHeadingRoom = 26.67.dp
