@@ -38,7 +38,7 @@ class SettingsStore(context: Context) {
 
     /** Home's power button in the palette's hue (D-634); the petal behind it takes the hue always. */
     var paletteButton: Boolean
-        get() = prefs.getBoolean(KEY_PALETTE_BUTTON, false)
+        get() = prefs.getBoolean(KEY_PALETTE_BUTTON, true)
         set(value) = prefs.edit().putBoolean(KEY_PALETTE_BUTTON, value).apply()
 
     /** Air's traffic bar drawn as a wave instead of a flat line (D-634). */

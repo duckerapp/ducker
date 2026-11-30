@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.settings
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.withFrameNanos
 import com.github.kr328.clash.ui.theme.LocalThemeSwitch
 import com.github.kr328.clash.ui.theme.airTint
@@ -176,7 +178,7 @@ data class SettingsState(
     val oled: Boolean = false,
     /** Air's palette, its traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
     val palette: String = SettingsStore.PALETTE_NEUTRAL,
-    val paletteButton: Boolean = false,
+    val paletteButton: Boolean = true,
     val trafficWave: Boolean = false,
     val wordmark: Boolean = true,
     /** The look, Air or glass, and the glass's settings, see [SettingsStore.style]. */
@@ -540,6 +542,13 @@ fun SettingsScreen(
                                         grouped = compact,
                                     )
                                 }
+                            }
+                            // The tinted button unfolds inside the palette's row (D-634).
+                            if (airLook) add {
+                                PaletteRow(state.palette, onPalette, compact, state.paletteButton, onPaletteButton)
+                            }
+                            // Pure black low, just above DUCKER (the owner, 30.11).
+                            if (themeChoices) {
                                 add {
                                     SwitchRow(
                                         title = stringResource(R.string.oled),
@@ -548,16 +557,6 @@ fun SettingsScreen(
                                         onChange = onOled, icon = Symbols.Contrast, compact = compact,
                                     )
                                 }
-                            }
-                            if (airLook) add { PaletteRow(state.palette, onPalette, compact) }
-                            // Only where it changes something: Neutral has no hue to give the button.
-                            if (airLook && state.palette != SettingsStore.PALETTE_NEUTRAL) add {
-                                SwitchRow(
-                                    title = stringResource(R.string.palette_button),
-                                    subtitle = stringResource(R.string.palette_button_hint),
-                                    checked = state.paletteButton,
-                                    onChange = onPaletteButton, icon = Symbols.PowerSettingsNew, compact = compact,
-                                )
                             }
                             add {
                                 SwitchRow(
@@ -1517,7 +1516,13 @@ private const val TRAFFIC_WAVE = "wave"
  * follows under the theme's wave from the sample, once a frame with the moved check is on screen for its snapshot.
  */
 @Composable
-private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Boolean) {
+private fun PaletteRow(
+    selected: String,
+    onSelect: (String) -> Unit,
+    compact: Boolean,
+    button: Boolean,
+    onButton: (Boolean) -> Unit,
+) {
     val names = mapOf(
         SettingsStore.PALETTE_NEUTRAL to R.string.palette_neutral,
         SettingsStore.PALETTE_CHOCOLATE to R.string.palette_chocolate,
@@ -1574,6 +1579,25 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
                         .background(paletteSample(value, dark))
                         // A hairline keeps the light samples' edge on the white card.
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape),
+                )
+            }
+        }
+        // Neutral has no hue to give the button: the switch unfolds under the samples, the card growing down with it,
+        // rather than a row popping in (the owner, 30.11).
+        AnimatedVisibility(
+            visible = selected != SettingsStore.PALETTE_NEUTRAL,
+            enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Top) +
+                fadeIn(tween(220, delayMillis = 60)),
+            exit = shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow), shrinkTowards = Alignment.Top) +
+                fadeOut(tween(120)),
+        ) {
+            Column {
+                SettingsNavigationDivider(compact)
+                SwitchRow(
+                    title = stringResource(R.string.palette_button),
+                    subtitle = stringResource(R.string.palette_button_hint),
+                    checked = button,
+                    onChange = onButton, icon = Symbols.PowerSettingsNew, compact = compact,
                 )
             }
         }
