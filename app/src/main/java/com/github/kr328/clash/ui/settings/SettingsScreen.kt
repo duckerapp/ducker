@@ -1566,6 +1566,8 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
                         .onGloballyPositioned { center = it.boundsInRoot().center }
                         .clip(CircleShape)
                         .background(paletteSample(value, dark))
+                        // A hairline keeps the light samples' edge on the white card.
+                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape)
                         .selectable(selected = chosen, interactionSource = null, indication = paneIndication(), role = Role.RadioButton) {
                             if (chosen) return@selectable
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -1581,7 +1583,8 @@ private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Bo
                         .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (chosen) Icon(Symbols.Check, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                    // The chosen one: a small dot of the ink, as a radio button's (the owner did not like the check).
+                    if (chosen) Box(Modifier.size(10.dp).background(scheme.onSurface, CircleShape))
                 }
             }
         }
