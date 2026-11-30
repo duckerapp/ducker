@@ -220,8 +220,6 @@ fun DuckerScaffold(
     // whole screen anew, tabs and the screens over them, on every opening and closing of one (the owner, 29.11).
     val floatingSheets = LocalFloatingSheetCount.current?.intValue ?: 0
     val showDock = dockShown && (!compactAirDock || floatingSheets == 0)
-    // Air's «Возможности» growing from Home's pill: the dock leaves and returns with it, not by its own timing.
-    val morph = LocalPillMorph.current
 
     // Уезжает с разгоном, возвращается с торможением: так уходят и приходят на экран
     // по Material. Читается только в слое панели — экран под ней не пересобирается.
@@ -318,13 +316,6 @@ fun DuckerScaffold(
                         },
                     )
                     .graphicsLayer {
-                        val away = PillMorph.dockAway(morph?.progress?.value ?: 0f)
-                        if (away > 0f) {
-                            val drop = away * MorphDockDrop.toPx()
-                            if (rail) translationX = drop * (if (rtl) 1f else -1f) else translationY = drop
-                            alpha = 1f - away
-                            return@graphicsLayer
-                        }
                         // Ниже края целиком, вместе с отступом и тенью; сбоку — за свой край.
                         if (rail) {
                             translationX = hidden * (size.width + side + 40.dp.toPx()) * if (rtl) 1f else -1f

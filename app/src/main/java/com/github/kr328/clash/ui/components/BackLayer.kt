@@ -16,14 +16,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import com.github.kr328.clash.ui.theme.LocalThemeDark
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
@@ -126,12 +118,6 @@ fun BackLayer(
      * grows in from the middle. Released, the back gesture closes it at once, its card's flight being its exit.
      */
     slide: Boolean = false,
-    /**
-     * Air's «Возможности»: the screen grows out of Home's pill and goes back into it ([PillMorph]); [morphFace] is the
-     * pill's label, drawn in the container while it is small. The back gesture keeps its card.
-     */
-    morph: PillMorph? = null,
-    morphFace: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -157,24 +143,13 @@ fun BackLayer(
     // Карточка уже уезжает — второй жест поверх неё не ловим.
     var leaving by remember { mutableStateOf(false) }
 
-    // The system's Back on the morph's screen: the card as everywhere, Home as under any screen.
-    val handOff = {
-        if (morph != null && !morph.gesture) {
-            morph.gesture = true
-            scope.launch { morph.held.animateTo(0f, MorphHandOff) }
-        }
-    }
-
     PredictiveBackHandler(enabled = visible && enabled && !leaving) { events ->
         var start = Float.NaN
         var fromLeft = true
 
         try {
             events.collect {
-                if (start.isNaN()) {
-                    start = it.touchX
-                    handOff()
-                }
+                if (start.isNaN()) start = it.touchX
 
                 fromLeft = it.swipeEdge == BackEventCompat.EDGE_LEFT
 
@@ -184,8 +159,6 @@ fun BackLayer(
                 val target = (it.touchX - start).coerceIn(-width, width)
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.animateTo(target, BackFollow) }
             }
-
-            handOff()
 
             // Отпустил — карточка уезжает за край туда, куда её тянули, и только потом
             // экран закрывается: гаснуть ему уже некому, он за краем.
@@ -216,10 +189,6 @@ fun BackLayer(
         } catch (e: CancellationException) {
             scope.launch { progress.animateTo(0f, tween(CANCEL_MS)) }
             scope.launch { offset.animateTo(0f, tween(CANCEL_MS)) }
-            if (morph != null) {
-                morph.gesture = false
-                scope.launch { morph.held.animateTo(1f, tween(CANCEL_MS)) }
-            }
 
             throw e
         }
@@ -258,32 +227,6 @@ fun BackLayer(
     var away by remember { mutableStateOf(false) }
     SideEffect { if (!visible && leaving) away = true }
 
-    // Before the effect below clears [leaving]: a run after the gesture's flight starts from the windows, not from it.
-    if (morph != null) {
-        LaunchedEffect(visible) {
-            // Gone by the system's Back: its card has flown, nothing goes back into the pill.
-            if (!visible && morph.gesture) {
-                morph.progress.snapTo(0f)
-                return@LaunchedEffect
-            }
-            morph.start(visible, fresh = leaving || morph.gesture)
-            if (visible) {
-                morph.gesture = false
-                morph.held.snapTo(1f)
-            }
-            morph.progress.animateTo(if (visible) 1f else 0f, if (visible) MorphOpen else MorphClose)
-        }
-    }
-    // Composed while the container still shows; flips twice a run, not per frame.
-    val morphShown by remember(morph) { derivedStateOf { morph != null && morph.progress.value > 0f } }
-    val shown by rememberUpdatedState(visible)
-    // The system Back's card rather than the morph: from the gesture's first event until the screen opens again. Not
-    // by the flags alone: they are cleared by the effects a frame after a reopening, and that frame drew the whole
-    // screen in place over Home before it grew from the pill (the owner, 29.11).
-    val card = { morph != null && (leaving || morph.gesture) && !(shown && away) }
-    val morphScrim = if (LocalThemeDark.current) MorphScrimDark else MorphScrimLight
-    val morphFrom = MaterialTheme.colorScheme.surfaceContainer
-
     LaunchedEffect(visible) {
         if (visible) {
             // Opened again while the gesture's card is still flying out (its page lives on as the exit): it comes back
@@ -304,12 +247,12 @@ fun BackLayer(
     }
 
     AnimatedVisibility(
-        visible = visible || morphShown,
-        // A sliding page moves itself, below; the screen under it only dims. The morph draws itself.
-        enter = if (slide || morph != null) EnterTransition.None else fadeIn(tween(ENTER_MS)) + scaleIn(tween(ENTER_MS), initialScale = 0.96f),
+        visible = visible,
+        // A sliding page moves itself, below; the screen under it only dims.
+        enter = if (slide) EnterTransition.None else fadeIn(tween(ENTER_MS)) + scaleIn(tween(ENTER_MS), initialScale = 0.96f),
         // Ушёл жестом — карточка уже за краем, гасить нечего. Обычное закрытие ещё и
         // уменьшает от центра и подтягивало бы уехавшую карточку обратно к экрану.
-        exit = if (leaving || slide || morph != null) ExitTransition.None
+        exit = if (leaving || slide) ExitTransition.None
         else fadeOut(tween(EXIT_MS)) + scaleOut(tween(EXIT_MS), targetScale = 0.94f),
     ) {
         // Opened again after leaving by the gesture: the card's last offset, shrink and corners are cleared a frame late
@@ -321,7 +264,7 @@ fun BackLayer(
             life.reborn = born
             onDispose { life.composed = false }
         }
-        val reopened = { leaving && away && transition.targetState == EnterExitState.Visible && (morph == null || visible) }
+        val reopened = { leaving && away && transition.targetState == EnterExitState.Visible }
         val pull = { if (reopened()) 0f else progress.value }
         val shift = {
             when {
@@ -347,10 +290,8 @@ fun BackLayer(
                 // Затемнение тает по мере того, как карточка уходит с экрана.
                 val gone = if (width > 0f) (abs(shift()) / width).coerceIn(0f, 1f) else 0f
                 val dim = maxOf(SCRIM * eased(pull()), SLIDE_SCRIM * (covered?.value ?: 0f))
-                // Home under the morph dims with its run.
-                val morphDim = if (morph != null) morphScrim * morph.depth() else 0f
 
-                drawRect(Color.Black, alpha = maxOf(dim * (1f - gone), morphDim))
+                drawRect(Color.Black, alpha = dim * (1f - gone))
             },
         )
 
@@ -363,24 +304,7 @@ fun BackLayer(
                         else slideOutHorizontally(tween(SLIDE_OUT_MS, easing = SlideOutEasing)) { if (rtl) -it else it },
                     ) else Modifier,
                 )
-                .then(
-                    if (morph != null) Modifier.onPlaced {
-                        morph.origin = it.positionInRoot()
-                        morph.area = it.size.toSize()
-                    } else Modifier,
-                )
                 .graphicsLayer {
-                    // The morph's container: the screen stays measured at full size, only its clip moves.
-                    val m = morph?.progress?.value ?: 1f
-                    if (morph != null && !card() && m < 1f) {
-                        // Soft all the way: from the pill's round ends to the display's own corners (the owner, 29.11).
-                        shape = MorphShape(morph.rect(m), lerp(morph.from.height / 2f, screenCorner, m))
-                        clip = true
-                        // Lifted off Home while it flies; the pill's own shadow lies under it at the ends.
-                        shadowElevation = MorphLift.toPx() * PillMorph.lift(m)
-                        return@graphicsLayer
-                    }
-
                     // Читается здесь, а не в композиции: каждый кадр жеста трогает
                     // только этот слой.
                     val p = eased(pull())
@@ -393,15 +317,7 @@ fun BackLayer(
                     clip = p > 0f
                     shadowElevation = ELEVATION.toPx() * p
                 }
-                .then(
-                    if (morph != null) {
-                        val background = MaterialTheme.colorScheme.background
-                        Modifier.drawBehind {
-                            val f = PillMorph.ramp(morph.progress.value, 0f, MorphColorBy)
-                            drawRect(if (f >= 1f) background else lerp(morphFrom, background, f))
-                        }
-                    } else Modifier.background(MaterialTheme.colorScheme.background),
-                )
+                .background(MaterialTheme.colorScheme.background)
                 .then(
                     if (backdrop != null) {
                         Modifier.backdropPicture(backdrop) {
@@ -415,27 +331,14 @@ fun BackLayer(
                 )
                 // Пустое место экрана — тоже экран: касание не должно проваливаться
                 // к вкладкам под ним и листать их.
-                .pointerInput(morph) {
+                .pointerInput(Unit) {
                     awaitPointerEventScope {
-                        while (true) {
-                            if (morph == null) {
-                                awaitPointerEvent()
-                                continue
-                            }
-                            // Closing, the screen takes no taps; one on the shrinking container is one on its pill.
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (shown) continue
-                            event.changes.forEach { it.consume() }
-                            if (event.type == PointerEventType.Press && !card() &&
-                                event.changes.any { morph.rect(morph.progress.value).contains(it.position) }
-                            ) morph.onPill()
-                        }
+                        while (true) awaitPointerEvent()
                     }
                 }
                 .then(if (enabled) Modifier else Modifier.clearAndSetSemantics {})
                 .then(if (tv) Modifier.onFocusChanged { room.focused = it.hasFocus }.focusRoom(focus) else Modifier),
         ) {
-            val body = @Composable {
             CompositionLocalProvider(
                 LocalGlassBackdrop provides backdrop,
                 LocalBackdropTone provides if (backdrop != null) backdropTone else null,
@@ -457,39 +360,6 @@ fun BackLayer(
             }
 
             if (fade) NavigationFade()
-            }
-
-            if (morph == null) {
-                body()
-            } else {
-                Box(
-                    Modifier.fillMaxSize().graphicsLayer {
-                        // The gesture's card shows its screen whole.
-                        if (card()) return@graphicsLayer
-                        val p = morph.progress.value
-                        val scale = morph.value(PillMorph.Track.Scale, p)
-                        alpha = morph.value(PillMorph.Track.Alpha, p)
-                        scaleX = scale
-                        scaleY = scale
-                        translationY = MorphRise.toPx() * morph.value(PillMorph.Track.Rise, p)
-                        transformOrigin = MorphContentOrigin
-                    },
-                ) { body() }
-
-                // The pill's label at the container's centre, unstretched, while the container is small.
-                Box(
-                    Modifier.align(AbsoluteAlignment.TopLeft).clearAndSetSemantics {}.graphicsLayer {
-                        val p = morph.progress.value
-                        val a = if (card()) 0f else morph.value(PillMorph.Track.Face, p)
-                        alpha = a
-                        if (a > 0f) {
-                            val r = morph.rect(p)
-                            translationX = r.left + (r.width - size.width) / 2f
-                            translationY = r.top + (r.height - size.height) / 2f
-                        }
-                    },
-                ) { morphFace() }
-            }
         }
     }
 }

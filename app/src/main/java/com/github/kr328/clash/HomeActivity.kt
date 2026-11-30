@@ -148,10 +148,6 @@ import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.ui.home.HomeScreen
-import com.github.kr328.clash.ui.home.FeaturesPillFace
-import com.github.kr328.clash.ui.components.PillMorph
-import com.github.kr328.clash.ui.components.LocalPillMorph
-import com.github.kr328.clash.ui.components.MorphHomeShrink
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.home.NodePicker
 import com.github.kr328.clash.ui.rules.RulesScreen
@@ -652,11 +648,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                 // Air's hub shows the open connections live: the reading runs while the hub is up and the VPN on.
                 val hubCounts = showFeatures && state.running && !tv && !glassOn
-                // The hub's count as last shown: closing, the screen keeps it while it shrinks into the pill instead of
-                // dropping to 0 as the reading stops (the owner, 29.11). A new opening starts from its own reading.
-                val hubLive = connectionsState.count.takeIf { hubCounts && connectionsState.loaded }
-                val hubLast = remember { mutableStateOf<Int?>(null) }
-                SideEffect { if (showFeatures) hubLast.value = hubLive }
                 LaunchedEffect(hubCounts, showConnections) {
                     if (hubCounts) connectionsViewModel.start(this@HomeActivity)
                     else if (!showConnections) connectionsViewModel.stop()
@@ -1104,13 +1095,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     onDispose { if (low) bars.show(WindowInsetsCompat.Type.statusBars()) }
                 }
 
-                // Air's «Возможности» grows out of Home's pill and back into it (container transform). TV and Glass keep
-                // their own openings. Opened already (a recreated activity), it stands open.
-                val pillMorph = if (!tv && !glassOn && LocalAirPalette.current != null) {
-                    remember { PillMorph(if (showFeatures) 1f else 0f) }
-                } else null
-
-                CompositionLocalProvider(LocalPillMorph provides pillMorph) {
                 DuckerScaffold(
                     // The connect wave runs over the whole screen from Home's card (the owner, 22.11).
                     wave = wallpaperBackdrop,
@@ -1265,14 +1249,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     // ни ловить фокус: человек её не видит.
                     val pagerModifier = Modifier.fillMaxSize()
                         .then(if (overlay != null) Modifier.clearAndSetSemantics {} else Modifier)
-                        // Home steps back a little under «Возможности» growing from its pill.
-                        .then(
-                            if (pillMorph != null) Modifier.graphicsLayer {
-                                val scale = 1f - MorphHomeShrink * pillMorph.depth()
-                                scaleX = scale
-                                scaleY = scale
-                            } else Modifier,
-                        )
                         .then(
                             if (tv) {
                                 Modifier.padding(sides)
@@ -1553,6 +1529,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         onBack = closeSettings,
                         enabled = !showApps && !showLogs && !showProbe,
                         frameContent = false,
+                        // Slides in from the side as its sections do (the owner, 30.11).
+                        slide = !tv,
                         backdrop = screenWall,
                         backdropTone = screenTone,
                     ) {
@@ -1775,18 +1753,17 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                     BackLayer(
                         visible = showFeatures,
-                        // Opened from Home it grows in as Settings does; its pages slide in (the owner, 24.11).
+                        // Slides in from the side as its pages and Settings do (the owner, 30.11: in place of the pill morph).
+                        slide = !tv,
                         onBack = closeFeatures,
                         backdrop = screenWall,
                         backdropTone = screenTone,
                         enabled = !showConnections && !showMobile && !showShare,
-                        morph = pillMorph,
-                        morphFace = { FeaturesPillFace() },
                     ) {
                         FeaturesScreen(
                             share = shareState,
                             mobile = mobileState,
-                            connections = if (showFeatures) hubLive else hubLast.value,
+                            connections = connectionsState.count.takeIf { hubCounts && connectionsState.loaded },
                             onMobile = {
                                 showMobile = true
 
@@ -1878,7 +1855,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                         BirdScreen(best = store.birdBest, onBest = { store.birdBest = it }, onBack = closeBird)
                     }
-                }
                 }
 
                 // Панель удаления, как добавления и правки, живёт в композиции, пока уезжает вниз (D-118).
