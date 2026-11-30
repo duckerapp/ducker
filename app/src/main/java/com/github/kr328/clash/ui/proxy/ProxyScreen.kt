@@ -399,9 +399,13 @@ fun ProxyScreen(
                     listState.scroll {
                         animate(0f, 1f, animationSpec = tween(duration, easing = LinearEasing)) { value, _ ->
                             progress = value
+                            // Unrolling, the rows grow before the list scrolls: at the list's end the scroll had no room
+                            // yet and stood a frame, then caught up with a double step (F-719). Rolling up, the list
+                            // scrolls first: shrunk first, the end would pull it down by itself on top of the step.
+                            if (!closing) fold.shown = shownAt(value)
                             val step = (travel * FoldEasing.transform(value)).roundToInt() - moved
                             if (step != 0) moved += scrollBy(step.toFloat()).roundToInt()
-                            fold.shown = shownAt(value)
+                            if (closing) fold.shown = shownAt(value)
                         }
                     }
                 }.join()
