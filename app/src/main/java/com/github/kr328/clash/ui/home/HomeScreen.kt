@@ -1584,7 +1584,8 @@ private fun HeroCard(
 }
 
 private enum class AirConnection(val waveScale: Float, val waveAlpha: Float) {
-    Off(0.78f, 0.35f),
+    // A touch grayer off than before, it was hardly visible (the owner, 30.11).
+    Off(0.78f, 0.55f),
     Connecting(1f, 1f),
     Connected(1f, 1f),
 }
