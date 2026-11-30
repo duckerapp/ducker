@@ -53,6 +53,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -141,6 +142,8 @@ fun BackLayer(
     val offset = remember { Animatable(0f) }
     // Карточка уже уезжает — второй жест поверх неё не ловим.
     var leaving by remember { mutableStateOf(false) }
+    // How long this leave flies, see [leaveMs]: the sliding page stays composed, its screen under it dimmed, as long.
+    var leaveFor by remember { mutableIntStateOf(LEAVE_MS) }
 
     PredictiveBackHandler(enabled = visible && enabled && !leaving) { events ->
         var start = Float.NaN
@@ -169,20 +172,22 @@ fun BackLayer(
                 fromLeft -> 1f
                 else -> -1f
             }
+            leaveFor = leaveMs(abs(direction * width * LEAVE_DISTANCE - offset.value) / width)
+            val leave = tween<Float>(leaveFor, easing = SlideOutEasing)
 
             // A sliding page is closed at once and its flight is its exit: a tap on the screen under it meanwhile opens
             // the next page, which slides in, instead of being lost to a page about to close (the owner, 24.11).
             if (slide) {
                 onBack()
                 try {
-                    offset.animateTo(direction * width * LEAVE_DISTANCE, LeaveSpec)
+                    offset.animateTo(direction * width * LEAVE_DISTANCE, leave)
                 } catch (_: CancellationException) {
                     // Opened again during the flight: the effect below took the card over.
                 }
                 return@PredictiveBackHandler
             }
 
-            offset.animateTo(direction * width * LEAVE_DISTANCE, LeaveSpec)
+            offset.animateTo(direction * width * LEAVE_DISTANCE, leave)
 
             onBack()
         } catch (e: CancellationException) {
@@ -277,7 +282,7 @@ fun BackLayer(
         val covered = if (slide) transition.animateFloat(
             // After the gesture it lasts the card's flight, which keeps the page composed until it is gone.
             transitionSpec = {
-                tween(if (targetState == EnterExitState.Visible) SLIDE_IN_MS else if (leaving) LEAVE_MS else SLIDE_OUT_MS, easing = LinearEasing)
+                tween(if (targetState == EnterExitState.Visible) SLIDE_IN_MS else if (leaving) leaveFor else SLIDE_OUT_MS, easing = LinearEasing)
             },
             label = "covered",
         ) { if (it == EnterExitState.Visible) 1f else 0f } else null
@@ -514,9 +519,13 @@ private const val LEAVE_DISTANCE = 1.15f
 private const val LEAVE_MS = SLIDE_OUT_MS
 /**
  * The released card leaves as the back arrow takes a page away: its time and its gathering curve. Linear-out-slow-in
- * shot it off at its fastest from wherever the finger let go (the owner, 30.11).
+ * shot it off at its fastest from wherever the finger let go (the owner, 30.11). A quick flick, its card held back by
+ * the curved edge's dead zone (F-457), has nearly the whole width left: it takes longer, up to [LEAVE_MAX_MS], so it
+ * does not race off faster than a card let go at half way ([LEAVE_EASY], [remaining] in screen widths).
  */
-private val LeaveSpec = tween<Float>(LEAVE_MS, easing = SlideOutEasing)
+private fun leaveMs(remaining: Float) = (LEAVE_MS * remaining / LEAVE_EASY).toInt().coerceIn(LEAVE_MS, LEAVE_MAX_MS)
+private const val LEAVE_EASY = 0.8f
+private const val LEAVE_MAX_MS = 340
 
 /**
  * Система отдаёт ход почти линейно от пройденного пальцем: 320 пикселей из 1080 —
