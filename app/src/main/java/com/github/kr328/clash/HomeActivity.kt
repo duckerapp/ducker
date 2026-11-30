@@ -1715,6 +1715,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                             },
                             onResult = { configViewModel.show(it) },
                             onDirty = { configViewModel.markDirty() },
+                            onSettle = { configViewModel.settle(it) },
                             onStash = { configViewModel.stash(it) },
                             onDraft = { configViewModel.answerDraft(it) },
                             onAskLeave = { configViewModel.askLeave(it) },

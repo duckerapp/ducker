@@ -149,6 +149,8 @@ fun ConfigScreen(
     onExport: (text: String, bare: Boolean) -> Unit,
     onResult: (ConfigResult?) -> Unit,
     onDirty: () -> Unit,
+    /** The text after a pause in typing, to tell an edit undone back to the saved text (D-637). */
+    onSettle: (String) -> Unit,
     /** Приложение уходит в фон с несохранённой правкой: её текст — в черновик (D-228). */
     onStash: (String) -> Unit,
     /** Ответ на вопрос о черновике: вернули правку в редактор или удалили. */
@@ -707,6 +709,8 @@ fun ConfigScreen(
                                         }
                                     }
 
+                                    val view = this
+                                    val settle = Runnable { onSettle(view.text.toString()) }
                                     subscribeAlways(ContentChangeEvent::class.java) { event ->
                                         // При отмене sora сообщает о правке до сдвига истории
                                         // (`UndoManager.java:140–141`) — спрашиваем после (F-149).
@@ -714,7 +718,11 @@ fun ConfigScreen(
                                             canUndo = canUndo()
                                             canRedo = canRedo()
                                         }
-                                        if (event.action != ContentChangeEvent.ACTION_SET_NEW_TEXT) onDirty()
+                                        if (event.action != ContentChangeEvent.ACTION_SET_NEW_TEXT) {
+                                            onDirty()
+                                            removeCallbacks(settle)
+                                            postDelayed(settle, SETTLE_MS)
+                                        }
                                     }
                                     // Приходит и на закрытие поиска — тогда счётчики у sora уже не спросить.
                                     subscribeAlways(PublishSearchResultEvent::class.java) {
@@ -1433,6 +1441,9 @@ private const val MAX_TEXT = 22f
 
 /** A fifth under the 4 s it was (the owner, 01.12). */
 private const val RESULT_MS = 3200L
+
+/** How long typing rests before the text is compared with the saved one. */
+private const val SETTLE_MS = 300L
 
 /** Цвета редактора — из темы приложения; подсветка — спокойная, читаемая в обеих темах. */
 @Composable

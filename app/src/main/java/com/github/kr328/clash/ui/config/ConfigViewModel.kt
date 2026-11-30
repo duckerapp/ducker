@@ -190,9 +190,13 @@ class ConfigViewModel : ViewModel() {
         }
     }
 
+    /** The text as last loaded or saved: an edit undone back to it is no edit (the owner, 01.12). */
+    private var clean: String? = null
+
     private suspend fun loaded(context: Context, opened: Long, read: Result<String?>) {
         if (document != opened) return
         val text = read.getOrNull()
+        clean = text
         val error = if (text != null) null else context.getString(
             if (read.exceptionOrNull() is ConfigFileTooLargeException) R.string.config_file_too_large
             else R.string.config_file_unreadable,
@@ -207,6 +211,7 @@ class ConfigViewModel : ViewModel() {
     /** Закрыть — значит правка сохранена или брошена: черновик больше не нужен. */
     fun close() {
         dropDraft()
+        clean = null
         document++
         _state.value = ConfigState()
     }
@@ -233,6 +238,16 @@ class ConfigViewModel : ViewModel() {
     }
 
     fun markDirty() = _state.update { it.copy(dirty = true, revision = it.revision + 1, result = null) }
+
+    /**
+     * The editor's [text] once typing paused: back to [clean] — undone to the start, or retyped — it is no edit, and
+     * «Сохранить» goes quiet again. Read after a pause, not per key, so a long config costs nothing while typing.
+     */
+    fun settle(text: String) {
+        if (text != clean) return
+        _state.update { it.copy(dirty = false) }
+        dropDraft()
+    }
 
     /** Итог, который показывает сам экран (замена), и снятие показанного. */
     fun show(result: ConfigResult?) = _state.update { it.copy(result = result) }
@@ -316,7 +331,7 @@ class ConfigViewModel : ViewModel() {
 
             if (!written) return ConfigResult.ReadOnly
 
-            markSaved(snapshot, opened)
+            markSaved(snapshot, opened, text)
 
             return ConfigResult.Saved
         }
@@ -334,7 +349,7 @@ class ConfigViewModel : ViewModel() {
 
         if (snapshot.active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
 
-        markSaved(snapshot, opened)
+        markSaved(snapshot, opened, text)
 
         return ConfigResult.Saved
     }
@@ -363,9 +378,10 @@ class ConfigViewModel : ViewModel() {
     private fun current(snapshot: ConfigState, opened: Long): Boolean =
         document == opened && _state.value.revision == snapshot.revision
 
-    private fun markSaved(snapshot: ConfigState, opened: Long) {
+    private fun markSaved(snapshot: ConfigState, opened: Long, text: String) {
         if (document != opened) return
 
+        clean = text
         _state.update { if (it.revision == snapshot.revision) it.copy(dirty = false) else it }
         // Текст, набранный за время записи, остаётся несохранённым — и черновик при нём.
         if (!_state.value.dirty) dropDraft()
