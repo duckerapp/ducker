@@ -1685,6 +1685,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                     BackLayer(
                         visible = showConfig,
+                        // In from the side and back out there, as «Возможности» and Settings' pages (the owner, 01.12).
+                        slide = !tv,
                         onBack = { configViewModel.close() },
                         backdrop = screenWall,
                         backdropTone = screenTone,
