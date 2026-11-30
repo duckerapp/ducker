@@ -5,7 +5,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -21,10 +21,8 @@ import androidx.compose.ui.unit.IntSize
 import com.github.kr328.clash.ui.components.motionScale
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.coroutines.coroutineContext
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private fun <T> airTravelSpring(dampingRatio: Float = Spring.DampingRatioNoBouncy) = spring<T>(
     dampingRatio = dampingRatio,
@@ -38,36 +36,18 @@ internal val AirSizeSpring = airTravelSpring<IntSize>()
 private const val AirDockDamping = 0.80f
 
 /**
- * A dock tap's page travel (D-629): straight, at one speed, no spring and no ease-in (the owner, 30.11: «тупо прямое
- * перелистывание … без замедлений, ускорений», «чуть длиннее»). The spring went two pages in about 190 ms and crept
- * the rest; an eased curve did not suit either. A dead stop at full speed felt like hitting a wall, so the last
- * stretch brakes to rest (D-632).
+ * A dock tap's page travel (D-629, D-632): no spring, no ease-in. FlClash's slide, which the owner holds up (30.11:
+ * «нравится как на flclash переезжают страницы»): Flutter's `Curves.easeOut` over `kTabScrollDuration`, 300 ms —
+ * leaving at full speed and slowing the whole way, so it neither creeps off nor stops dead. Two pages a little longer.
  */
 internal fun airPageTravel(pages: Float) = tween<Float>(
     durationMillis = (AirPageMs + AirPageExtraMs * (pages - 1f).coerceIn(0f, 1f)).roundToInt(),
     easing = AirPageEasing,
 )
 
-private const val AirPageMs = 252
-private const val AirPageExtraMs = 108
-
-/** Share of the travel's time spent braking. */
-private const val AirPageBrake = 0.45f
-
-/**
- * One speed until the brake, then the speed falls along a half cosine: no jolt where braking starts and a gentle
- * landing at rest.
- */
-private val AirPageEasing = Easing { t ->
-    val speed = 1f / (1f - AirPageBrake / 2f)
-    val cruise = 1f - AirPageBrake
-    if (t <= cruise) {
-        speed * t
-    } else {
-        val s = t - cruise
-        speed * (cruise + s / 2f + AirPageBrake / (2f * PI.toFloat()) * sin(PI.toFloat() * s / AirPageBrake))
-    }
-}
+private const val AirPageMs = 300
+private const val AirPageExtraMs = 80
+private val AirPageEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 internal val AirDockColorSpring = airTravelSpring<Color>(AirDockDamping)
 
 private val AirPressSpring = spring<Float>(
