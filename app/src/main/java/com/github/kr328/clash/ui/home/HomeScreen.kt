@@ -289,6 +289,8 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.github.kr328.clash.ui.components.DuckerCard as Card
@@ -1681,25 +1683,20 @@ private fun AirConnectionCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f).padding(top = 5.dp, end = 12.dp)) {
+                        // Two words only, turned with the button (D-628): «Подключаемся» flashed by on a quick start and
+                        // said nothing the timer's dot does not. The old word fades out, then the new one fades in.
                         AnimatedContent(
-                            targetState = connection,
+                            targetState = on,
                             modifier = Modifier.fillMaxWidth().heightIn(min = titleHeight),
                             contentAlignment = Alignment.TopStart,
-                            // The words roll like the timer's digits; a crossfade showed both at once (D-623).
                             transitionSpec = {
-                                ((slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 2 } +
-                                    fadeIn(tween(240))) togetherWith
-                                    (slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { -it / 2 } +
-                                        fadeOut(tween(120)))).using(null)
+                                (fadeIn(tween(260, delayMillis = 90, easing = LinearOutSlowInEasing)) togetherWith
+                                    fadeOut(tween(110, easing = FastOutLinearInEasing))).using(null)
                             },
                             label = "Connection status",
-                        ) { status ->
+                        ) { connected ->
                             FitLabel(
-                                text = when (status) {
-                                    AirConnection.Off -> stringResource(R.string.air_hero_off)
-                                    AirConnection.Connecting -> stringResource(R.string.hero_connecting).trimEnd('…', '.')
-                                    AirConnection.Connected -> stringResource(R.string.hero_protected)
-                                },
+                                text = stringResource(if (connected) R.string.hero_protected else R.string.air_hero_off),
                                 // A touch over the sheet titles' SemiBold (the owner, 30.11).
                                 style = titleStyle.copy(fontWeight = FontWeight(650)),
                                 color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
