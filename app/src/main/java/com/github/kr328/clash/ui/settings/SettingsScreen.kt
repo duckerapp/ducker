@@ -570,11 +570,19 @@ fun SettingsScreen(
                                     onChange = onDynamicColor, icon = Symbols.Palette, compact = compact,
                                 )
                             }
+                            add {
+                                SwitchRow(
+                                    title = stringResource(R.string.wordmark),
+                                    subtitle = stringResource(R.string.wordmark_hint),
+                                    checked = state.wordmark,
+                                    onChange = onWordmark, icon = Symbols.TextFields, compact = compact,
+                                )
+                            }
                         })
 
-                        // Home's look: the traffic bar (Air) and DUCKER in the header (every style), D-634.
-                        settingsRows("appearance-home", compact = compact, rows = buildList {
-                            if (airLook) add {
+                        // Air's traffic bar on its own, after the colours (the owner, 30.11), D-634.
+                        if (airLook) settingsRows("appearance-home", compact = compact, rows = buildList {
+                            add {
                                 ChipsCard(
                                     title = stringResource(R.string.traffic_bar),
                                     icon = Symbols.VitalSigns,
@@ -586,14 +594,6 @@ fun SettingsScreen(
                                     onSelect = { onTrafficWave(it == TRAFFIC_WAVE) },
                                     compact = compact,
                                     grouped = compact,
-                                )
-                            }
-                            add {
-                                SwitchRow(
-                                    title = stringResource(R.string.wordmark),
-                                    subtitle = stringResource(R.string.wordmark_hint),
-                                    checked = state.wordmark,
-                                    onChange = onWordmark, icon = Symbols.TextFields, compact = compact,
                                 )
                             }
                         })
@@ -617,14 +617,6 @@ fun SettingsScreen(
                                 if (!tv) add {
                                     BackgroundRow(state.backgroundAllowed, state.autostart, onAllowBackground, onVendor)
                                 }
-                                add {
-                                    SwitchRow(
-                                        title = stringResource(R.string.auto_restart),
-                                        subtitle = stringResource(if (compact) R.string.settings_auto_restart_short else R.string.auto_restart_hint),
-                                        checked = state.autoRestart,
-                                        onChange = onAutoRestart, icon = Symbols.RestartAlt, compact = compact,
-                                    )
-                                }
                                 // Google TV does not expose Android's Always-on VPN screen (F-346).
                                 if (state.alwaysOnSettings) add {
                                     val subtitle = when {
@@ -636,6 +628,14 @@ fun SettingsScreen(
                                         title = stringResource(R.string.always_on),
                                         subtitle = stringResource(subtitle),
                                         onClick = onAlwaysOn, icon = Symbols.VpnLock, compact = compact,
+                                    )
+                                }
+                                add {
+                                    SwitchRow(
+                                        title = stringResource(R.string.auto_restart),
+                                        subtitle = stringResource(if (compact) R.string.settings_auto_restart_short else R.string.auto_restart_hint),
+                                        checked = state.autoRestart,
+                                        onChange = onAutoRestart, icon = Symbols.RestartAlt, compact = compact,
                                     )
                                 }
                             },
