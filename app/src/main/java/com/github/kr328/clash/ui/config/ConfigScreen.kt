@@ -289,7 +289,8 @@ fun ConfigScreen(
     var hintClosed by rememberSaveable { mutableStateOf(false) }
     // The header's «Сохранить» spins for its own save only: a check is busy too, and the pill blinked its ring.
     var saving by remember { mutableStateOf(false) }
-    LaunchedEffect(state.busy) { if (!state.busy) saving = false }
+    // Keyed on the result too: a save quick enough to pass between two frames never shows `busy`, but always a result.
+    LaunchedEffect(state.busy, state.result) { if (!state.busy) saving = false }
 
     LaunchedEffect(full, toCorner) {
         if (toCorner) {
