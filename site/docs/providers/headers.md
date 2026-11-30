@@ -9,7 +9,7 @@ no panel code changes are needed. To return them only to ducker, see
 |---|---|---|
 | `ducker-brand-name` | text | Provider name instead of DUCKER in the Home header, notification shade, and Quick Settings tile. |
 | `ducker-brand-logo` | an `https://…` image URL or inline `data:…;base64,…` image: PNG, JPEG, WebP, or SVG | Logo to the left of the name on Home and beside the subscription on the Profiles tab. If it fails to load, the ducker icon is used. |
-| `ducker-wordmark` | `off` | Leaves the Home header empty instead of DUCKER when no `ducker-brand-name` is sent. Without this header or with another value, DUCKER is shown unless the user turned it off in Appearance. |
+| `ducker-wordmark` | `off` | Shows the tab name “Home” in the Home header instead of DUCKER when no `ducker-brand-name` is sent. Without this header or with another value, DUCKER is shown unless the user turned it off in Appearance. |
 | `ducker-buy-url` | URL | **Renew** button on the subscription card when fewer than three days remain, it has expired, or less than 10% of traffic remains; also used in the upcoming-expiry notification. Without this header, `support-url` is used, then `profile-web-page-url`. |
 | `ducker-global` | `off` | Hides the Global/Rules switch on the Proxy tab; the mode remains as specified in the config. Without this header or with another value, the switch is shown. |
 | `ducker-local-proxy` | `off` | Closes the local proxy and DNS listeners from the config. [Affected settings](#local-ports-and-dns). |

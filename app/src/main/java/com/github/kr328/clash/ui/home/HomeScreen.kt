@@ -150,7 +150,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import com.github.kr328.clash.ui.theme.LocalTrafficWave
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clip
@@ -932,10 +931,18 @@ internal fun RowScope.BrandTitle(profile: Profile?, onBird: (() -> Unit)? = null
 
     if (brand != null) {
         BrandName(brand, style.copy(fontWeight = FontWeight.Bold), Modifier.weight(1f), taps)
+    } else if (!LocalWordmark.current || profile?.wordmarkHidden == true) {
+        // DUCKER off by the person or by the provider's `ducker-wordmark: off` (D-634): the tab's name in the other
+        // tabs' title type (ScreenHeader), the egg's taps on it.
+        Box(Modifier.weight(1f)) {
+            FitLabel(
+                stringResource(R.string.home_tab),
+                if (LocalAirPalette.current != null) style else style.copy(fontWeight = FontWeight.Bold),
+                taps,
+            )
+        }
     } else {
-        // Hidden by the person or by the provider's `ducker-wordmark: off` (D-634): still laid out, so the header keeps
-        // its height, and still taking the taps, so the egg stays where it was.
-        Wordmark(style, Modifier.weight(1f), taps, shown = LocalWordmark.current && profile?.wordmarkHidden != true)
+        Wordmark(style, Modifier.weight(1f), taps)
     }
 }
 
@@ -1059,12 +1066,12 @@ private val BRAND_FLOOR = 16.sp
  * написано — в чёрно-белом стиле это единственный способ сделать шапку заметной.
  */
 @Composable
-private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modifier = Modifier, shown: Boolean = true) {
+private fun Wordmark(style: TextStyle, modifier: Modifier = Modifier, taps: Modifier = Modifier) {
     // The room around the word is not part of it: only the word takes the taps.
     Box(modifier) {
         Text(
             text = "DUCKER",
-            modifier = if (shown) taps else taps.alpha(0f).clearAndSetSemantics {},
+            modifier = taps,
             style = style,
             fontFamily = if (LocalAirPalette.current != null) Onest else FontFamily.Default,
             fontWeight = FontWeight.Black,
