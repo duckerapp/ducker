@@ -178,7 +178,7 @@ private fun RowScope.ActionTile(icon: ImageVector, label: String, onClick: () ->
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = ink)
         // 11 sp, the toolbar's size below: at 12 the labels filled the tiles edge to edge (the owner, 30.11).
