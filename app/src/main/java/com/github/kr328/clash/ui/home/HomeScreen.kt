@@ -1627,7 +1627,6 @@ private val AirPowerPullLimit = 8.dp
 private const val AirPowerPullStretch = 0.5f
 private const val AirPowerLiftSnap = 0.975f
 
-private data class AirNodeProtocol(val group: String, val node: String, val label: String)
 
 @Composable
 private fun AirConnectionCard(
@@ -1660,14 +1659,6 @@ private fun AirConnectionCard(
     val on = target ?: (state.running || state.busy)
     val dark = LocalThemeDark.current
     val scheme = MaterialTheme.colorScheme
-    val group = state.groups.firstOrNull()
-    var lastProtocol by remember(state.profile?.uuid) { mutableStateOf<AirNodeProtocol?>(null) }
-    val protocol = group?.protocol?.takeIf { it.isNotBlank() }
-        ?: lastProtocol?.takeIf { group == null || (it.group == group.name && it.node == group.now) }?.label
-    // A refresh can omit the group or its type while the core reloads the same profile.
-    SideEffect {
-        if (group != null) lastProtocol = protocol?.let { AirNodeProtocol(group.name, group.now, it) }
-    }
     // The sheets' title style: the status and the sheet titles are one size and weight.
     val titleStyle = MaterialTheme.typography.titleLarge
     val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
@@ -1714,17 +1705,9 @@ private fun AirConnectionCard(
                                 color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
                             )
                         }
-                        // The ink gaps a quarter tighter (the owner, 30.11): 23 → 17 px under the status and 48 → 36 px
-                        // above the timer at 480 dpi. The protocol sits 1 dp into the status line's bottom padding.
-                        Text(
-                            text = protocol.orEmpty(),
-                            modifier = Modifier.padding(start = 1.5.dp).offset(y = (-1).dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (dark) Color(0xFF888888) else Color(0xFF8A8A8A),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(3.dp))
+                        // No protocol line (the owner, 30.11): the timer pill 36 px under the status's baseline at 480 dpi,
+                        // the gap the protocol had above it.
+                        Spacer(Modifier.height(1.dp))
                         AirConnectionTimer(connection, metrics, dark, air.oled, shown)
                     }
                     AirConnectionButton(
