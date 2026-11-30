@@ -31,6 +31,9 @@ internal data class AirPalette(
 
 internal val AirOledEdge = Color(0xFFFFFFFF).copy(alpha = 0.08f)
 
+/** The running green: Home's timer dot, and the same on «Активна» and the features' live badges (the owner, 30.11). */
+internal val AirPositive = Color(0xFF2E8B57)
+
 internal val LocalAirPalette = staticCompositionLocalOf<AirPalette?> { null }
 
 private val LightPage = Color(0xFFF2F2F2)
@@ -108,7 +111,7 @@ private val NeutralGrayLight = AirPalette(
     powerIdle = LightRecessed,
     powerOn = listOf(Color(0xFF3F3F3F), Color(0xFF2C2C2C)),
     onPowerOn = LightCard,
-    positive = Color(0xFF216245),
+    positive = AirPositive,
 )
 
 private val NeutralGrayDark = AirPalette(
@@ -162,7 +165,7 @@ private val NeutralGrayDark = AirPalette(
     powerIdle = Color(0xFF282828),
     powerOn = listOf(Color(0xFFE6E6E6), Color(0xFFD2D2D2)),
     onPowerOn = Color(0xFF171717),
-    positive = Color(0xFF9BDBB3),
+    positive = AirPositive,
 )
 
 internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalette {

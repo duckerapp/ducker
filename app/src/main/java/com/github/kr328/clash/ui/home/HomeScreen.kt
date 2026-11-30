@@ -17,6 +17,7 @@ import com.github.kr328.clash.ui.theme.AirPalette
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.Onest
+import com.github.kr328.clash.ui.theme.AirPositive
 import com.github.kr328.clash.ui.components.GlassCardButton
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.glass
@@ -1726,7 +1727,7 @@ private fun AirConnectionTimer(
     }
     val dot = animateColorAsState(
         targetValue = when {
-            connection == AirConnection.Connected -> Color(0xFF2E8B57)
+            connection == AirConnection.Connected -> AirPositive
             dark -> Color(0xFF5A5A5A)
             else -> Color(0xFFB0B0B0)
         },
@@ -2822,7 +2823,8 @@ internal class HeaderUpdate(val version: String, val onOpen: () -> Unit)
 /** The header's update button: a circled arrow with a small status dot. */
 @Composable
 private fun UpdateHeaderButton(update: HeaderUpdate, nudge: Dp, modifier: Modifier) {
-    val dot = LocalAirPalette.current?.scheme?.onSurfaceVariant ?: UPDATE_DOT
+    // Air: the running green of the timer and the badges (the owner, 30.11).
+    val dot = LocalAirPalette.current?.positive ?: UPDATE_DOT
     Box(modifier) {
         HeaderButton(
             Symbols.ArrowCircleDown,
