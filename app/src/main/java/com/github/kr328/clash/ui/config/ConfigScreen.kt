@@ -284,6 +284,9 @@ fun ConfigScreen(
     val airLook = LocalAirPalette.current != null && !tv
     val airBar = airLook && !compact
     var hintClosed by rememberSaveable { mutableStateOf(false) }
+    // The header's «Сохранить» spins for its own save only: a check is busy too, and the pill blinked its ring.
+    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(state.busy) { if (!state.busy) saving = false }
 
     LaunchedEffect(full, toCorner) {
         if (toCorner) {
@@ -435,9 +438,16 @@ fun ConfigScreen(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
                             name = state.name,
                             dirty = state.dirty,
-                            busy = state.busy,
-                            enabled = state.text != null,
-                            onSave = { editor?.text?.toString()?.let(onSave) },
+                            busy = state.busy && saving,
+                            // Nothing to save until there is an edit: it wrote and said «Сохранено» anyway (the owner, 01.12).
+                            enabled = state.text != null && state.dirty,
+                            onSave = {
+                                // A press during a check waits for nothing: the pill keeps its look rather than blinking.
+                                if (!state.busy) editor?.text?.toString()?.let {
+                                    saving = true
+                                    onSave(it)
+                                }
+                            },
                             onBack = onBack,
                             back = Modifier.focusRequester(corner),
                         )
