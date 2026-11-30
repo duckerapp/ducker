@@ -127,6 +127,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.FastOutSlowInEasing
 import kotlin.math.roundToInt
+import kotlin.math.abs
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateMapOf
@@ -383,6 +385,9 @@ fun ProxyScreen(
             // way. A travel longer than the rows' left the items below going back a little at the end; rounded apart,
             // they went a pixel back.
             val rest = target - from - travel
+            // A long travel takes longer: the last group's unrolled the list 317 px in the same 400 ms as a middle one's
+            // 90, three times as fast, and the open group's nodes read as a jerk (the owner, 30.11; F-719).
+            val duration = foldDuration(with(density) { abs(travel).toDp() })
             // The rows' own curve, whatever the scroll took: from what it took, the rows stopped short where the list met
             // its top, and the rest snapped away at the end.
             fun shownAt(progress: Float) = FoldEasing.transform(progress).let { from + (travel * it).roundToInt() + (rest * it).roundToInt() }
@@ -392,7 +397,7 @@ fun ProxyScreen(
                 // In a job of its own: a finger takes the scroll from it, and the rows finish below.
                 launch {
                     listState.scroll {
-                        animate(0f, 1f, animationSpec = tween(FOLD_MS, easing = LinearEasing)) { value, _ ->
+                        animate(0f, 1f, animationSpec = tween(duration, easing = LinearEasing)) { value, _ ->
                             progress = value
                             val step = (travel * FoldEasing.transform(value)).roundToInt() - moved
                             if (step != 0) moved += scrollBy(step.toFloat()).roundToInt()
@@ -404,7 +409,7 @@ fun ProxyScreen(
             if (progress < 1f) {
                 // Without a travel, or after a finger took the scroll: the rows alone, on from where they are.
                 val all = target - from
-                animate(progress, 1f, animationSpec = tween((FOLD_MS * (1f - progress)).roundToInt(), easing = LinearEasing)) { value, _ ->
+                animate(progress, 1f, animationSpec = tween((duration * (1f - progress)).roundToInt(), easing = LinearEasing)) { value, _ ->
                     fold.shown = if (travel == 0f) from + (all * FoldEasing.transform(value)).roundToInt() else shownAt(value)
                 }
             }
@@ -1149,6 +1154,9 @@ private const val NARROW_BY = 0.75f
 
 /** A group's unroll and roll-up, and the list's travel with it: 320 ms moved the title too fast (the owner, 24.11). */
 private const val FOLD_MS = 400
+
+/** [FOLD_MS] while the list travels up to 40 dp, then 3 ms more for each dp beyond, at most 650 ms. */
+private fun foldDuration(travel: Dp): Int = FOLD_MS + ((travel.value - 40f) * 3f).roundToInt().coerceIn(0, 250)
 private val FoldEasing = FastOutSlowInEasing
 
 /** Below the top of the card above a folding row, how far it is cut: past the card's round corners. */
