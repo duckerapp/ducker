@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.theme.LocalTrafficWave
 import com.github.kr328.clash.ui.components.AlertAction
 import com.github.kr328.clash.ui.components.AlertSeverity
 import com.github.kr328.clash.ui.components.DuckerAlertCard
@@ -1295,6 +1296,7 @@ private fun ActiveDetails(
                         color = air?.graphite ?: LocalContentColor.current,
                         trackColor = (air?.graphite ?: LocalContentColor.current).copy(alpha = 0.15f),
                         height = if (air != null) AirBarHeight else 6.dp,
+                        wave = LocalTrafficWave.current,
                     )
                 }
             }

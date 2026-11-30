@@ -690,6 +690,9 @@
     <string name="donate_only_network">Chỉ gửi %1$s qua mạng %2$s. Giao dịch từ mạng khác sẽ không đến nơi.</string>
     <string name="settings_category_updates">Bản cập nhật</string>
     <string name="settings_oled_short">Cho màn hình OLED</string>
+    <string name="traffic_bar">Thanh lưu lượng</string>
+    <string name="traffic_bar_flat">Phẳng</string>
+    <string name="traffic_bar_wave">Sóng</string>
     <string name="wordmark">Tiêu đề DUCKER</string>
     <string name="wordmark_hint">Ở đầu Trang chủ</string>
     <string name="settings_dynamic_color_short">Màu từ hình nền</string>

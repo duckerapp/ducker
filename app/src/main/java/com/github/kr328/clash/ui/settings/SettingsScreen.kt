@@ -170,7 +170,8 @@ data class SettingsState(
     val language: String = "",
     val oled: Boolean = false,
     val dynamicColor: Boolean = false,
-    /** DUCKER in Home's header (D-634), see [SettingsStore.wordmark]. */
+    /** Air's traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
+    val trafficWave: Boolean = false,
     val wordmark: Boolean = true,
     /** The look, Air or glass, and the glass's settings, see [SettingsStore.style]. */
     val style: String = SettingsStore.STYLE_AIR,
@@ -244,6 +245,7 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onOled: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onTrafficWave: (Boolean) -> Unit,
     onWordmark: (Boolean) -> Unit,
     onStyle: (String) -> Unit,
     onGlassBackdrop: (String) -> Unit,
@@ -456,6 +458,8 @@ fun SettingsScreen(
                     SettingsPage.Appearance -> {
                         // Ducker Glass is dark only and does not offer pure black.
                         val themeChoices = tv || !glassSupported || state.style != SettingsStore.STYLE_GLASS
+                        // Air's own: the traffic bar (D-634); TV and glass keep their look.
+                        val airLook = !tv && themeChoices
                         // Only where the glass is drawn: phones with Android 13+. First, so that switching it changes
                         // only what lies below, never what is under the finger.
                         if (!tv && glassSupported) {
@@ -549,8 +553,22 @@ fun SettingsScreen(
                             }
                         })
 
-                        // DUCKER in Home's header, every style (D-634).
+                        // Home's look: the traffic bar (Air) and DUCKER in the header (every style), D-634.
                         settingsRows("appearance-home", compact = compact, rows = buildList {
+                            if (airLook) add {
+                                ChipsCard(
+                                    title = stringResource(R.string.traffic_bar),
+                                    icon = Symbols.VitalSigns,
+                                    options = listOf(
+                                        TRAFFIC_FLAT to stringResource(R.string.traffic_bar_flat),
+                                        TRAFFIC_WAVE to stringResource(R.string.traffic_bar_wave),
+                                    ),
+                                    selected = if (state.trafficWave) TRAFFIC_WAVE else TRAFFIC_FLAT,
+                                    onSelect = { onTrafficWave(it == TRAFFIC_WAVE) },
+                                    compact = compact,
+                                    grouped = compact,
+                                )
+                            }
                             add {
                                 SwitchRow(
                                     title = stringResource(R.string.wordmark),
@@ -1481,6 +1499,9 @@ private fun PictureSample(@DrawableRes picture: Int) {
 }
 
 private val SWATCH = 48.dp
+
+private const val TRAFFIC_FLAT = "flat"
+private const val TRAFFIC_WAVE = "wave"
 
 @Composable
 private fun SectionTitle(text: String) {

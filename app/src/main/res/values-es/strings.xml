@@ -700,6 +700,9 @@
     <string name="donate_only_network">Envía %1$s solo por la red %2$s. Una transferencia desde otra red no llegará.</string>
     <string name="settings_category_updates">Actualizaciones</string>
     <string name="settings_oled_short">Para pantallas OLED</string>
+    <string name="traffic_bar">Barra de tráfico</string>
+    <string name="traffic_bar_flat">Plana</string>
+    <string name="traffic_bar_wave">Onda</string>
     <string name="wordmark">Título DUCKER</string>
     <string name="wordmark_hint">Arriba en Inicio</string>
     <string name="settings_dynamic_color_short">Colores de tu fondo</string>

@@ -37,6 +37,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC, false)
         set(value) = prefs.edit().putBoolean(KEY_DYNAMIC, value).apply()
 
+    /** Air's traffic bar drawn as a wave instead of a flat line (D-634). */
+    var trafficWave: Boolean
+        get() = prefs.getBoolean(KEY_TRAFFIC_WAVE, false)
+        set(value) = prefs.edit().putBoolean(KEY_TRAFFIC_WAVE, value).apply()
+
     /** DUCKER in Home's header; off leaves the header empty where no provider brand stands (D-634). */
     var wordmark: Boolean
         get() = prefs.getBoolean(KEY_WORDMARK, true)
@@ -130,6 +135,7 @@ class SettingsStore(context: Context) {
         private const val KEY_THEME_TV = "theme_tv"
         private const val KEY_OLED = "oled"
         private const val KEY_DYNAMIC = "dynamic_color"
+        private const val KEY_TRAFFIC_WAVE = "traffic_wave"
         private const val KEY_WORDMARK = "wordmark"
         private const val KEY_HIDE_RECENTS = "hide_from_recents"
         private const val KEY_LOCK_SENSITIVE = "lock_sensitive"

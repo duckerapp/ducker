@@ -150,6 +150,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
+import com.github.kr328.clash.ui.theme.LocalTrafficWave
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -3493,6 +3494,7 @@ private fun SubscriptionCard(
                             color = air?.graphite ?: scheme.primary,
                             // Air: firmer, as on «Подписки» (the owner, 30.11).
                             height = if (air != null) AirBarHeight else 6.dp,
+                            wave = LocalTrafficWave.current,
                         )
                     }
 

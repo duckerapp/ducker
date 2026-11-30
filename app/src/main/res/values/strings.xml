@@ -732,6 +732,9 @@
     <string name="donate_only_network">Send %1$s only on the %2$s network. A transfer from another network will not arrive.</string>
     <string name="settings_category_updates">Updates</string>
     <string name="settings_oled_short">For OLED screens</string>
+    <string name="traffic_bar">Traffic bar</string>
+    <string name="traffic_bar_flat">Flat</string>
+    <string name="traffic_bar_wave">Wave</string>
     <string name="wordmark">DUCKER title</string>
     <string name="wordmark_hint">In the Home header</string>
     <string name="settings_dynamic_color_short">Colors from your wallpaper</string>

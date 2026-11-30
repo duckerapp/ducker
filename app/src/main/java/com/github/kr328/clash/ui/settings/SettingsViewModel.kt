@@ -75,7 +75,7 @@ class SettingsViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         theme = ours.theme, oled = ours.oled, dynamicColor = ours.dynamicColor,
-                        wordmark = ours.wordmark,
+                        trafficWave = ours.trafficWave, wordmark = ours.wordmark,
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
                         glassBackdrop = ours.glassBackdrop, glassBlurBoost = ours.glassBlurBoost,
@@ -108,6 +108,7 @@ class SettingsViewModel : ViewModel() {
                         .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag().orEmpty(),
                     oled = ours.oled,
                     dynamicColor = ours.dynamicColor,
+                    trafficWave = ours.trafficWave,
                     wordmark = ours.wordmark,
                     style = ours.style,
                     glassBackdrop = ours.glassBackdrop,
@@ -185,6 +186,11 @@ class SettingsViewModel : ViewModel() {
     fun setOled(context: Context, value: Boolean) = edit(context) { it.oled = value }
 
     fun setDynamicColor(context: Context, value: Boolean) = edit(context) { it.dynamicColor = value }
+
+    fun setTrafficWave(context: Context, value: Boolean) {
+        _state.update { it.copy(trafficWave = value) }
+        SettingsStore(context).trafficWave = value
+    }
 
     fun setWordmark(context: Context, value: Boolean) {
         _state.update { it.copy(wordmark = value) }

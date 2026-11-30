@@ -138,6 +138,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -1295,7 +1301,10 @@ fun ThinBar(
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     height: Dp = 6.dp,
+    /** Air's wave (D-634, [com.github.kr328.clash.ui.theme.LocalTrafficWave]) in place of the flat bar. */
+    wave: Boolean = false,
 ) {
+    if (wave) return WaveBar(fraction, color, trackColor)
     LinearProgressIndicator(
         progress = { fraction },
         modifier = Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 2)),
@@ -1304,6 +1313,53 @@ fun ThinBar(
         drawStopIndicator = {},
     )
 }
+
+/**
+ * The traffic bar as a calm wave over the used part and a flat track after a gap (D-634, after M3 Expressive's wavy
+ * indicator, static). The wave's height grows with its length over the first wavelength, so a sliver of use — 62 MB of
+ * 500 GB — is a short round capsule or a dot rather than a cut-off curl.
+ */
+@Composable
+private fun WaveBar(fraction: Float, color: Color, trackColor: Color) {
+    Spacer(
+        Modifier.fillMaxWidth().height(WAVE_AMPLITUDE * 2 + WAVE_STROKE).drawWithCache {
+            val stroke = WAVE_STROKE.toPx()
+            val cap = stroke / 2
+            val mid = size.height / 2
+            val end = size.width * fraction.coerceIn(0f, 1f)
+            val waveEnd = maxOf(cap, end - cap)
+            val length = waveEnd - cap
+            val wavelength = WAVE_LENGTH.toPx()
+            val amplitude = WAVE_AMPLITUDE.toPx() * (length / wavelength).coerceIn(0f, 1f)
+            val wave = Path().apply {
+                moveTo(cap, mid)
+                var x = cap
+                while (x < waveEnd) {
+                    x = minOf(x + 1f, waveEnd)
+                    lineTo(x, mid - amplitude * sin((x - cap) / wavelength * 2 * PI.toFloat()))
+                }
+            }
+            val trackStart = if (fraction > 0f) end + WAVE_GAP.toPx() + cap else cap
+            val trackEnd = size.width - cap
+            val style = Stroke(stroke, cap = StrokeCap.Round)
+            val rtl = layoutDirection == LayoutDirection.Rtl
+
+            onDrawBehind {
+                scale(if (rtl) -1f else 1f, 1f) {
+                    if (trackStart < trackEnd) drawLine(trackColor, Offset(trackStart, mid), Offset(trackEnd, mid), stroke, StrokeCap.Round)
+                    if (fraction > 0f) {
+                        if (length < 1f) drawCircle(color, cap, Offset(cap, mid)) else drawPath(wave, color, style = style)
+                    }
+                }
+            }
+        },
+    )
+}
+
+private val WAVE_LENGTH = 28.dp
+private val WAVE_AMPLITUDE = 2.6.dp
+private val WAVE_STROKE = 3.dp
+private val WAVE_GAP = 4.dp
 
 /**
  * Ряд кнопок с подписями, делящих ширину (D-114). Каждой — по ширине её подписи: где места
