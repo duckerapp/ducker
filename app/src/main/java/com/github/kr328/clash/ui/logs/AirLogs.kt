@@ -181,7 +181,8 @@ private fun RowScope.ActionTile(icon: ImageVector, label: String, onClick: () ->
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = ink)
-        FitLabel(label, MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.Center), color = ink)
+        // 11 sp, the toolbar's size below: at 12 the labels filled the tiles edge to edge (the owner, 30.11).
+        FitLabel(label, MaterialTheme.typography.labelSmall.copy(textAlign = TextAlign.Center), color = ink)
     }
 }
 
@@ -213,11 +214,11 @@ private fun LogCard(state: LogsState, modifier: Modifier) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AirChoiceTrack(
                 listOf(stringResource(R.string.logs_view_feed), stringResource(R.string.logs_view_text)),
-                selected = if (feed) 0 else 1, onSelect = { feed = it == 0 }, modifier = Modifier.weight(1f),
+                selected = if (feed) 0 else 1, onSelect = { feed = it == 0 }, modifier = Modifier.weight(1f), compact = true,
             )
             AirChoiceTrack(
                 listOf(stringResource(R.string.logs_filter_all), stringResource(R.string.logs_filter_errors)),
-                selected = if (errorsOnly) 1 else 0, onSelect = { errorsOnly = it == 1 }, modifier = Modifier.weight(1f),
+                selected = if (errorsOnly) 1 else 0, onSelect = { errorsOnly = it == 1 }, modifier = Modifier.weight(1f), compact = true,
             )
         }
         HorizontalDivider(color = hairline)
@@ -264,7 +265,8 @@ private fun LogCard(state: LogsState, modifier: Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AnimatedVisibility(visible = !follow, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
-                    RoundControl(Symbols.KeyboardArrowDown, stringResource(R.string.logs_follow), on = false) { follow = true }
+                    // Dark as the wrap toggle beside it (the owner, 30.11).
+                    RoundControl(Symbols.KeyboardArrowDown, stringResource(R.string.logs_follow), on = true) { follow = true }
                 }
                 // Wrapping only means something to the console (the owner's concept: it shows with «Текст»).
                 AnimatedVisibility(visible = !feed, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
@@ -284,7 +286,7 @@ private fun FeedRow(line: LogMessage, time: String, divider: Color?) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LevelTag(line.level)
-                Text(time, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                Text(time, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
             Text(
                 line.message,
@@ -341,7 +343,7 @@ private fun LevelTag(level: LogMessage.Level) {
     )
 }
 
-/** A round control over the log's corner: «к новым строкам», and the console's wrapping, dark while on. */
+/** A round control over the log's corner: «к новым строкам», dark, and the console's wrapping, dark while on. */
 @Composable
 private fun RoundControl(icon: ImageVector, label: String, on: Boolean, toggle: Boolean = false, onClick: () -> Unit) {
     val air = checkNotNull(LocalAirPalette.current)

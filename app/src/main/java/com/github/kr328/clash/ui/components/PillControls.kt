@@ -608,29 +608,39 @@ private const val PILL_FADE_MS = 150
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun AirChoiceTrack(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** The small one of a card's toolbar: 11 sp labels on 30 dp buttons (the log's views and filter, D-621). */
+    compact: Boolean = false,
+) {
     val air = LocalAirPalette.current ?: return
     val dark = LocalThemeDark.current
     val colors = air.segments(dark)
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    val style = MaterialTheme.typography.labelLarge
+    val style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge
+    val height = if (compact) COMPACT_CHOICE_HEIGHT else CHOICE_HEIGHT
+    val choicePad = if (compact) COMPACT_CHOICE_PAD else CHOICE_PAD
+    val corner = (height + PILL_PAD * 2) / 2
     // Each line's spare room is shared by the labels' own widths: equal weights squeezed a long label to «как в…».
     val measurer = rememberTextMeasurer()
     val chosenStyle = style.copy(fontWeight = FontWeight.SemiBold)
     // Each weight is a label's whole natural width, its padding included, so no segment gets less than it needs.
-    val pad = with(LocalDensity.current) { (CHOICE_PAD * 2).toPx() }
+    val pad = with(LocalDensity.current) { (choicePad * 2).toPx() }
     val widths = remember(labels, chosenStyle, pad) { labels.map { measurer.measure(it, chosenStyle, maxLines = 1).size.width + pad } }
     FlowRow(
         modifier.fillMaxWidth()
-            .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size, CHOICE_TRACK_CORNER.toPx()) }
+            .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size, corner.toPx()) }
             .padding(PILL_PAD)
             .selectableGroup(),
     ) {
         labels.forEachIndexed { index, label ->
             val chosen = index == selected
             Box(
-                Modifier.weight(widths[index]).heightIn(min = CHOICE_HEIGHT)
+                Modifier.weight(widths[index]).heightIn(min = height)
                     // Before the clip: the light pill's soft shadow falls outside it.
                     .drawBehind { if (chosen) drawAirSegmentPill(colors, dark, Offset.Zero, size) }
                     .clip(CircleShape)
@@ -638,7 +648,7 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
                         if (!chosen) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(index)
                     }
-                    .padding(horizontal = CHOICE_PAD),
+                    .padding(horizontal = choicePad),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -654,8 +664,8 @@ internal fun AirChoiceTrack(labels: List<String>, selected: Int, onSelect: (Int)
 
 private val CHOICE_HEIGHT = 40.dp
 private val CHOICE_PAD = 12.dp
-/** One line's track, 40 + 2 × 4 dp, fully round; more lines keep that corner. */
-private val CHOICE_TRACK_CORNER = 24.dp
+private val COMPACT_CHOICE_HEIGHT = 30.dp
+private val COMPACT_CHOICE_PAD = 10.dp
 private const val DISABLED_ALPHA = 0.4f
 
 /** An action of a [GlassToolbar]: an icon or a label. [fill] — the main one, in the accent fill; [busy] — a ring for it. */
