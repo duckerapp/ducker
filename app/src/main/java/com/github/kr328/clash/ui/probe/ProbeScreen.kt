@@ -30,6 +30,7 @@ import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.ThinBar
 import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
+import com.github.kr328.clash.ui.theme.LocalAirPalette
 
 /**
  * Замер узла: серия запросов по одному узлу с разбросом и долей неответов (D-57).
@@ -48,6 +49,10 @@ fun ProbeScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalAirPalette.current != null) {
+        AirProbeScreen(state, onSelect, onStart, onStop, onCopy, onBack, modifier)
+        return
+    }
     val list = rememberLazyListState()
 
     TvLazyColumn(

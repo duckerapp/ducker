@@ -29,6 +29,8 @@ data class ProbeStats(
     val delays: List<Int> = emptyList(),
     /** Причины неудач в порядке появления — по ним видно, что именно ломается. */
     val failures: List<String> = emptyList(),
+    /** Each round's delay in order, null for no answer: Air's chart puts a loss where it happened. */
+    val rounds: List<Int?> = emptyList(),
 ) {
     val lost: Int get() = total - delays.size
     val lossPercent: Int get() = if (total == 0) 0 else lost * 100 / total
@@ -118,6 +120,7 @@ class ProbeViewModel : ViewModel() {
                         } else {
                             current.stats.failures
                         },
+                        rounds = current.stats.rounds + result?.takeIf { it.ok }?.delay,
                     )
 
                     current.copy(done = round + 1, stats = stats)
