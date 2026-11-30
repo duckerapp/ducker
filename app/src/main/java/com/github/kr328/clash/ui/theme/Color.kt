@@ -76,12 +76,12 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
 
 /** The tint of a stored palette name, see [SettingsStore.palette]. */
 internal fun airTint(palette: String): AirTint? = when (palette) {
-    // Chocolate after Mocha (the owner, 30.11: «в шоколад аккуратный»): milk and dark chocolate sit at 50–57° in OKLCH,
-    // a touch redder than Mocha's coffee 60°; a little denser than Mocha's 0.016 so the accent reads as dark chocolate.
-    SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.018f)
+    // One strength for every tinted palette (the owner, 30.11: «всем … по 0,012»). Chocolate after Mocha: milk and dark
+    // chocolate sit at 50–57° in OKLCH, a touch redder than Mocha's coffee 60°.
+    SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.012f)
     SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
     SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
-    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.013f)
+    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.012f)
     else -> null
 }
 
