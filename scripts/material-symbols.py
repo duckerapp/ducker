@@ -66,6 +66,7 @@ ICONS = [
     ("Fullscreen", "fullscreen", False, False),
     ("Home", "home", False, False),
     ("Info", "info", False, False),
+    ("IosShare", "ios_share", False, False),
     ("KeyboardArrowDown", "keyboard_arrow_down", False, False),
     ("KeyboardArrowRight", "keyboard_arrow_right", False, True),
     ("KeyboardArrowUp", "keyboard_arrow_up", False, False),
@@ -121,6 +122,7 @@ ICONS = [
     ("Widgets", "widgets", False, False),
     ("Wifi", "wifi", False, False),
     ("WifiTethering", "wifi_tethering", False, False),
+    ("WrapText", "wrap_text", False, True),
 ]
 
 PATH_DATA = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9.,\- ]+")
