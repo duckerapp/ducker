@@ -18,6 +18,7 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.Onest
 import com.github.kr328.clash.ui.theme.AirPositive
+import com.github.kr328.clash.ui.theme.proxyTiles
 import com.github.kr328.clash.ui.subscriptions.AirBarHeight
 import com.github.kr328.clash.ui.components.GlassCardButton
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
@@ -3420,7 +3421,8 @@ private fun SubscriptionCard(
                         text = "${formatBytes(used)} ${stringResource(R.string.ducker_traffic_of, formatBytes(profile.total))}",
                         style = if (air != null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelMedium,
                         fontWeight = if (air != null) FontWeight.Medium else null,
-                        color = scheme.onSurfaceVariant,
+                        // Air: the proxy tiles' protocol gray, as on «Подписки» (the owner, 30.11).
+                        color = air?.proxyTiles(LocalThemeDark.current)?.protocol ?: scheme.onSurfaceVariant,
                     )
                 }
             }

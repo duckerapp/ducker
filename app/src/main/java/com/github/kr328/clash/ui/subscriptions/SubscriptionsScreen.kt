@@ -1267,7 +1267,8 @@ private fun ActiveDetails(
                             traffic,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
-                            color = scheme.onSurfaceVariant,
+                            // The proxy tiles' protocol gray, as the update line (the owner, 30.11).
+                            color = air.proxyTiles(LocalThemeDark.current).protocol,
                         )
                         return@FlowRow
                     }
