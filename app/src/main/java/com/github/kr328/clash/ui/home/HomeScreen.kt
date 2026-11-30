@@ -2949,6 +2949,11 @@ private fun AnnouncementCard(text: String) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Measure before drawing so the disclosure never adds a late row and shifts the page.
         val inset = if (tv) 12.dp else 16.dp
+        // Air on a phone: the subscription card's 14 dp above, and below 12 dp from the last line's box, which leaves
+        // 14 dp from its letters to the edge, as from the card's buttons (the owner, 30.11; 18 dp before).
+        val air = LocalAirPalette.current != null && !tv
+        val top = if (air) AirHomeControlInset else inset
+        val bottom = if (air) AirHomeControlInset - 2.dp else inset
         val iconSize = 24.dp
         val gap = 12.dp
         val textWidth = with(density) { (maxWidth - inset * 2 - iconSize - gap).roundToPx().coerceAtLeast(1) }
@@ -2968,7 +2973,7 @@ private fun AnnouncementCard(text: String) {
                         mounted = true
                         open = true
                     }.glassPressOwnTouch(press) else Modifier)
-                    .padding(inset),
+                    .padding(start = inset, top = top, end = inset, bottom = bottom),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
