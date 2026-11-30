@@ -289,6 +289,8 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.github.kr328.clash.ui.components.DuckerCard as Card
 import com.github.kr328.clash.ui.components.AlertAction
 import com.github.kr328.clash.ui.components.AlertSeverity
@@ -1595,9 +1597,17 @@ private const val AirPowerDepth = 0.05f
 private const val AirPowerLobes = 7
 private const val AirPowerDriftSpeed = 12f
 
-// FlClash's start toggle (D-623): one 450 ms curve, Flutter's easeOutBack on and easeInCubic off.
-private val AirPowerOnSpec = tween<Float>(450, easing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f))
-private val AirPowerOffSpec = tween<Float>(450, easing = CubicBezierEasing(0.55f, 0.055f, 0.675f, 0.19f))
+// FlClash's start toggle (D-623): one 450 ms curve, Flutter's easeOutBack, for the shape, scale and glyph fold. Off
+// uses it too (amendment): FlClash's easeInCubic held still for the first 150 ms and read as slower.
+private val AirPowerSpec = tween<Float>(450, easing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f))
+// The turns: an ease-out without overshoot, a little longer than the morph so they settle softly into the drift.
+private val AirTurnSpec = tween<Float>(600, easing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f))
+// The fill: quick into the dark on, a long sine ease into the gray off.
+private val AirToneOnSpec = tween<Float>(320, easing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f))
+private val AirToneOffSpec = tween<Float>(800, easing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f))
+private const val AirShadowStops = 16
+// The wave turns with the button by one of its lobes, clockwise on and back off, and coasts out.
+private val AirWaveTurnSpec = tween<Float>(1400, easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f))
 
 // The press after FlClash's ElasticPress: a bouncy swell, the pull tracking the finger critically damped.
 // Growth and pull leave the swollen, pulled cookie inside the card's 14–16 dp margins.
@@ -1660,7 +1670,7 @@ private fun AirConnectionCard(
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer, contentColor = scheme.onSurface),
     ) {
         Box(Modifier.fillMaxWidth().clip(HeroInner)) {
-            AirConnectionWave(connection, dark, air.oled, shown, Modifier.matchParentSize())
+            AirConnectionWave(connection, on, dark, air.oled, shown, Modifier.matchParentSize())
             Column(
                 Modifier.fillMaxWidth().zIndex(1f)
                     .padding(start = AirHomeControlInset, end = AirHomeControlInset,
@@ -1713,6 +1723,7 @@ private fun AirConnectionCard(
                         spinning = on && connection == AirConnection.Connected,
                         busy = state.busy,
                         dark = dark,
+                        oled = air.oled,
                         shown = shown,
                     ) {
                         target = !on
@@ -1884,16 +1895,31 @@ private fun AirConnectionButton(
     spinning: Boolean,
     busy: Boolean,
     dark: Boolean,
+    oled: Boolean,
     shown: Boolean,
     onToggle: () -> Unit,
 ) {
-    // Always the filled button (D-623): only its shape and glyph tell the state, no gray frames between two fills.
-    val fill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
-    val ink = if (dark) Color(0xFF141414) else Color.White
-    val shadow = Color.Black.copy(alpha = if (dark) 0.45f else 0.22f)
-    // One curve drives the cookie's depth, its turn by one lobe, the glyph's morph and the state scale.
+    val idleFill = when {
+        oled -> Color(0xFF242424)
+        dark -> Color(0xFF2A2A2A)
+        else -> Color(0xFFEAEAEA)
+    }
+    val idleInk = if (dark) Color(0xFFE0E0E0) else Color(0xFF3A3A3A)
+    val activeFill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
+    val activeInk = if (dark) Color(0xFF141414) else Color.White
+    val shadowAlpha = if (dark) 0.27f else 0.13f
+    // One curve drives the cookie's depth, its turn by one lobe, the glyph's morph and the state scale; the fill
+    // has its own slower one, so the gray settles after the shape (D-623 amendment).
     val morph = remember { Animatable(if (on) 1f else 0f) }
-    LaunchedEffect(on) { morph.animateTo(if (on) 1f else 0f, if (on) AirPowerOnSpec else AirPowerOffSpec) }
+    val tone = remember { Animatable(if (on) 1f else 0f) }
+    // The turns (the cookie's lobe and the glyph's quarter) ease out without the overshoot: past 1 they turned back
+    // against the direction, «немного назад двигается против часовой» (the owner).
+    val turn = remember { Animatable(if (on) 1f else 0f) }
+    LaunchedEffect(on) {
+        launch { tone.animateTo(if (on) 1f else 0f, if (on) AirToneOnSpec else AirToneOffSpec) }
+        launch { turn.animateTo(if (on) 1f else 0f, AirTurnSpec) }
+        morph.animateTo(if (on) 1f else 0f, AirPowerSpec)
+    }
     val drift = airPowerRotation(spinning, shown)
     val lift = remember { Animatable(0f) }
     val pull = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -1955,27 +1981,36 @@ private fun AirConnectionButton(
             },
             contentAlignment = Alignment.Center,
         ) {
-            // A soft gradient for the shadow: blurred paint is software-only before Android 9, and the cookie is
-            // round enough that a circle under it reads as its own.
+            // A gradient for the shadow: blurred paint is software-only before Android 9, and the cookie is round
+            // enough that a circle under it reads as its own. A Gaussian edge in many stops, dithered: four linear
+            // stops showed kinks and bands.
             Box(
                 Modifier.matchParentSize().drawWithCache {
                     val baseR = (size.minDimension / 2f) / (1f + AirPowerMaxDepth)
                     val center = size.center + Offset(0f, 6.dp.toPx())
-                    val reach = baseR + 10.dp.toPx()
-                    val brush = Brush.radialGradient(
-                        0f to shadow,
-                        (baseR - 4.dp.toPx()) / reach to shadow,
-                        (baseR + 3.dp.toPx()) / reach to shadow.copy(alpha = shadow.alpha * 0.4f),
-                        1f to Color.Transparent,
-                        center = center,
-                        radius = reach,
-                    )
-                    onDrawBehind { drawCircle(brush, reach, center) }
+                    val sigma = 5.dp.toPx()
+                    val reach = baseR + 3f * sigma
+                    val stops = AirShadowStops
+                    val positions = FloatArray(stops) { (baseR - 3f * sigma + 6f * sigma * it / (stops - 1)) / reach }
+                    val colors = IntArray(stops) { index ->
+                        // The logistic approximation of the normal CDF across the circle's edge.
+                        val x = (positions[index] * reach - baseR) / sigma
+                        Color.Black.copy(alpha = shadowAlpha / (1f + exp(1.702f * x))).toArgb()
+                    }
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        isDither = true
+                        shader = android.graphics.RadialGradient(
+                            center.x, center.y, reach,
+                            intArrayOf(colors[0]) + colors, floatArrayOf(0f) + positions,
+                            android.graphics.Shader.TileMode.CLAMP,
+                        )
+                    }
+                    onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawCircle(center.x, center.y, reach, paint) } }
                 },
             )
             Box(
                 Modifier.matchParentSize()
-                    .graphicsLayer { rotationZ = drift.value + morph.value * 360f / AirPowerLobes }
+                    .graphicsLayer { rotationZ = drift.value + turn.value * 360f / AirPowerLobes }
                     .drawWithCache {
                         val baseR = (size.minDimension / 2f) / (1f + AirPowerMaxDepth)
                         val lobeDepth = (AirPowerDepth * morph.value).coerceAtLeast(0f)
@@ -1983,17 +2018,18 @@ private fun AirConnectionButton(
                             1f + lobeDepth * ConnectionCookieCosines[point]
                         }
                         onDrawBehind {
+                            // Compose blends colours in Oklab: the gray ramp reads even, with no muddy middle.
+                            val fill = lerp(idleFill, activeFill, tone.value)
                             if (outline == null) drawCircle(fill, baseR)
                             else drawPath(outline, fill)
                         }
                     },
             )
-            // Play folds into Stop while turning a quarter; past 1 the curve keeps turning it, so it bounces back.
+            // Play folds into Stop while turning a quarter.
             Box(Modifier.size(30.dp).drawWithCache {
                 val unit = size.minDimension / 30f
                 val shift = 2.dp.toPx()
-                val progress = morph.value
-                val fold = progress.coerceIn(0f, 1f)
+                val fold = morph.value.coerceIn(0f, 1f)
                 fun at(playX: Float, playY: Float, stopX: Float, stopY: Float) = Offset(
                     lerp(playX * unit + shift, stopX * unit, fold),
                     lerp(playY * unit, stopY * unit, fold),
@@ -2010,11 +2046,12 @@ private fun AirConnectionButton(
                     close()
                 }
                 val paint = Paint().apply {
-                    color = ink
                     pathEffect = PathEffect.cornerPathEffect(lerp(7f, 6f, fold).dp.toPx())
                 }
                 onDrawBehind {
-                    rotate(90f * progress) { drawIntoCanvas { it.drawPath(glyph, paint) } }
+                    // The ink turns over in the middle of the fill's ramp, where the glyph is folding anyway.
+                    paint.color = lerp(idleInk, activeInk, fade(tone.value, 0.4f, 0.6f))
+                    rotate(90f * turn.value) { drawIntoCanvas { it.drawPath(glyph, paint) } }
                 }
             })
         }
@@ -2067,6 +2104,7 @@ private fun airPowerRotation(spinning: Boolean, shown: Boolean): State<Float> {
 @Composable
 private fun AirConnectionWave(
     connection: AirConnection,
+    on: Boolean,
     dark: Boolean,
     oled: Boolean,
     shown: Boolean,
@@ -2075,6 +2113,14 @@ private fun AirConnectionWave(
     val scale = animateFloatAsState(connection.waveScale, AirConnectionWaveSpring, label = "Wave scale")
     val opacity = animateFloatAsState(connection.waveAlpha, AirConnectionWaveSpring, label = "Wave opacity")
     val angle = connectionRotation(48_000.takeIf { shown })
+    // A tap turns the wave with the button (D-623 amendment); the turns add up, so a quick re-tap reverses mid-way.
+    val turn = remember { Animatable(0f) }
+    val lastOn = remember { booleanArrayOf(on) }
+    LaunchedEffect(on) {
+        if (lastOn[0] == on) return@LaunchedEffect
+        lastOn[0] = on
+        turn.animateTo(turn.targetValue + if (on) 360f / 7 else -360f / 7, AirWaveTurnSpec)
+    }
     val color = if (dark) Color.White else Color.Black
     val activeAlpha = if (oled) 0.06f else if (dark) 0.055f else 0.04f
 
@@ -2089,7 +2135,7 @@ private fun AirConnectionWave(
         )
         val wave = connectionOutline(center, 268.dp.toPx() / 2f * scale.value) { ConnectionWave[it] }
         onDrawBehind {
-            rotate(angle.value, pivot = center) {
+            rotate(angle.value + turn.value, pivot = center) {
                 drawPath(wave, color, alpha = (activeAlpha * opacity.value).coerceIn(0f, 1f))
             }
         }
