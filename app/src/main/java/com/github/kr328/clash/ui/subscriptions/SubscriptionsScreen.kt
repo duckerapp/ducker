@@ -416,7 +416,7 @@ fun SubscriptionsScreen(
                     top = 16.dp + contentPadding.calculateTopPadding(),
                     // 16 dp to the dock, as on «Прокси»: the dock floats 12 dp above the room the scaffold keeps for it
                     // (`DuckerScaffold`), and the last row brings its own [ROW_GAP].
-                    bottom = 28.dp - ROW_GAP + contentPadding.calculateBottomPadding(),
+                    bottom = 28.dp - (if (airAdd) AIR_ROW_GAP else ROW_GAP) + contentPadding.calculateBottomPadding(),
                 ),
             ) {
                 item(key = HEADER_KEY) {
@@ -873,7 +873,7 @@ private fun ProfileRow(
     val tv = LocalTv.current
 
     Box(
-        modifier.fillMaxWidth().padding(bottom = ROW_GAP).zIndex(if (raised) 1f else 0f).then(
+        modifier.fillMaxWidth().padding(bottom = if (air != null) AIR_ROW_GAP else ROW_GAP).zIndex(if (raised) 1f else 0f).then(
             if (liftedCard == null) Modifier
             else Modifier.onGloballyPositioned { liftedCard.position = it.positionInRoot() }.drawWithContent {
                 // Moved, it is drawn over the list ([drawLifted]); never here while its glass shows the list, then with it.
@@ -946,8 +946,9 @@ private fun ProfileRow(
                     Text(
                         text = profileSummary(profile, updating),
                         style = MaterialTheme.typography.bodySmall,
+                        // Air: the active card's traffic gray (the owner, 01.12).
                         color = if (!profile.imported) scheme.error
-                        else scheme.onSurfaceVariant,
+                        else air?.proxyTiles(LocalThemeDark.current)?.protocol ?: scheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1797,13 +1798,15 @@ fun AddSubscriptionButton() {
 /**
  * Air's other subscriptions and «+ Добавить», faded next to the active card (the owner, 01.12). Light: the page's recess
  * (#EAEAEA before the tint), seen on the page yet lighter and so less tinted than the track (the track's hue was loud,
- * Home's «Обновить» fill merged with the page). Dark: the card track (#171717, OLED #121212 with its edge), between the
- * page and the active card; the page track stood above the card and did not read as faded.
+ * Home's «Обновить» fill merged with the page). Dark: the page track (#1F1F1F, OLED #121212 with its edge); the card
+ * track's #171717 under the card read as black, so the rows fade by their traffic-gray lines instead.
  */
 @Composable
 @ReadOnlyComposable
-private fun airQuietFill(air: AirPalette): Color =
-    if (LocalThemeDark.current) air.segments(true).track else MaterialTheme.colorScheme.surfaceContainerLowest
+private fun airQuietFill(air: AirPalette): Color {
+    val dark = LocalThemeDark.current
+    return if (dark) air.segments(true, onPage = true).track else MaterialTheme.colorScheme.surfaceContainerLowest
+}
 
 /** Air's «+ Добавить» beside «Другие подписки»: the rows' fill; Home's «Обновить» pill's type, icon and ink. */
 @Composable
@@ -1872,6 +1875,8 @@ private val AirProfileRowShape = RoundedCornerShape(AirNestedCorner)
 private val ROW_INSET = 16.dp
 private val ROW_HEIGHT = 74.dp
 private val ROW_GAP = 10.dp
+/** Air's rows a little closer (the owner, 01.12). */
+private val AIR_ROW_GAP = 8.dp
 
 /** The cards' corners, shared with `shapes.large` for the TV focus ring. */
 private val ROW_CORNER = 24.dp
