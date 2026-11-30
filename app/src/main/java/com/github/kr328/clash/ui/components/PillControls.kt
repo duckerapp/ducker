@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -631,6 +632,7 @@ internal fun AirChoiceTrack(
     // Each weight is a label's whole natural width, its padding included, so no segment gets less than it needs.
     val pad = with(LocalDensity.current) { (choicePad * 2).toPx() }
     val widths = remember(labels, chosenStyle, pad) { labels.map { measurer.measure(it, chosenStyle, maxLines = 1).size.width + pad } }
+    val density = LocalDensity.current
     FlowRow(
         modifier.fillMaxWidth()
             .drawBehind { drawAirSegmentTrack(colors, air.oled, Offset.Zero, size, corner.toPx()) }
@@ -640,7 +642,9 @@ internal fun AirChoiceTrack(
         labels.forEachIndexed { index, label ->
             val chosen = index == selected
             Box(
-                Modifier.weight(widths[index]).heightIn(min = height)
+                // At least the label's width: the row breaks its lines by the items' least widths, and a label's least
+                // width was its longest word, so «Tron · TRC-20» shared a line it did not fit and showed «Tron ·».
+                Modifier.weight(widths[index]).widthIn(min = with(density) { widths[index].toDp() }).heightIn(min = height)
                     // Before the clip: the light pill's soft shadow falls outside it.
                     .drawBehind { if (chosen) drawAirSegmentPill(colors, dark, Offset.Zero, size) }
                     .clip(CircleShape)
