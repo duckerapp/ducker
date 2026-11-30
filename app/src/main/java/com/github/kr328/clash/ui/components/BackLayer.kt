@@ -36,7 +36,6 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -176,14 +175,14 @@ fun BackLayer(
             if (slide) {
                 onBack()
                 try {
-                    offset.animateTo(direction * width * LEAVE_DISTANCE, tween(LEAVE_MS, easing = LinearOutSlowInEasing))
+                    offset.animateTo(direction * width * LEAVE_DISTANCE, LeaveSpec)
                 } catch (_: CancellationException) {
                     // Opened again during the flight: the effect below took the card over.
                 }
                 return@PredictiveBackHandler
             }
 
-            offset.animateTo(direction * width * LEAVE_DISTANCE, tween(LEAVE_MS, easing = LinearOutSlowInEasing))
+            offset.animateTo(direction * width * LEAVE_DISTANCE, LeaveSpec)
 
             onBack()
         } catch (e: CancellationException) {
@@ -512,7 +511,12 @@ internal val BackFollow: AnimationSpec<Float> = spring(stiffness = Spring.Stiffn
 
 /** Отпущенная карточка уезжает на ширину экрана с запасом — чтобы и тень ушла за край. */
 private const val LEAVE_DISTANCE = 1.15f
-private const val LEAVE_MS = 240
+private const val LEAVE_MS = SLIDE_OUT_MS
+/**
+ * The released card leaves as the back arrow takes a page away: its time and its gathering curve. Linear-out-slow-in
+ * shot it off at its fastest from wherever the finger let go (the owner, 30.11).
+ */
+private val LeaveSpec = tween<Float>(LEAVE_MS, easing = SlideOutEasing)
 
 /**
  * Система отдаёт ход почти линейно от пройденного пальцем: 320 пикселей из 1080 —
