@@ -86,6 +86,10 @@ import com.github.kr328.clash.ui.theme.segments
  * active subscription's «⋯». TV and the glass style keep the screen of D-124.
  */
 
+/** Unfolding from the top and folding back, as Settings' tinted-button row (D-634). */
+internal val AirUnfold = expandVertically(spring(stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Top) + fadeIn(tween(220, delayMillis = 60))
+internal val AirFold = shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow), shrinkTowards = Alignment.Top) + fadeOut(tween(120))
+
 /** A card of the screen: the cards' fill, their soft shadow on the light theme and their edge on OLED. */
 @Composable
 internal fun Modifier.airConfigCard(shape: Shape, shadow: AirShadow = AirShadow.Card): Modifier {

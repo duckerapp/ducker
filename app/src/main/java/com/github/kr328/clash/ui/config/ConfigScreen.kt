@@ -453,32 +453,40 @@ fun ConfigScreen(
                             back = Modifier.focusRequester(corner),
                         )
                     }
-                    if (airBar && searching) {
-                        AirConfigSearch(
-                            query = query,
-                            onQuery = {
-                                query = it
-                                val searcher = editor?.searcher
-                                if (searcher != null) {
-                                    if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
-                                    else searcher.search(it, EditorSearcher.SearchOptions(true, false))
-                                }
-                            },
-                            matches = matches,
-                            current = current,
-                            onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
-                            onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
-                            onClose = ::closeSearch,
-                            replacement = replacement,
-                            onReplacement = { replacement = it },
-                            onReplaceOne = ::replaceOne,
-                            onReplaceAll = ::replaceAll,
-                        )
-                    } else if (airBar && !bare && (state.fromSubscription || state.file != null) && !hintClosed) {
-                        AirConfigBanner(
-                            stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
-                            onClose = { hintClosed = true },
-                        )
+                    // Search and the note unfold and fold in place, as Settings' tinted-button row (the owner, 01.12).
+                    if (airBar) {
+                        AnimatedVisibility(visible = searching, enter = AirUnfold, exit = AirFold) {
+                            AirConfigSearch(
+                                query = query,
+                                onQuery = {
+                                    query = it
+                                    val searcher = editor?.searcher
+                                    if (searcher != null) {
+                                        if (it.isEmpty()) searcher.takeIf { s -> s.hasQuery() }?.stopSearch()
+                                        else searcher.search(it, EditorSearcher.SearchOptions(true, false))
+                                    }
+                                },
+                                matches = matches,
+                                current = current,
+                                onPrevious = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoPrevious() },
+                                onNext = { editor?.searcher?.takeIf { it.hasQuery() }?.gotoNext() },
+                                onClose = ::closeSearch,
+                                replacement = replacement,
+                                onReplacement = { replacement = it },
+                                onReplaceOne = ::replaceOne,
+                                onReplaceAll = ::replaceAll,
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = !searching && (state.fromSubscription || state.file != null) && !hintClosed,
+                            enter = AirUnfold,
+                            exit = AirFold,
+                        ) {
+                            AirConfigBanner(
+                                stringResource(if (state.file != null) R.string.config_file_hint_short else R.string.config_subscription_hint_short),
+                                onClose = { hintClosed = true },
+                            )
+                        }
                     } else if (!airBar && !bare && !compact) {
                         Header(
                             kind = stringResource(if (state.file != null) R.string.config_kind_file else R.string.config_kind_subscription),
@@ -1250,7 +1258,7 @@ private fun ResultContent(result: ConfigResult, onLine: (Int) -> Unit, onDismiss
                 imageVector = if (ok) Symbols.CheckCircle else Symbols.ErrorOutline,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = color,
+                tint = mark,
             )
             Text(
                 text = text,
