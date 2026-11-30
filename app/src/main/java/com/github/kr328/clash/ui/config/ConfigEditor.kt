@@ -83,6 +83,13 @@ internal class ConfigEditor(context: Context) : CodeEditor(context) {
     /** Air's floating tools over the code's foot, pixels: the cursor keeps above them too (D-637). */
     var extraRoom = 0
 
+    /**
+     * The code scrolls past its last line by [extraRoom]: at the very end the last line stands above Air's floating
+     * tools instead of under them (the owner, 01.12). sora's own extra space does not apply here: Compose gives the view
+     * a wrap-content height, which sora reads as no room to add.
+     */
+    override fun getScrollMaxY(): Int = super.getScrollMaxY() + extraRoom
+
     /** Сколько держать под строкой с курсором: не в упор к клавиатуре и не под полосой прокрутки. */
     val room: Int get() = rowHeight * ROOM + extraRoom
 
