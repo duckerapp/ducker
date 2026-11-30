@@ -87,6 +87,8 @@ import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.theme.AirSheetGroupShape
 import com.github.kr328.clash.ui.theme.AirCardCorner
 import com.github.kr328.clash.ui.theme.LocalAirPalette
+import com.github.kr328.clash.ui.theme.AirPalette
+import androidx.compose.runtime.ReadOnlyComposable
 import com.github.kr328.clash.ui.theme.proxyTiles
 import com.github.kr328.clash.ui.theme.segments
 import com.github.kr328.clash.ui.theme.AirOledEdge
@@ -900,9 +902,9 @@ private fun ProfileRow(
                     }
                 )
                 .clip(shape)
-                // Air: flat in the page's deeper track, quieter than the active card (the owner's mock-up, 01.12); one fill
-                // whether resting or lifted, so a drag changes no color.
-                .then(if (!glass) Modifier.background(air?.segments(LocalThemeDark.current, onPage = true)?.track ?: scheme.surface) else Modifier)
+                // Air: flat and quieter than the active card (the owner's mock-up, 01.12); one fill whether resting or
+                // lifted, so a drag changes no color.
+                .then(if (!glass) Modifier.background(air?.let { airQuietFill(it) } ?: scheme.surface) else Modifier)
                 .then(if (air?.oled == true) Modifier.border(1.dp, AirOledEdge, shape) else Modifier)
                 .then(if (tv) Modifier.ringCorner(ROW_CORNER) else Modifier)
                 .focusRequester(self)
@@ -1792,25 +1794,34 @@ fun AddSubscriptionButton() {
     }
 }
 
-/** Air's «+ Добавить» beside «Другие подписки»: the config editor's quiet Save pill, a step lower. */
+/**
+ * Air's other subscriptions and «+ Добавить»: in light the fill of Home's «Обновить» pill, lighter and so less tinted
+ * than the page track (the owner, 01.12: the track's palette hue was loud); in dark that fill is above the active card,
+ * so the page track stays.
+ */
+@Composable
+@ReadOnlyComposable
+private fun airQuietFill(air: AirPalette): Color =
+    if (LocalThemeDark.current) air.segments(true, onPage = true).track else MaterialTheme.colorScheme.surfaceContainerHigh
+
+/** Air's «+ Добавить» beside «Другие подписки»: Home's «Обновить» pill — its fill, type, icon and ink. */
 @Composable
 private fun AirAddPill(onClick: () -> Unit) {
     val air = LocalAirPalette.current ?: return
-    val ink = MaterialTheme.colorScheme.onSurface
     Row(
-        Modifier.height(36.dp).clip(CircleShape).background(air.segments(LocalThemeDark.current, onPage = true).track)
+        Modifier.height(36.dp).clip(CircleShape).background(airQuietFill(air))
             .then(if (air.oled) Modifier.border(1.dp, AirOledEdge, CircleShape) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 12.dp, end = 16.dp),
+            .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(Symbols.Add, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Icon(Symbols.Add, contentDescription = null, tint = air.graphite, modifier = Modifier.size(16.dp))
         Text(
             stringResource(R.string.add),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = ink,
+            style = MaterialTheme.typography.labelMedium,
+            color = air.graphite,
             maxLines = 1,
+            modifier = Modifier.padding(start = 6.dp),
         )
     }
 }
