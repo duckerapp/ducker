@@ -79,19 +79,13 @@ internal fun AirRulesScreen(
     row: @Composable (UserRule) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    // With no rules the whole page is the card's white, its few words in the middle: a lone card on the gray page
-    // stood out of the style (the owner, 30.11).
-    val empty = rules.isEmpty()
-    Column(modifier.fillMaxSize().then(if (empty) Modifier.background(scheme.surfaceContainer) else Modifier).screenInsets()) {
+    Column(modifier.fillMaxSize().screenInsets()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RuleIconButton(
-                Symbols.ArrowBack, stringResource(R.string.back), onBack,
-                background = if (empty) scheme.surfaceContainerHigh else scheme.surfaceContainer,
-            )
+            RuleIconButton(Symbols.ArrowBack, stringResource(R.string.back), onBack, background = scheme.surfaceContainer)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.rules_title), style = MaterialTheme.typography.headlineSmall)
                 Text(
@@ -151,9 +145,11 @@ private fun EmptyRules(onAdd: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.8f))
+            // No card: the icon, the words and the button straight on the page, as «Возможности» has its own (the owner,
+            // 30.11: a lone card in the middle stood out of the style).
             Column(Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(52.dp).background(air.sheetNestedSurface, RoundedCornerShape(16.dp)),
+                    Modifier.size(52.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Symbols.Tune, null, Modifier.size(24.dp))
