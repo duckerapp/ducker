@@ -46,13 +46,18 @@ internal data class AirPalette(
  * its own — the running green, the warnings, the failure red — passes unchanged. Hues and chromas measured from the
  * owner's Gemini spec of 30.11.2026 (its 40 % intensity); Neutral keeps the accepted grays and has no tint.
  */
-internal data class AirTint(val hue: Float, val chroma: Float) {
+internal data class AirTint(
+    val hue: Float,
+    val chroma: Float,
+    /** The most of [chroma] a gray under mid lightness takes; the dark theme takes less (see [airPalette]). */
+    val darkShare: Float = 1f,
+) {
     private val cosHue = cos(Math.toRadians(hue.toDouble())).toFloat()
     private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
     private val cache = ConcurrentHashMap<Any, Any>()
 
     /** The same hue at a strength that shows: the palette samples, Home's petal, the optional power button. */
-    val vivid: AirTint by lazy { copy(chroma = VIVID_CHROMA) }
+    val vivid: AirTint by lazy { copy(chroma = VIVID_CHROMA, darkShare = 1f) }
 
     operator fun invoke(color: Color): Color {
         if (color.isUnspecified) return color
@@ -61,7 +66,7 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
         val l = lab.red
         // White keeps a faint share of the hue and sits a hair under white, where the hue can show on screen: white
         // cards on a tinted page read as untouched (the owner, 30.11). Pure black stays black for OLED.
-        val share = if (l > 0.5f) maxOf(((1f - l) / LIGHT_RAMP).coerceAtMost(1f), WHITE_SHARE) else (l / DARK_RAMP).coerceIn(0f, 1f)
+        val share = if (l > 0.5f) maxOf(((1f - l) / LIGHT_RAMP).coerceAtMost(1f), WHITE_SHARE) else (l / DARK_RAMP).coerceIn(0f, 1f) * darkShare
         val c = chroma * share
         return Color(minOf(l, WHITE_LIGHTNESS), c * cosHue, c * sinHue, color.alpha, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
     }
@@ -240,8 +245,13 @@ private val NeutralGrayDark = AirPalette(
 
 internal fun airPalette(dark: Boolean, oled: Boolean, tint: AirTint? = null): AirPalette {
     val gray = neutralPalette(dark, oled)
-    return if (tint == null) gray else gray.tinted(tint)
+    // Dark grays took the whole hue while the light page and cards keep 35–40 % of it, and the hue read stronger in dark
+    // (the owner, 01.12: «сильновато на темной»): the dark theme's dark grays get the light page's share; its light inks
+    // keep theirs. [AirTint.vivid] keeps the whole share, so samples, the petal and the tinted button stay as they are.
+    return if (tint == null) gray else gray.tinted(if (dark) tint.copy(darkShare = DARK_THEME_SHARE) else tint)
 }
+
+private const val DARK_THEME_SHARE = 0.4f
 
 private fun neutralPalette(dark: Boolean, oled: Boolean): AirPalette {
     val palette = if (dark) NeutralGrayDark else NeutralGrayLight
