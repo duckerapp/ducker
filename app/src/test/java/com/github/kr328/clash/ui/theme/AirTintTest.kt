@@ -34,10 +34,22 @@ class AirTintTest {
     @Test
     fun `black, white, the running green and the failure red stay as they are`() {
         assertEquals(Color.Black, sage(Color.Black))
-        assertEquals(Color.White, sage(Color.White))
         assertEquals(AirPositive, sage(AirPositive))
         assertEquals(Color(0xFF9B3934), sage(Color(0xFF9B3934)))
-        assertEquals(Color.White.copy(alpha = 0.08f), sage(Color.White.copy(alpha = 0.08f)))
+    }
+
+    @Test
+    fun `white takes a faint hue, just under white`() {
+        val white = sage(Color.White)
+        assertTrue(white != Color.White)
+        assertTrue(chroma(white) in 0.002f..0.006f, "chroma ${chroma(white)}")
+        assertTrue(white.convert(ColorSpaces.Oklab).red > 0.99f)
+    }
+
+    @Test
+    fun `every tinted palette has one strength`() {
+        val strengths = SettingsStore.PALETTES.mapNotNull { airTint(it)?.chroma }.toSet()
+        assertEquals(setOf(0.012f), strengths)
     }
 
     @Test

@@ -57,8 +57,11 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
         val lab = color.convert(ColorSpaces.Oklab)
         if (hypot(lab.green, lab.blue) > GRAY_CHROMA) return color
         val l = lab.red
-        val c = chroma * minOf(l / DARK_RAMP, (1f - l) / LIGHT_RAMP).coerceIn(0f, 1f)
-        return Color(l, c * cosHue, c * sinHue, color.alpha, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+        // White keeps a faint share of the hue and sits a hair under white, where the hue can show on screen: white
+        // cards on a tinted page read as untouched (the owner, 30.11). Pure black stays black for OLED.
+        val share = if (l > 0.5f) maxOf(((1f - l) / LIGHT_RAMP).coerceAtMost(1f), WHITE_SHARE) else (l / DARK_RAMP).coerceIn(0f, 1f)
+        val c = chroma * share
+        return Color(minOf(l, WHITE_LIGHTNESS), c * cosHue, c * sinHue, color.alpha, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
     }
 
     /** [base] tinted by [map] once per palette: the helpers below are read per tile and per row. */
@@ -68,8 +71,11 @@ internal data class AirTint(val hue: Float, val chroma: Float) {
     private companion object {
         /** Above this OKLab chroma a color has a hue of its own; a tinted gray stays under it at the ends. */
         const val GRAY_CHROMA = 0.004f
-        const val DARK_RAMP = 0.3f
+        /** Full chroma from this lightness up: dark cards (#1B1B1B, OLED #161616) take the whole hue (the owner, 30.11). */
+        const val DARK_RAMP = 0.2f
         const val LIGHT_RAMP = 0.1f
+        const val WHITE_SHARE = 0.35f
+        const val WHITE_LIGHTNESS = 0.995f
         const val VIVID_CHROMA = 0.045f
     }
 }
