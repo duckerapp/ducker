@@ -1,5 +1,6 @@
 package com.github.kr328.clash
 
+import com.github.kr328.clash.ui.config.ConfigState
 import com.github.kr328.clash.ui.components.LocalPlainIcons
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import androidx.compose.animation.core.Spring
@@ -1683,6 +1684,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         }
                     }
 
+                    val lastConfig = remember { arrayOfNulls<ConfigState>(1) }
                     BackLayer(
                         visible = showConfig,
                         // In from the side and back out there, as «Возможности» and Settings' pages (the owner, 01.12).
@@ -1697,7 +1699,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         fade = false,
                     ) {
                         ConfigScreen(
-                            state = configState,
+                            // A page sliding out is closed at once, and `close()` empties the state: the editor went
+                            // blank while it left (the owner, 01.12). The leaving page keeps the last open state.
+                            state = if (configState.open) configState.also { lastConfig[0] = it } else lastConfig[0] ?: configState,
                             onFormat = { text, apply -> configViewModel.format(this@HomeActivity, text, apply) },
                             onSave = { configViewModel.save(this@HomeActivity, it) },
                             onSaveCopy = {
