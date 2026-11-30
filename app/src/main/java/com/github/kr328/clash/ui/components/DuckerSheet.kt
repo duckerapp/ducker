@@ -1083,6 +1083,13 @@ internal fun SheetButton(
     onCancel: (() -> Unit)? = null,
     /** Air: the work is done — the button stays filled and says this after a check mark, until the sheet closes. */
     doneText: String? = null,
+    /**
+     * The fill's share, read while drawing, in place of the spring after [progress]: a probe moves it every frame at
+     * its own pace (D-621), and the button is not recomposed for it. [progress] still says the share to TalkBack.
+     */
+    fill: (() -> Float)? = null,
+    /** Air: the button stands on the page, not on a sheet: its light track and «×» take the cards' fill and shadow. */
+    onPage: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     // On a glass sheet a plain button is glass on it, as its other controls; a filling one keeps its fill. A red one is
@@ -1129,6 +1136,7 @@ internal fun SheetButton(
     val back by animateColorAsState(
         when {
             disabled -> scheme.surfaceContainerHigh
+            filling && onPage -> scheme.surfaceContainer
             filling -> floating?.sheetNestedSurface ?: scheme.surface
             else -> container
         },
@@ -1169,6 +1177,7 @@ internal fun SheetButton(
             }
             .glassPress(press?.takeIf { enabled && !busy }, own = true)
             .then(if (air == null && edge == null && pane == null && !redGlass) Modifier.cardShadow(CircleShape) else Modifier)
+            .then(if (onPage && air != null) Modifier.duckerSoftShadow(CircleShape) else Modifier)
             .clip(CircleShape)
             .then(
                 when {
@@ -1200,7 +1209,8 @@ internal fun SheetButton(
         if (filling) {
             Box(
                 modifier = Modifier.matchParentSize().drawWithContent {
-                    val edge = size.width * filled
+                    val share = fill?.invoke() ?: filled
+                    val edge = size.width * share
 
                     clipRect(
                         left = if (layoutDirection == LayoutDirection.Rtl) size.width - edge else 0f,
@@ -1208,7 +1218,7 @@ internal fun SheetButton(
                     ) {
                         if (matte != null) drawRect(matte) else drawRect(container)
                         // Air: a soft light on the fill's leading edge while it moves.
-                        if (floating != null && filled > 0.001f && filled < 0.999f) {
+                        if (floating != null && share > 0.001f && share < 0.999f) {
                             val width = minOf(28.dp.toPx(), edge)
                             val rtl = layoutDirection == LayoutDirection.Rtl
                             val lead = if (rtl) size.width - edge else edge
@@ -1243,8 +1253,10 @@ internal fun SheetButton(
         ) {
             // The gap is the circle's own padding, so it opens with it rather than at once.
             Box(
-                Modifier.padding(start = 8.dp).size(height).clip(CircleShape)
-                    .background(scheme.surfaceContainerHigh)
+                Modifier.padding(start = 8.dp).size(height)
+                    .then(if (onPage) Modifier.duckerSoftShadow(CircleShape) else Modifier)
+                    .clip(CircleShape)
+                    .background(if (onPage) scheme.surfaceContainer else scheme.surfaceContainerHigh)
                     .clickable(role = Role.Button, onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {

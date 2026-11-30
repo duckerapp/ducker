@@ -1,5 +1,8 @@
 package com.github.kr328.clash.ui.probe
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -83,6 +86,11 @@ import com.github.kr328.clash.ui.theme.airHairline
 import com.github.kr328.clash.ui.theme.proxyTiles
 import com.github.kr328.clash.util.nodeFailure
 import kotlinx.coroutines.delay
+import kotlin.math.exp
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.animate
 
 /** How a finished run reads, by the same numbers the report gives. */
 internal enum class ProbeVerdict { Stable, Unstable, Loss }
@@ -133,6 +141,8 @@ internal fun AirProbeScreen(
         }
     }
 
+    val fill = rememberProbeFill(state)
+
     Column(
         modifier.fillMaxSize().screenInsets().verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp + navigationRoom()),
@@ -156,10 +166,12 @@ internal fun AirProbeScreen(
             busy = state.probing,
             enabled = state.running,
             onClick = { if (state.selected.isEmpty()) pick() else onStart() },
-            progress = if (state.probing) state.done / state.planned.toFloat() else null,
+            progress = if (state.probing) (state.done + 1f).coerceAtMost(state.planned.toFloat()) / state.planned else null,
             graphite = true,
             onCancel = onStop,
             doneText = if (beat) stringResource(R.string.done) else null,
+            fill = fill,
+            onPage = true,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -185,13 +197,56 @@ internal fun AirProbeScreen(
     )
 }
 
+/**
+ * The run button's fill, moved every frame at the run's own pace (D-621): a spring per round went in jerks, and a
+ * tween per round stopped at each step whenever a round took longer than the ones before. The share heads for the
+ * round under way at one round per measured round time, slows on a curve as it nears that round's end, so a slow
+ * answer holds it back without a stop, and a smoothing lag takes in the step when the answer comes. It never goes
+ * back. Read while drawing only: nothing recomposes for it.
+ */
+@Composable
+private fun rememberProbeFill(state: ProbeState): () -> Float {
+    val share = remember { mutableFloatStateOf(0f) }
+    val current by rememberUpdatedState(state)
+    LaunchedEffect(state.probing) {
+        if (!state.probing) {
+            // All twenty back: top up for «✓ Готово»; a stopped run leaves the fill as it is, the button leaves it.
+            if (current.done == current.planned) animate(share.floatValue, 1f, animationSpec = tween(TOP_UP_MS)) { v, _ -> share.floatValue = v }
+            return@LaunchedEffect
+        }
+        share.floatValue = 0f
+        var last = withFrameNanos { it }
+        val start = last
+        var stepAt = last
+        var done = current.done
+        var round = ROUND_GUESS_MS
+        while (true) {
+            val now = withFrameNanos { it }
+            val run = current
+            if (run.done != done) {
+                done = run.done
+                stepAt = now
+                if (done > 0) round = (now - start) / 1e6f / done
+            }
+            val into = (now - stepAt) / 1e6f / round
+            // Even up to the knee, then easing towards the cap with the same speed at the knee.
+            val lead = if (into < KNEE) into else KNEE + (CAP - KNEE) * (1f - exp(-(into - KNEE) / (CAP - KNEE)))
+            val target = ((done + lead) / run.planned).coerceAtMost(1f)
+            val dt = (now - last) / 1e6f
+            last = now
+            share.floatValue = maxOf(share.floatValue, share.floatValue + (target - share.floatValue) * (1f - exp(-dt / LAG_MS)))
+        }
+    }
+    return remember { { share.floatValue } }
+}
+
 @Composable
 private fun Telemetry(state: ProbeState, onCopy: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalThemeDark.current
     val stats = state.stats
     val answered = stats.delays.isNotEmpty()
-    val live = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
+    val figure = MaterialTheme.typography.titleSmall
     // The text, the running green, or a warning's amber and an error's rose in place of the gray.
     val status: Triple<String, Boolean, AirFieldNoticeColors?>? = when {
         state.probing -> Triple(stringResource(R.string.probe_status_running), false, null)
@@ -203,13 +258,14 @@ private fun Telemetry(state: ProbeState, onCopy: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().featureCard().padding(16.dp)) {
+    // Grows and shrinks on a curve when the reasons appear under the figures, the screen below moving with it.
+    Column(Modifier.fillMaxWidth().featureCard().animateContentSize(tween(GROW_MS, easing = FastOutSlowInEasing)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         if (answered) stringResource(R.string.delay_ms, stats.average) else "—",
-                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -234,19 +290,19 @@ private fun Telemetry(state: ProbeState, onCopy: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Metric(
-                stringResource(R.string.probe_loss),
-                if (stats.total > 0) stringResource(R.string.probe_loss_short, stats.lost, stats.lossPercent) else "—",
-                live, alert = stats.lost > 0, modifier = Modifier.weight(1f),
-            )
-            Metric(
                 stringResource(R.string.probe_minmax),
                 if (answered) stringResource(R.string.probe_minmax_value, stats.min, stats.max) else "—",
-                live, modifier = Modifier.weight(1f),
+                figure, modifier = Modifier.weight(1f),
             )
             Metric(
                 stringResource(R.string.probe_jitter_short),
                 if (stats.delays.size >= 2) stringResource(R.string.delay_ms, stats.jitter) else "—",
-                live, modifier = Modifier.weight(1f),
+                figure, modifier = Modifier.weight(1f),
+            )
+            Metric(
+                stringResource(R.string.probe_loss),
+                if (stats.total > 0) stringResource(R.string.probe_loss_short, stats.lost, stats.lossPercent) else "—",
+                figure, alert = stats.lost > 0, modifier = Modifier.weight(1f),
             )
         }
 
@@ -300,8 +356,10 @@ private fun CopyButton(onCopy: () -> Unit) {
 /**
  * A bar for each round, its height the delay against the run's longest; a spike in the warning's amber, a round with no
  * answer a short rose mark on the base, a round to come a gray dash. The dashed line is the average. Drawn in one
- * canvas: the new bar's rise, the scale and the average animate in the draw phase alone, so a round recomposes nothing
- * but the figures.
+ * canvas: the bars' rise, the scale and the average animate in the draw phase alone, so a round recomposes nothing
+ * but the figures. A new bar rises out of its dash: [grown] counts the bars drawn, behind the rounds by the rise, so
+ * the first frame of a round still shows the dash (a rise started after it showed the bar whole for a frame, then
+ * dropped it to the base and grew it again).
  */
 @Composable
 private fun ProbeBars(rounds: List<Int?>, planned: Int, average: Int, modifier: Modifier) {
@@ -309,63 +367,53 @@ private fun ProbeBars(rounds: List<Int?>, planned: Int, average: Int, modifier: 
     val scheme = MaterialTheme.colorScheme
     val dark = LocalThemeDark.current
     val bar = air.graphite
-    val spike = airFieldNoticeColors(dark, warning = true).ink
-    val loss = airFieldNoticeColors(dark, warning = false).ink
-    val pending = scheme.surfaceContainerHigh
-    val guide = scheme.onSurfaceVariant.copy(alpha = 0.45f)
+    // The notice hues at full strength: their ink read too close to the graphite.
+    val spike = airFieldNoticeColors(dark, warning = true).fill.copy(alpha = 1f)
+    val loss = airFieldNoticeColors(dark, warning = false).fill.copy(alpha = 1f)
+    val pending = scheme.onSurfaceVariant.copy(alpha = 0.22f)
+    val guide = scheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     val delays = remember(rounds) { rounds.filterNotNull() }
     val middle = remember(delays) { median(delays) }
-    val top by animateFloatAsState((delays.maxOrNull() ?: 0).toFloat(), tween(SCALE_MS), label = "Probe scale")
-    val mean by animateFloatAsState(average.toFloat(), tween(SCALE_MS), label = "Probe average")
-    val rise = remember { Animatable(1f) }
+    val top by animateFloatAsState((delays.maxOrNull() ?: 0).toFloat(), tween(SCALE_MS, easing = FastOutSlowInEasing), label = "Probe scale")
+    val mean by animateFloatAsState(average.toFloat(), tween(SCALE_MS, easing = FastOutSlowInEasing), label = "Probe average")
+    val grown = remember { Animatable(rounds.size.toFloat()) }
     LaunchedEffect(rounds.size) {
-        if (rounds.isNotEmpty()) {
-            rise.snapTo(0f)
-            rise.animateTo(1f, tween(RISE_MS))
-        }
+        val target = rounds.size.toFloat()
+        if (target < grown.value) grown.snapTo(target) else grown.animateTo(target, tween(RISE_MS, easing = FastOutSlowInEasing))
     }
 
     Canvas(modifier) {
         val gap = BAR_GAP.toPx()
         val width = (size.width - gap * (planned - 1)) / planned
-        val radius = CornerRadius(width / 2)
-        val floor = width
+        val dash = 3.dp.toPx()
+        val mark = 5.dp.toPx()
         val scale = top.coerceAtLeast(1f)
-        fun heightOf(delay: Float) = floor + (size.height - floor) * (delay / scale).coerceIn(0f, 1f)
+        fun heightOf(delay: Float) = width + (size.height - width) * (delay / scale).coerceIn(0f, 1f)
         // Mirrored with the layout, so the run grows from the reading start.
-        fun xOf(i: Int) = if (layoutDirection == LayoutDirection.Rtl) {
-            size.width - (i + 1) * width - i * gap
-        } else i * (width + gap)
+        fun xOf(i: Int) = if (layoutDirection == LayoutDirection.Rtl) size.width - (i + 1) * width - i * gap else i * (width + gap)
 
         for (i in 0 until planned) {
             val x = xOf(i)
+            val rise = (grown.value - i).coerceIn(0f, 1f)
             val round = rounds.getOrNull(i)
-            when {
-                i >= rounds.size -> {
-                    val h = 3.dp.toPx()
-                    drawRoundRect(pending, Offset(x, size.height - h), Size(width, h), CornerRadius(h / 2))
-                }
-                round == null -> {
-                    val h = 5.dp.toPx()
-                    drawRoundRect(loss, Offset(x, size.height - h), Size(width, h), CornerRadius(h / 2))
-                }
-                else -> {
-                    val grow = if (i == rounds.lastIndex) rise.value else 1f
-                    val h = floor + (heightOf(round.toFloat()) - floor) * grow
-                    drawRoundRect(
-                        if (isSpike(round, middle)) spike else bar,
-                        Offset(x, size.height - h), Size(width, h), radius,
-                    )
-                }
+            val (color, full) = when {
+                i >= rounds.size || rise == 0f -> pending to dash
+                round == null -> loss to mark
+                else -> (if (isSpike(round, middle)) spike else bar) to heightOf(round.toFloat())
             }
+            val h = dash + (full - dash) * rise
+            drawRoundRect(
+                if (rise < 1f) lerp(pending, color, (rise * 3f).coerceAtMost(1f)) else color,
+                Offset(x, size.height - h), Size(width, h), CornerRadius(minOf(width, h) / 2),
+            )
         }
 
         if (delays.isNotEmpty()) {
             val y = size.height - heightOf(mean)
             drawLine(
-                guide, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                guide, Offset(0f, y), Offset(size.width, y), strokeWidth = 0.75.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.5.dp.toPx())),
             )
         }
     }
@@ -473,5 +521,17 @@ private const val JITTER_FLOOR_MS = 20
 private const val SPIKE_FLOOR_MS = 30
 private const val DONE_BEAT_MS = 600L
 private const val COPIED_MS = 1500L
-private const val RISE_MS = 260
-private const val SCALE_MS = 320
+private const val RISE_MS = 320
+private const val SCALE_MS = 420
+private const val GROW_MS = 280
+
+/** A round before the first one comes back: the core's answer and the 1 s pause after it. */
+private const val ROUND_GUESS_MS = 1500f
+
+/** Shares of a round: the fill goes evenly to the knee, then eases towards the cap and waits there for the answer. */
+private const val KNEE = 0.8f
+private const val CAP = 0.97f
+
+/** How quickly the fill takes in a step, ms: long enough to hide it, short enough not to trail. */
+private const val LAG_MS = 220f
+private const val TOP_UP_MS = 200
