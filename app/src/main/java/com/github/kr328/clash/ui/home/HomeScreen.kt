@@ -1702,9 +1702,9 @@ private fun AirConnectionCard(
                                 color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
                             )
                         }
-                        // No protocol line (the owner, 30.11): the timer pill 36 px under the status's baseline at 480 dpi,
-                        // the gap the protocol had above it.
-                        Spacer(Modifier.height(1.dp))
+                        // No protocol line (the owner, 30.11): the timer pill 54 px under the status's baseline at 480 dpi;
+                        // the protocol's 36 looked too close under the status, twice that too far.
+                        Spacer(Modifier.height(7.dp))
                         AirConnectionTimer(connection, metrics, dark, air.oled, shown)
                     }
                     AirConnectionButton(
