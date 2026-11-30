@@ -18,6 +18,7 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.LocalThemeDark
 import com.github.kr328.clash.ui.theme.Onest
 import com.github.kr328.clash.ui.theme.AirPositive
+import com.github.kr328.clash.ui.subscriptions.AirBarHeight
 import com.github.kr328.clash.ui.components.GlassCardButton
 import com.github.kr328.clash.ui.components.LocalGlassBackdrop
 import com.github.kr328.clash.ui.components.glass
@@ -3409,7 +3410,7 @@ private fun SubscriptionCard(
                             fraction = (used.toFloat() / profile.total).coerceIn(0f, 1f),
                             color = air?.graphite ?: scheme.primary,
                             // Air: firmer, as on «Подписки» (the owner, 30.11).
-                            height = if (air != null) 7.dp else 6.dp,
+                            height = if (air != null) AirBarHeight else 6.dp,
                         )
                     }
 

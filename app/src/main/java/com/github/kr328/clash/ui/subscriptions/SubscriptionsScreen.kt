@@ -1354,7 +1354,8 @@ private fun ActiveDetails(
     }
 }
 
-private val AirBarHeight = 7.dp
+/** Air's traffic bar here and on Home: 10 % under the 7 dp of D-613 (the owner, 30.11). */
+internal val AirBarHeight = 6.3.dp
 
 /** Air: when the subscription was last fetched on the left, «Обновить» as a plain label on the right. */
 @Composable
