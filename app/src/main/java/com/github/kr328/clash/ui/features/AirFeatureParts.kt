@@ -1,6 +1,11 @@
 package com.github.kr328.clash.ui.features
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import com.github.kr328.clash.ui.theme.AirFieldNoticeColors
 import com.github.kr328.clash.ui.theme.AirOledEdge
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 
@@ -104,11 +110,17 @@ internal fun FeatureIcon(icon: ImageVector, size: Dp = 40.dp) {
  * otherwise the quiet gray of a value.
  */
 @Composable
-internal fun StatusBadge(text: String, modifier: Modifier = Modifier, on: Boolean = false) {
+internal fun StatusBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    on: Boolean = false,
+    /** A warning's or an error's hue ([airFieldNoticeColors]) in place of the gray, without the dot. */
+    tint: AirFieldNoticeColors? = null,
+) {
     val air = LocalAirPalette.current
     val scheme = MaterialTheme.colorScheme
-    val ink = if (on && air != null) air.positive else scheme.onSurfaceVariant
-    val fill = if (on && air != null) air.positive.copy(alpha = 0.12f) else scheme.surfaceContainerHigh
+    val ink = tint?.ink ?: if (on && air != null) air.positive else scheme.onSurfaceVariant
+    val fill = tint?.fill ?: if (on && air != null) air.positive.copy(alpha = 0.12f) else scheme.surfaceContainerHigh
     Row(
         modifier.heightIn(min = 24.dp).background(fill, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -122,5 +134,20 @@ internal fun StatusBadge(text: String, modifier: Modifier = Modifier, on: Boolea
             color = ink,
             maxLines = 1,
         )
+    }
+}
+
+/** The round «?» at the right of an Air page's title: the page's explanation in a sheet. */
+@Composable
+internal fun AirHelpButton(label: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.minimumInteractiveComponentSize().size(36.dp).duckerSoftShadow(CircleShape).clip(CircleShape)
+            .background(scheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
     }
 }

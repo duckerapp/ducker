@@ -50,8 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -68,7 +66,6 @@ import com.github.kr328.clash.ui.components.ScreenHeader
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.TabHeaderGap
 import com.github.kr328.clash.ui.components.asName
-import com.github.kr328.clash.ui.components.duckerSoftShadow
 import com.github.kr328.clash.ui.components.named
 import com.github.kr328.clash.ui.components.navigationRoom
 import com.github.kr328.clash.ui.components.screenInsets
@@ -114,16 +111,7 @@ internal fun AirMobileScreen(
             stringResource(R.string.mobile), onBack = onBack,
             modifier = Modifier.padding(bottom = TabHeaderGap - FeatureGap),
         ) {
-            val label = stringResource(R.string.mobile_help_title)
-            Box(
-                Modifier.minimumInteractiveComponentSize().size(36.dp).duckerSoftShadow(CircleShape).clip(CircleShape)
-                    .background(scheme.surfaceContainer)
-                    .clickable(role = Role.Button) { helpOpen = true; helpShown = true }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-            }
+            AirHelpButton(stringResource(R.string.mobile_help_title)) { helpOpen = true; helpShown = true }
         }
 
         // On with no subscription to switch to: the choice comes first, the switch follows it.
@@ -211,7 +199,7 @@ internal fun AirMobileScreen(
 }
 
 @Composable
-private fun SwitchCard(title: String, subtitle: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchCard(title: String, subtitle: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().featureCard()
@@ -346,7 +334,7 @@ private fun AirProfileSheet(open: Boolean, state: MobilePage, onPick: (String) -
 
 /** Home's chosen-node badge: a dark circle that fades in on the chosen card; its content a check or a number. */
 @Composable
-private fun CheckBadge(shown: Boolean, fill: Color, size: Dp = 22.dp, content: @Composable () -> Unit) {
+internal fun CheckBadge(shown: Boolean, fill: Color, size: Dp = 22.dp, content: @Composable () -> Unit) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = shown,
