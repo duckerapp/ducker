@@ -85,7 +85,7 @@ import com.github.kr328.clash.ui.components.SheetButton
 import com.github.kr328.clash.ui.components.sheetButton
 import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.theme.AirSheetGroupShape
-import com.github.kr328.clash.ui.theme.AirCardCorner
+import com.github.kr328.clash.ui.theme.AirNestedCorner
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.AirPalette
 import androidx.compose.runtime.ReadOnlyComposable
@@ -673,7 +673,7 @@ private fun ActiveCard(
                                 name = emoji?.second ?: shown.shownName,
                                 style = if (air != null) MaterialTheme.typography.titleMedium
                                 else LocalTextStyle.current.let { it.copy(fontSize = (it.fontSize.value + 1).sp) },
-                                // Air: not lighter than the other subscriptions' SemiBold names below it.
+                                // Air: firmer than the other subscriptions' Medium names below it.
                                 fontWeight = if (air != null) FontWeight.SemiBold else FontWeight.Medium,
                             )
                             if (air != null) {
@@ -939,7 +939,8 @@ private fun ProfileRow(
                     ProfileName(
                         profile, favorite, rules,
                         style = if (air != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (air != null) FontWeight.SemiBold else FontWeight(450),
+                        // Air: titleSmall's own Medium, a step under the active card's SemiBold (the owner, 01.12).
+                        fontWeight = if (air != null) FontWeight.Medium else FontWeight(450),
                     )
 
                     Text(
@@ -1405,10 +1406,9 @@ private fun AirUpdateRow(updatedAt: Long?, updating: Boolean, failed: Boolean, f
         Text(
             if (updatedAt != null && updatedAt > 0) stringResource(R.string.updated_ago, updatedAgo(updatedAt)) else "",
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            // The proxy tiles' protocol gray (the owner, 30.11).
-            color = LocalAirPalette.current?.proxyTiles(LocalThemeDark.current)?.protocol ?: scheme.onSurfaceVariant,
+            // Smaller and paler than the traffic line above it (the owner, 01.12, twice): a footnote, not a fact.
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.outline.copy(alpha = 0.8f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1795,14 +1795,15 @@ fun AddSubscriptionButton() {
 }
 
 /**
- * Air's other subscriptions and «+ Добавить»: in light the page's recess (#EAEAEA before the tint), seen on the page
- * yet lighter and so less tinted than the track (the owner, 01.12: the track's hue was loud, Home's «Обновить» fill
- * merged with the page); in dark the page track, which stays under the active card.
+ * Air's other subscriptions and «+ Добавить», faded next to the active card (the owner, 01.12). Light: the page's recess
+ * (#EAEAEA before the tint), seen on the page yet lighter and so less tinted than the track (the track's hue was loud,
+ * Home's «Обновить» fill merged with the page). Dark: the card track (#171717, OLED #121212 with its edge), between the
+ * page and the active card; the page track stood above the card and did not read as faded.
  */
 @Composable
 @ReadOnlyComposable
 private fun airQuietFill(air: AirPalette): Color =
-    if (LocalThemeDark.current) air.segments(true, onPage = true).track else MaterialTheme.colorScheme.surfaceContainerLowest
+    if (LocalThemeDark.current) air.segments(true).track else MaterialTheme.colorScheme.surfaceContainerLowest
 
 /** Air's «+ Добавить» beside «Другие подписки»: the rows' fill; Home's «Обновить» pill's type, icon and ink. */
 @Composable
@@ -1866,7 +1867,8 @@ private fun Modifier.drawLifted(lifted: LiftedCards?, reorder: ProfileReorder): 
     }
 
 /** Text inset and spacing for the compact subscription cards. */
-private val AirProfileRowShape = RoundedCornerShape(AirCardCorner)
+// The nested cards' 20 dp: the active card's 28 dp read as a pill on a 66 dp row (the owner, 01.12).
+private val AirProfileRowShape = RoundedCornerShape(AirNestedCorner)
 private val ROW_INSET = 16.dp
 private val ROW_HEIGHT = 74.dp
 private val ROW_GAP = 10.dp
