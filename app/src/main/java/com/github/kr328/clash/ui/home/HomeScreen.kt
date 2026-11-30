@@ -576,6 +576,15 @@ private fun HomeRegular(
         if (!shown) picking = false
     }
 
+    // The first open built the sheet's window and content in its first frame, 87 ms on the phone against 27 ms for
+    // the kept one (F-718): build it hidden once Home has settled, and the first open is a kept one's (D-625).
+    LaunchedEffect(shown, tv) {
+        if (tv || !shown || pickerMounted) return@LaunchedEffect
+        delay(PICKER_PREWARM_MS)
+        pickerClosed = true
+        pickerMounted = true
+    }
+
     // Before the effect below asks for the nodes: it is launched after this one.
     LaunchedEffect(picking) { onPickerShown(picking) }
 
@@ -583,8 +592,9 @@ private fun HomeRegular(
         if (!tv && picking) {
             pickerMounted = true
             pickerClosed = false
-            // Loaded content can open first; refreshing the sibling tab must not interrupt the sheet.
-            if (nodesLoaded) delay(280)
+            // Loaded content can open first; refreshing the sibling tab must not interrupt the sheet. Not at the
+            // slide's last frame either: the refresh's frame (26–29 ms on the phone, F-718) landed as it arrived.
+            if (nodesLoaded) delay(PICKER_REFRESH_MS)
             requestNodes()
         }
     }
@@ -2632,6 +2642,8 @@ private const val SOON_MS = 3 * DAY_MS
 /** Быстрая смена узла раскрывается и сворачивается (D-116). */
 private const val PICKER_OPEN_MS = 380
 private const val PICKER_CLOSE_MS = 300
+private const val PICKER_PREWARM_MS = 1200L
+private const val PICKER_REFRESH_MS = 450L
 
 /** Смена названия узла в плашке: старое гаснет, потом проявляется новое (D-116). */
 private const val NODE_OUT_MS = 120
