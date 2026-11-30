@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.proxy
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -63,7 +64,7 @@ internal fun AirProxyGroupControl(
     onCheck: () -> Unit,
 ) {
     val ink = checkNotNull(LocalAirPalette.current).graphite
-    val fill = if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFF1F1F1)
+    val fill = LocalAirPalette.current.tone(if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFF1F1F1))
     val rotation by animateFloatAsState(
         targetValue = if (open) 180f else 0f,
         animationSpec = SpringFloat,

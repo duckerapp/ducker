@@ -701,6 +701,12 @@
     <string name="donate_only_network">Envie %1$s somente pela rede %2$s. Uma transferência de outra rede não chegará.</string>
     <string name="settings_category_updates">Atualizações</string>
     <string name="settings_oled_short">Para telas OLED</string>
+    <string name="palette">Paleta</string>
+    <string name="palette_neutral">Neutra</string>
+    <string name="palette_sand">Areia</string>
+    <string name="palette_sage">Sálvia</string>
+    <string name="palette_mist">Névoa</string>
+    <string name="palette_lavender">Lavanda</string>
     <string name="traffic_bar">Barra de tráfego</string>
     <string name="traffic_bar_flat">Reta</string>
     <string name="traffic_bar_wave">Onda</string>

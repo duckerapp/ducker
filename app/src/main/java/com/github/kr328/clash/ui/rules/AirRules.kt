@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.rules
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -230,11 +231,11 @@ internal fun AirRuleRow(
 private fun RuleActionBadge(target: UserRule.Target) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalThemeDark.current
-    val fill = when (target) {
+    val fill = LocalAirPalette.current.tone(when (target) {
         UserRule.Target.Direct -> if (dark) Color(0xFF2A2A2A) else Color(0xFFEFEFEF)
         UserRule.Target.Proxy -> if (dark) Color(0xFF343434) else Color(0xFFE2E2E2)
         UserRule.Target.Block -> scheme.error.copy(alpha = 0.10f)
-    }
+    })
     val ink = when (target) {
         UserRule.Target.Direct -> scheme.onSurfaceVariant
         UserRule.Target.Proxy -> scheme.onSurface
@@ -334,12 +335,12 @@ internal fun RulePresetGrid(
             RuleGridRow(firstSpan = if (index == 0 && wideFirstPreset) 2 else 1) {
                 row.forEach { (code, label) ->
                     val active = code == selected
-                    val fill = when {
+                    val fill = LocalAirPalette.current.tone(when {
                         active && dark -> Color(0xFF383838)
                         active -> Color(0xFFDCDCDC)
                         dark -> Color(0xFF242424)
                         else -> Color(0xFFF5F5F5)
-                    }
+                    })
                     Box(
                         Modifier.height(40.dp).clip(RoundedCornerShape(14.dp)).background(fill)
                             .selectable(active, role = Role.RadioButton, onClick = { onPick(code) })
@@ -372,8 +373,8 @@ internal fun RuleSystemFilter(text: String, selected: Boolean, onClick: () -> Un
     val dark = LocalThemeDark.current
     // Swap the inverted filter's ink and fill together to keep the label legible.
     val fill = when {
-        selected -> if (dark) Color(0xFFE6E6E6) else Color(0xFF2C2C2C)
-        dark -> Color(0xFF242424)
+        selected -> air.tone(if (dark) Color(0xFFE6E6E6) else Color(0xFF2C2C2C))
+        dark -> air.tone(Color(0xFF242424))
         else -> air.sheetNestedSurface
     }
     val ink = if (selected) air.onPowerOn else air.scheme.onSurfaceVariant

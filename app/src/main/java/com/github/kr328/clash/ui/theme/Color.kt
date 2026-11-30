@@ -6,8 +6,15 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import com.github.kr328.clash.ui.settings.SettingsStore
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 @Immutable
 internal data class AirPalette(
@@ -27,7 +34,53 @@ internal data class AirPalette(
     val onPowerOn: Color,
     val positive: Color,
     val oled: Boolean = false,
+    /** The chosen palette's hue on every gray; null — Neutral. */
+    val tint: AirTint? = null,
 )
+
+/**
+ * A palette of Appearance (D-634): every Air gray keeps its lightness and takes [hue] (OKLCH degrees) at [chroma] in
+ * the middle tones, fading towards black and white, so pure black and white stay as they are. A color with a hue of
+ * its own — the running green, the warnings, the failure red — passes unchanged. Hues and chromas measured from the
+ * owner's Gemini spec of 30.11.2026 (its 40 % intensity); Neutral keeps the accepted grays and has no tint.
+ */
+internal data class AirTint(val hue: Float, val chroma: Float) {
+    private val cosHue = cos(Math.toRadians(hue.toDouble())).toFloat()
+    private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
+    private val cache = ConcurrentHashMap<Any, Any>()
+
+    operator fun invoke(color: Color): Color {
+        if (color.isUnspecified) return color
+        val lab = color.convert(ColorSpaces.Oklab)
+        if (hypot(lab.green, lab.blue) > GRAY_CHROMA) return color
+        val l = lab.red
+        val c = chroma * minOf(l / DARK_RAMP, (1f - l) / LIGHT_RAMP).coerceIn(0f, 1f)
+        return Color(l, c * cosHue, c * sinHue, color.alpha, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+    }
+
+    /** [base] tinted by [map] once per palette: the helpers below are read per tile and per row. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> cached(base: T, map: AirTint.(T) -> T): T = cache.getOrPut(base) { map(base) } as T
+
+    private companion object {
+        /** Above this OKLab chroma a color has a hue of its own; a tinted gray stays under it at the ends. */
+        const val GRAY_CHROMA = 0.004f
+        const val DARK_RAMP = 0.3f
+        const val LIGHT_RAMP = 0.1f
+    }
+}
+
+/** The tint of a stored palette name, see [SettingsStore.palette]. */
+internal fun airTint(palette: String): AirTint? = when (palette) {
+    SettingsStore.PALETTE_SAND -> AirTint(80f, 0.0085f)
+    SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
+    SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
+    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.013f)
+    else -> null
+}
+
+/** A fixed Air gray in the chosen palette; Neutral, or outside Air, as it is. */
+internal fun AirPalette?.tone(color: Color): Color = this?.tint?.invoke(color) ?: color
 
 internal val AirOledEdge = Color(0xFFFFFFFF).copy(alpha = 0.08f)
 
@@ -168,7 +221,12 @@ private val NeutralGrayDark = AirPalette(
     positive = AirPositive,
 )
 
-internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalette {
+internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?, tint: AirTint? = null): AirPalette {
+    val gray = neutralPalette(dark, oled, wallpaper)
+    return if (tint == null) gray else gray.tinted(tint)
+}
+
+private fun neutralPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalette {
     val base = if (dark) NeutralGrayDark else NeutralGrayLight
     val palette = if (wallpaper == null) base else wallpaperTinted(base, wallpaper)
     return if (dark && oled) {
@@ -199,6 +257,59 @@ internal fun airPalette(dark: Boolean, oled: Boolean, wallpaper: Int?): AirPalet
         )
     } else palette
 }
+
+private fun AirPalette.tinted(t: AirTint): AirPalette = copy(
+    scheme = scheme.tinted(t),
+    graphite = t(graphite),
+    selectedSurface = t(selectedSurface),
+    sheetNestedSurface = t(sheetNestedSurface),
+    proxySelectedSurface = t(proxySelectedSurface),
+    proxySelectionBadge = t(proxySelectionBadge),
+    onProxySelectionBadge = t(onProxySelectionBadge),
+    dockSurface = t(dockSurface),
+    dockActiveSurface = t(dockActiveSurface),
+    dockActiveInk = t(dockActiveInk),
+    dockInactive = t(dockInactive),
+    powerIdle = t(powerIdle),
+    powerOn = powerOn.map(t::invoke),
+    onPowerOn = t(onPowerOn),
+    tint = t,
+)
+
+/** The scheme's grays; the error roles keep their red ([AirTint] passes any hue). */
+private fun ColorScheme.tinted(t: AirTint): ColorScheme = copy(
+    primary = t(primary),
+    onPrimary = t(onPrimary),
+    primaryContainer = t(primaryContainer),
+    onPrimaryContainer = t(onPrimaryContainer),
+    inversePrimary = t(inversePrimary),
+    secondary = t(secondary),
+    onSecondary = t(onSecondary),
+    secondaryContainer = t(secondaryContainer),
+    onSecondaryContainer = t(onSecondaryContainer),
+    tertiary = t(tertiary),
+    onTertiary = t(onTertiary),
+    tertiaryContainer = t(tertiaryContainer),
+    onTertiaryContainer = t(onTertiaryContainer),
+    background = t(background),
+    onBackground = t(onBackground),
+    surface = t(surface),
+    onSurface = t(onSurface),
+    surfaceVariant = t(surfaceVariant),
+    onSurfaceVariant = t(onSurfaceVariant),
+    surfaceTint = t(surfaceTint),
+    outline = t(outline),
+    outlineVariant = t(outlineVariant),
+    inverseSurface = t(inverseSurface),
+    inverseOnSurface = t(inverseOnSurface),
+    surfaceBright = t(surfaceBright),
+    surfaceDim = t(surfaceDim),
+    surfaceContainerLowest = t(surfaceContainerLowest),
+    surfaceContainerLow = t(surfaceContainerLow),
+    surfaceContainer = t(surfaceContainer),
+    surfaceContainerHigh = t(surfaceContainerHigh),
+    surfaceContainerHighest = t(surfaceContainerHighest),
+)
 
 /** The Air wallpaper path uses the role's HCT tone with zero chroma. */
 private fun wallpaperTinted(base: AirPalette, wallpaper: Int): AirPalette {
@@ -322,6 +433,13 @@ internal fun AirPalette.proxyTiles(dark: Boolean): AirProxyTileColors = when {
     oled -> OledProxyTile
     dark -> DarkProxyTile
     else -> LightProxyTile
+}.let { base ->
+    tint?.cached(base) {
+        AirProxyTileColors(
+            this(it.surface), this(it.selectedSurface), this(it.name), this(it.selectedName), this(it.protocol),
+            this(it.delay), this(it.selectedDelay), this(it.favorite), this(it.favoriteOutline), this(it.badge), this(it.check),
+        )
+    } ?: base
 }
 
 /** Air's switch: a borderless pill, on in the graphite of Air's accents. */
@@ -336,6 +454,8 @@ internal fun AirPalette.switches(dark: Boolean): AirSwitchColors = when {
     oled -> OledSwitch
     dark -> DarkSwitch
     else -> LightSwitch
+}.let { base ->
+    tint?.cached(base) { AirSwitchColors(this(it.trackOff), this(it.thumbOff), this(it.trackOn), this(it.thumbOn)) } ?: base
 }
 
 /** A segmented control's track and its chosen pill; the OLED track also takes [AirOledEdge]. */
@@ -354,7 +474,7 @@ internal fun AirPalette.segments(dark: Boolean, onPage: Boolean = false): AirSeg
     oled -> OledSegments
     dark -> if (onPage) DarkPageSegments else DarkSegments
     else -> if (onPage) LightPageSegments else LightSegments
-}
+}.let { base -> tint?.cached(base) { AirSegmentColors(this(it.track), this(it.pill)) } ?: base }
 
 /** A round button on a floating sheet: a step above the nested surface, the tone of the subscription card's circles. */
 internal fun airSheetControl(dark: Boolean): Color = if (dark) Color(0xFF2C2C2C) else Color(0xFFEFEFEF)

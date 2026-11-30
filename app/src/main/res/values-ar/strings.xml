@@ -715,6 +715,12 @@
     <string name="donate_only_network">أرسل %1$s عبر شبكة %2$s فقط. التحويل من شبكة أخرى لن يصل.</string>
     <string name="settings_category_updates">التحديثات</string>
     <string name="settings_oled_short">لشاشات OLED</string>
+    <string name="palette">لوحة الألوان</string>
+    <string name="palette_neutral">محايدة</string>
+    <string name="palette_sand">رملي</string>
+    <string name="palette_sage">مريمية</string>
+    <string name="palette_mist">ضباب</string>
+    <string name="palette_lavender">لافندر</string>
     <string name="traffic_bar">شريط الاستهلاك</string>
     <string name="traffic_bar_flat">مستوٍ</string>
     <string name="traffic_bar_wave">موجة</string>

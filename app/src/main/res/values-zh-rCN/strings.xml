@@ -690,6 +690,12 @@
     <string name="donate_only_network">%1$s 只能通过 %2$s 网络发送。从其他网络转账将无法到账。</string>
     <string name="settings_category_updates">更新</string>
     <string name="settings_oled_short">适用于 OLED 屏幕</string>
+    <string name="palette">调色板</string>
+    <string name="palette_neutral">中性</string>
+    <string name="palette_sand">沙色</string>
+    <string name="palette_sage">鼠尾草</string>
+    <string name="palette_mist">薄雾</string>
+    <string name="palette_lavender">薰衣草</string>
     <string name="traffic_bar">流量条</string>
     <string name="traffic_bar_flat">平直</string>
     <string name="traffic_bar_wave">波浪</string>

@@ -1,5 +1,9 @@
 package com.github.kr328.clash.ui.settings
 
+import com.github.kr328.clash.ui.theme.LocalThemeSwitch
+import com.github.kr328.clash.ui.theme.airTint
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.github.kr328.clash.ui.components.drawAirSegmentPill
@@ -170,7 +174,8 @@ data class SettingsState(
     val language: String = "",
     val oled: Boolean = false,
     val dynamicColor: Boolean = false,
-    /** Air's traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
+    /** Air's palette, its traffic bar and Home's DUCKER (D-634), see [SettingsStore]. */
+    val palette: String = SettingsStore.PALETTE_NEUTRAL,
     val trafficWave: Boolean = false,
     val wordmark: Boolean = true,
     /** The look, Air or glass, and the glass's settings, see [SettingsStore.style]. */
@@ -245,6 +250,7 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onOled: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onPalette: (String) -> Unit,
     onTrafficWave: (Boolean) -> Unit,
     onWordmark: (Boolean) -> Unit,
     onStyle: (String) -> Unit,
@@ -458,7 +464,7 @@ fun SettingsScreen(
                     SettingsPage.Appearance -> {
                         // Ducker Glass is dark only and does not offer pure black.
                         val themeChoices = tv || !glassSupported || state.style != SettingsStore.STYLE_GLASS
-                        // Air's own: the traffic bar (D-634); TV and glass keep their look.
+                        // Air's own: the palette and the traffic bar (D-634); TV and glass keep their colours.
                         val airLook = !tv && themeChoices
                         // Only where the glass is drawn: phones with Android 13+. First, so that switching it changes
                         // only what lies below, never what is under the finger.
@@ -542,6 +548,7 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                            if (airLook) add { PaletteRow(state.palette, onPalette, compact) }
                             // The wallpaper gives its colour from Android 8.1.
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) add {
                                 SwitchRow(
@@ -1502,6 +1509,71 @@ private val SWATCH = 48.dp
 
 private const val TRAFFIC_FLAT = "flat"
 private const val TRAFFIC_WAVE = "wave"
+
+/**
+ * Air's palettes (D-634): a round sample of each, its name beside the title as the backdrop's. The sample shows the hue
+ * a few times stronger than the app wears it — at 40 % the five read as one gray. A pick recolours under the theme's
+ * wave from the sample.
+ */
+@Composable
+private fun PaletteRow(selected: String, onSelect: (String) -> Unit, compact: Boolean) {
+    val names = mapOf(
+        SettingsStore.PALETTE_NEUTRAL to R.string.palette_neutral,
+        SettingsStore.PALETTE_SAND to R.string.palette_sand,
+        SettingsStore.PALETTE_SAGE to R.string.palette_sage,
+        SettingsStore.PALETTE_MIST to R.string.palette_mist,
+        SettingsStore.PALETTE_LAVENDER to R.string.palette_lavender,
+    )
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalThemeDark.current
+    val switch = LocalThemeSwitch.current
+    val haptics = LocalHapticFeedback.current
+
+    Column {
+        SettingsRow(
+            stringResource(R.string.palette), compact = compact, icon = Symbols.Brush,
+            value = stringResource(names[selected] ?: R.string.palette_neutral),
+        )
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(start = SettingsRowInset, end = SettingsRowInset, bottom = SettingsBodyInset)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SettingsStore.PALETTES.forEach { value ->
+                val chosen = value == selected
+                val label = stringResource(names.getValue(value))
+                var center by remember { mutableStateOf(Offset.Zero) }
+                Box(
+                    Modifier.size(PALETTE_SWATCH + 8.dp)
+                        .onGloballyPositioned { center = it.boundsInRoot().center }
+                        .border(2.dp, if (chosen) scheme.onSurface else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+                        .padding(4.dp)
+                        .clip(CircleShape)
+                        .background(paletteSample(value, dark))
+                        .selectable(selected = chosen, interactionSource = null, indication = paneIndication(), role = Role.RadioButton) {
+                            if (chosen) return@selectable
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            switch?.reveal(center) { onSelect(value) } ?: onSelect(value)
+                        }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (chosen) Icon(Symbols.Check, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+/** A palette's sample: a mid gray of the theme in the palette's hue at [PALETTE_SAMPLE_CHROMA]; Neutral stays gray. */
+private fun paletteSample(palette: String, dark: Boolean): androidx.compose.ui.graphics.Color {
+    val gray = androidx.compose.ui.graphics.Color(if (dark) 0xFF5C5C5C else 0xFFD4D4D4)
+    return airTint(palette)?.copy(chroma = PALETTE_SAMPLE_CHROMA)?.invoke(gray) ?: gray
+}
+
+private val PALETTE_SWATCH = 40.dp
+private const val PALETTE_SAMPLE_CHROMA = 0.045f
 
 @Composable
 private fun SectionTitle(text: String) {

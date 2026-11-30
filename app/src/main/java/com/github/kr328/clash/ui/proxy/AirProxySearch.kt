@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.proxy
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -20,11 +21,11 @@ internal fun AirProxySearch(
     modifier: Modifier = Modifier,
 ) {
     val air = checkNotNull(LocalAirPalette.current)
-    val fill = when {
+    val fill = air.tone(when {
         air.oled -> Color(0xFF161616)
         LocalThemeDark.current -> Color(0xFF1B1B1B)
         else -> Color.White
-    }
+    })
     SearchField(
         value = query,
         onValue = onQuery,

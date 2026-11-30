@@ -37,6 +37,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC, false)
         set(value) = prefs.edit().putBoolean(KEY_DYNAMIC, value).apply()
 
+    /** Air's palette (D-634): [PALETTE_NEUTRAL] or one of the tinted ones. */
+    var palette: String
+        get() = prefs.getString(KEY_PALETTE, PALETTE_NEUTRAL) ?: PALETTE_NEUTRAL
+        set(value) = prefs.edit().putString(KEY_PALETTE, value).apply()
+
     /** Air's traffic bar drawn as a wave instead of a flat line (D-634). */
     var trafficWave: Boolean
         get() = prefs.getBoolean(KEY_TRAFFIC_WAVE, false)
@@ -135,6 +140,7 @@ class SettingsStore(context: Context) {
         private const val KEY_THEME_TV = "theme_tv"
         private const val KEY_OLED = "oled"
         private const val KEY_DYNAMIC = "dynamic_color"
+        private const val KEY_PALETTE = "palette"
         private const val KEY_TRAFFIC_WAVE = "traffic_wave"
         private const val KEY_WORDMARK = "wordmark"
         private const val KEY_HIDE_RECENTS = "hide_from_recents"
@@ -174,6 +180,13 @@ class SettingsStore(context: Context) {
 
         /** The built-in pictures, the only backdrops offered. */
         val BACKDROPS = listOf(BACKDROP_LIQUID, BACKDROP_FERN)
+
+        const val PALETTE_NEUTRAL = "neutral"
+        const val PALETTE_SAND = "sand"
+        const val PALETTE_SAGE = "sage"
+        const val PALETTE_MIST = "mist"
+        const val PALETTE_LAVENDER = "lavender"
+        val PALETTES = listOf(PALETTE_NEUTRAL, PALETTE_SAND, PALETTE_SAGE, PALETTE_MIST, PALETTE_LAVENDER)
 
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"

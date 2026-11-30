@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import com.github.kr328.clash.ui.theme.tone
 import com.github.kr328.clash.ui.theme.LocalTrafficWave
 import com.github.kr328.clash.ui.components.AlertAction
 import com.github.kr328.clash.ui.components.AlertSeverity
@@ -622,7 +623,7 @@ private fun ActiveCard(
                 verticalArrangement = Arrangement.spacedBy(if (air != null) 18.dp else 12.dp),
             ) {
                 val showHwidWarning = shown.hwidBlocked || shown.hwidReason == "not_supported"
-                val controlFill = if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFF1F1F1)
+                val controlFill = LocalAirPalette.current.tone(if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFF1F1F1))
                 val titleInset = 12.dp
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
@@ -726,11 +727,11 @@ private val ActiveAvatarSize = 48.dp
 internal fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String?, size: Dp = ActiveAvatarSize) {
     val scale = size / ActiveAvatarSize
     val dark = LocalThemeDark.current
-    val fill = when {
+    val fill = LocalAirPalette.current.tone(when {
         !dark -> Color(0xFFF0F0F0)
         MaterialTheme.colorScheme.background == Color.Black -> Color(0xFF222222)
         else -> Color(0xFF272727)
-    }
+    })
     val model = remember(logo) { logoModel(logo) }
     var failed by remember(model) { mutableStateOf(false) }
 
@@ -753,7 +754,7 @@ internal fun ActiveSubscriptionAvatar(name: String, logo: String?, emoji: String
             Text(
                 text = initial,
                 modifier = Modifier.clearAndSetSemantics {},
-                color = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646),
+                color = LocalAirPalette.current.tone(if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)),
                 fontSize = (20 * scale).sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

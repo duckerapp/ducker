@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.home
 
+import com.github.kr328.clash.ui.theme.tone
 import android.os.Build
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
@@ -1707,7 +1708,7 @@ private fun AirConnectionCard(
                                 text = stringResource(if (connected) R.string.hero_protected else R.string.air_hero_off),
                                 // A touch over the sheet titles' SemiBold (the owner, 30.11).
                                 style = titleStyle.copy(fontWeight = FontWeight(650)),
-                                color = if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A),
+                                color = LocalAirPalette.current.tone(if (dark) Color(0xFFF2F2F2) else Color(0xFF1A1A1A)),
                             )
                         }
                         // No protocol line (the owner, 30.11): the timer pill 54 px under the status's baseline at 480 dpi;
@@ -1747,16 +1748,16 @@ private fun AirConnectionTimer(
     val elapsed = if (connection == AirConnection.Connected) metrics().uptimeMs.coerceAtLeast(0L) else null
     val uptime = remember(elapsed, locale) { elapsed?.let { formatUptime(it, locale) } ?: NO_UPTIME }
     val zero = remember(locale) { formatUptime(0L, locale).first().toString() }
-    val fill = when {
+    val fill = LocalAirPalette.current.tone(when {
         oled -> Color(0xFF1E1E1E)
         dark -> Color(0xFF262626)
         else -> Color(0xFFF2F2F2)
-    }
+    })
     val dot = animateColorAsState(
         targetValue = when {
             connection == AirConnection.Connected -> AirPositive
-            dark -> Color(0xFF5A5A5A)
-            else -> Color(0xFFB0B0B0)
+            dark -> LocalAirPalette.current.tone(Color(0xFF5A5A5A))
+            else -> LocalAirPalette.current.tone(Color(0xFFB0B0B0))
         },
         animationSpec = tween(220),
         label = "Status dot color",
@@ -1775,7 +1776,7 @@ private fun AirConnectionTimer(
         }
     }
     val style = MaterialTheme.typography.labelMedium.copy(
-        color = if (dark) Color(0xFFDCDCDC) else Color(0xFF333333),
+        color = LocalAirPalette.current.tone(if (dark) Color(0xFFDCDCDC) else Color(0xFF333333)),
         fontSize = 11.5.sp,
         fontWeight = FontWeight.Medium,
         fontFeatureSettings = "tnum",
@@ -1814,7 +1815,7 @@ private fun AirConnectionTimer(
                 label = "Uptime display",
             ) { display ->
                 if (display == NO_UPTIME) {
-                    AirTimerPlaceholder(if (dark || oled) Color(0xFF666666) else Color(0xFFA3A3A3))
+                    AirTimerPlaceholder(LocalAirPalette.current.tone(if (dark || oled) Color(0xFF666666) else Color(0xFFA3A3A3)))
                 } else {
                     AirUptimeDigits(display, zero, style)
                 }
@@ -1895,8 +1896,8 @@ private fun AirConnectionButton(
     onToggle: () -> Unit,
 ) {
     // Always the filled button, off too (D-623, the owner after the gray try: «все таки так лучше было»).
-    val fill = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
-    val ink = if (dark) Color(0xFF141414) else Color.White
+    val fill = LocalAirPalette.current.tone(if (dark) Color(0xFFC6C6C6) else Color(0xFF464646))
+    val ink = LocalAirPalette.current.tone(if (dark) Color(0xFF141414) else Color.White)
     val shadowAlpha = if (dark) 0.27f else 0.13f
     // One curve drives the cookie's depth, the glyph's morph and the state scale.
     val morph = remember { Animatable(if (on) 1f else 0f) }
@@ -2475,7 +2476,7 @@ private fun PowerButton(
     val buttonInk = when {
         isGlass -> face
         air == null -> heroFill(scheme, air, running)
-        running -> if (LocalThemeDark.current) Color(0xFF252525) else Color(0xFFF2F2F2)
+        running -> air.tone(if (LocalThemeDark.current) Color(0xFF252525) else Color(0xFFF2F2F2))
         else -> air.graphite
     }
 

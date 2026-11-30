@@ -690,6 +690,12 @@
     <string name="donate_only_network">Kirim %1$s hanya lewat jaringan %2$s. Transfer dari jaringan lain tidak akan sampai.</string>
     <string name="settings_category_updates">Pembaruan</string>
     <string name="settings_oled_short">Untuk layar OLED</string>
+    <string name="palette">Palet</string>
+    <string name="palette_neutral">Netral</string>
+    <string name="palette_sand">Pasir</string>
+    <string name="palette_sage">Sage</string>
+    <string name="palette_mist">Kabut</string>
+    <string name="palette_lavender">Lavender</string>
     <string name="traffic_bar">Bilah kuota</string>
     <string name="traffic_bar_flat">Datar</string>
     <string name="traffic_bar_wave">Gelombang</string>

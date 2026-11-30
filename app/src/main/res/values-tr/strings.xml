@@ -695,6 +695,12 @@
     <string name="donate_only_network">%1$s yalnızca %2$s ağında gönderin. Başka ağdan gelen transfer ulaşmaz.</string>
     <string name="settings_category_updates">Güncellemeler</string>
     <string name="settings_oled_short">OLED ekranlar için</string>
+    <string name="palette">Palet</string>
+    <string name="palette_neutral">Nötr</string>
+    <string name="palette_sand">Kum</string>
+    <string name="palette_sage">Adaçayı</string>
+    <string name="palette_mist">Sis</string>
+    <string name="palette_lavender">Lavanta</string>
     <string name="traffic_bar">Trafik çubuğu</string>
     <string name="traffic_bar_flat">Düz</string>
     <string name="traffic_bar_wave">Dalga</string>

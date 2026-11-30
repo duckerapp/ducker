@@ -456,6 +456,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     imageTopDark = settingsState.glassImageTopDark,
                 ),
                 statusBarDark = if (overScreen.value) null else backdropTop,
+                palette = settingsState.palette,
                 trafficWave = settingsState.trafficWave,
             ) {
                 val tuning = remember(tv) {
@@ -1540,6 +1541,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
                                 onOled = { settingsViewModel.setOled(this@HomeActivity, it) },
                                 onDynamicColor = { settingsViewModel.setDynamicColor(this@HomeActivity, it) },
+                                onPalette = { settingsViewModel.setPalette(this@HomeActivity, it) },
                                 onTrafficWave = { settingsViewModel.setTrafficWave(this@HomeActivity, it) },
                                 onWordmark = { settingsViewModel.setWordmark(this@HomeActivity, it) },
                                 onStyle = { settingsViewModel.setStyle(this@HomeActivity, it) },

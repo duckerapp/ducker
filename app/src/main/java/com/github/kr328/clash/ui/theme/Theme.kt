@@ -273,7 +273,8 @@ fun DuckerTheme(
     glass: GlassStyle = GlassStyle(),
     /** Whether the status bar's icons stand on something dark; null — on the theme's background. */
     statusBarDark: Boolean? = null,
-    /** Air's traffic bar (D-634); TV and glass keep their own. */
+    /** Air's palette and traffic bar (D-634); TV and glass keep their own. */
+    palette: String = SettingsStore.PALETTE_NEUTRAL,
     trafficWave: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -290,8 +291,9 @@ fun DuckerTheme(
         return if (glass.enabled) scheme.copy(onSurfaceVariant = lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.5f)) else scheme
     }
     val air = !tv && !glass.enabled
-    val airSchemes = remember(air, wallpaper, oled) {
-        if (air) airPalette(false, oled, wallpaper) to airPalette(true, oled, wallpaper) else null
+    val airSchemes = remember(air, wallpaper, oled, palette) {
+        val tint = airTint(palette)
+        if (air) airPalette(false, oled, wallpaper, tint) to airPalette(true, oled, wallpaper, tint) else null
     }
     val schemes = remember(airSchemes, wallpaper, oled, glass.enabled) {
         airSchemes?.let { it.first.scheme to it.second.scheme } ?: (schemeFor(false) to schemeFor(true))

@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
@@ -225,7 +226,7 @@ internal fun Modifier.sheetSurface(shape: Shape, press: GlassPress? = null, rais
             .background(scheme.surfaceVariant.copy(alpha = GlassMaterial.Control.tint))
             .border(1.dp, glassRim(scheme.background), shape)
         LocalFloatingSheet.current && air != null ->
-            clip(shape).background(if (raised) airSheetControl(LocalThemeDark.current) else air.sheetNestedSurface)
+            clip(shape).background(if (raised) air.tone(airSheetControl(LocalThemeDark.current)) else air.sheetNestedSurface)
         air != null -> clip(shape).background(scheme.surfaceContainerHigh)
             .border(0.5.dp, scheme.outlineVariant, shape)
         else -> airShadow(shape).clip(shape).background(scheme.surface)

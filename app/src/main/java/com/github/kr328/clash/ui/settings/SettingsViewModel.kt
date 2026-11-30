@@ -75,7 +75,7 @@ class SettingsViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         theme = ours.theme, oled = ours.oled, dynamicColor = ours.dynamicColor,
-                        trafficWave = ours.trafficWave, wordmark = ours.wordmark,
+                        palette = ours.palette, trafficWave = ours.trafficWave, wordmark = ours.wordmark,
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
                         glassBackdrop = ours.glassBackdrop, glassBlurBoost = ours.glassBlurBoost,
@@ -108,6 +108,7 @@ class SettingsViewModel : ViewModel() {
                         .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag().orEmpty(),
                     oled = ours.oled,
                     dynamicColor = ours.dynamicColor,
+                    palette = ours.palette,
                     trafficWave = ours.trafficWave,
                     wordmark = ours.wordmark,
                     style = ours.style,
@@ -186,6 +187,12 @@ class SettingsViewModel : ViewModel() {
     fun setOled(context: Context, value: Boolean) = edit(context) { it.oled = value }
 
     fun setDynamicColor(context: Context, value: Boolean) = edit(context) { it.dynamicColor = value }
+
+    /** As [setStyle]: the state first, so the palette's wave (D-66) runs over the new colors. */
+    fun setPalette(context: Context, value: String) {
+        _state.update { it.copy(palette = value) }
+        SettingsStore(context).palette = value
+    }
 
     fun setTrafficWave(context: Context, value: Boolean) {
         _state.update { it.copy(trafficWave = value) }

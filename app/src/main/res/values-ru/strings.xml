@@ -727,6 +727,12 @@
     <string name="donate_only_network">Отправляйте %1$s только в сети %2$s. Из другой сети перевод не дойдёт.</string>
     <string name="settings_category_updates">Обновления</string>
     <string name="settings_oled_short">Для OLED-экранов</string>
+    <string name="palette">Палитра</string>
+    <string name="palette_neutral">Нейтральная</string>
+    <string name="palette_sand">Песок</string>
+    <string name="palette_sage">Шалфей</string>
+    <string name="palette_mist">Туман</string>
+    <string name="palette_lavender">Лаванда</string>
     <string name="traffic_bar">Полоса трафика</string>
     <string name="traffic_bar_flat">Ровная</string>
     <string name="traffic_bar_wave">Волна</string>

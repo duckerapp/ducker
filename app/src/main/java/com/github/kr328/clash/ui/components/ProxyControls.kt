@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import com.github.kr328.clash.ui.theme.tone
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,7 @@ internal fun ProxySortToggle(sort: ProxySort, onSort: (ProxySort) -> Unit) {
 internal fun AirProxySortButton(sort: ProxySort, enabled: Boolean, onSort: (ProxySort) -> Unit) {
     val ink = checkNotNull(LocalAirPalette.current).graphite
     val byDelay = sort == ProxySort.Delay
-    val selected = if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFE6E6E6)
+    val selected = LocalAirPalette.current.tone(if (LocalThemeDark.current) Color(0xFF272727) else Color(0xFFE6E6E6))
     val fill by animateColorAsState(
         targetValue = selected.copy(alpha = if (byDelay) 1f else 0f),
         animationSpec = AirTravelColorSpring,
