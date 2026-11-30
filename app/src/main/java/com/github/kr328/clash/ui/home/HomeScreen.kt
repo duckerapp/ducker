@@ -1905,10 +1905,14 @@ private fun AirConnectionButton(
     onToggle: () -> Unit,
 ) {
     // Always the filled button, off too (D-623, the owner after the gray try: «все таки так лучше было»).
-    // Neutral graphite unless Appearance's «Цветная кнопка» is on, then at the palette's sample strength (D-634).
+    // The palette's own faint hue, as every gray; with Appearance's «Цветная кнопка» its sample strength (D-634).
+    // The glyph follows the button (the owner, 01.12: «квадрат и треугольник … не окрашивается»).
+    val air = LocalAirPalette.current
+    val vivid = LocalPaletteButton.current
     val gray = if (dark) Color(0xFFC6C6C6) else Color(0xFF464646)
-    val fill = if (LocalPaletteButton.current) LocalAirPalette.current.vivid(gray) else gray
-    val ink = if (dark) Color(0xFF141414) else Color.White
+    val fill = if (vivid) air.vivid(gray) else air.tone(gray)
+    val ink = if (vivid) air.vivid(if (dark) Color(0xFF141414) else Color(0xFFF7F7F7))
+    else air.tone(if (dark) Color(0xFF141414) else Color.White)
     val shadowAlpha = if (dark) 0.27f else 0.13f
     // One curve drives the cookie's depth, the glyph's morph and the state scale.
     val morph = remember { Animatable(if (on) 1f else 0f) }
