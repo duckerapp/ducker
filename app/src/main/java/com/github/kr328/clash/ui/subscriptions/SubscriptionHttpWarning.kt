@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,6 +64,12 @@ internal fun AirSubscriptionFieldNotices(
     val hasError = error.isNotEmpty()
     val held = heldError(error, busy)
     val dim by animateFloatAsState(if (busy && !hasError) 0.55f else 1f, tween(200), label = "Held subscription error")
+    // Closer under an error, on the error's curve: switched at once, it nudged the sheet before the error unfolded.
+    val warningGap by animateDpAsState(
+        if (held.showing && !errorElsewhere) 6.dp else 8.dp,
+        tween(200, easing = FastOutSlowInEasing),
+        label = "Warning gap",
+    )
     Column {
         if (!errorElsewhere) AnimatedVisibility(
             visible = held.showing,
@@ -81,36 +88,33 @@ internal fun AirSubscriptionFieldNotices(
 
         AnimatedVisibility(
             visible = usesPlainHttp(address),
-            enter = expandVertically(tween(200, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
-                fadeIn(tween(150)),
-            exit = shrinkVertically(tween(180, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
-                fadeOut(tween(110)),
+            enter = expandVertically(SheetFold, expandFrom = Alignment.Top) + fadeIn(tween(150)),
+            exit = shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) + fadeOut(tween(110)),
             label = "Unencrypted subscription link",
         ) {
             DuckerFieldNotice(
                 FieldNoticeSeverity.Warning,
                 text = stringResource(R.string.subscription_http_warning_title),
                 detail = stringResource(R.string.subscription_http_warning_detail),
-                modifier = Modifier.padding(top = if (hasError && !errorElsewhere) 6.dp else 8.dp),
+                modifier = Modifier.padding(top = warningGap),
             )
         }
 
-        if (!hasError) {
-            AnimatedVisibility(
-                visible = showHint,
-                enter = expandVertically(tween(200, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
-                    fadeIn(tween(160)),
-                exit = shrinkVertically(tween(180, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
-                    fadeOut(tween(110)),
-                label = "Subscription link hint",
-            ) {
-                Text(
-                    hint,
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // Not with an error, held ones included: it came in as the error dimmed, and went again when the error
+        // returned. Folded, not dropped, and on the error's own curve, so the two trade their room in one move: dropped
+        // at once (or on a shorter curve), the hint went first and the sheet dipped before it rose (the owner, 01.12).
+        AnimatedVisibility(
+            visible = showHint && !held.showing,
+            enter = expandVertically(SheetFold, expandFrom = Alignment.Top) + fadeIn(tween(160)),
+            exit = shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) + fadeOut(tween(110)),
+            label = "Subscription link hint",
+        ) {
+            Text(
+                hint,
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

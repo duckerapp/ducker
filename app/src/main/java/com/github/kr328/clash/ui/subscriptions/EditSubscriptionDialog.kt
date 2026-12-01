@@ -188,7 +188,9 @@ fun EditSubscriptionDialog(
                 if (air) {
                     Column {
                         field()
-                        AirSubscriptionFieldNotices(link, error, hint, showHint = link.trim() != initialLink.trim())
+                        // A save begun with an error keeps it, dimmed, until its outcome: folded and unfolded again, the
+                        // sheet went up, down and up on every retry (the owner, 01.12).
+                        AirSubscriptionFieldNotices(link, error, hint, showHint = link.trim() != initialLink.trim(), busy = busy)
                     }
                 } else {
                     field()
