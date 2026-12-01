@@ -3473,8 +3473,13 @@ private fun SubscriptionCard(
             // One line on a TV as well: there the date under its own label cost the short screen a row.
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (profile.expire > 0) stringResource(R.string.valid_until, formatDate(profile.expire))
-                    else stringResource(R.string.traffic_unlimited),
+                    // No date and a cap: nothing here, as on «Подписки» — the bar under it gives the cap, and
+                    // «Безлимит» beside it said the opposite.
+                    text = when {
+                        profile.expire > 0 -> stringResource(R.string.valid_until, formatDate(profile.expire))
+                        profile.total > 0 -> ""
+                        else -> stringResource(R.string.traffic_unlimited)
+                    },
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     // Air: the plan's lead line, a step firmer than the figures under the bar.
