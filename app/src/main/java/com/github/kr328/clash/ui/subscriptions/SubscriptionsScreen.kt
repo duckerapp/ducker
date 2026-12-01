@@ -183,6 +183,9 @@ import com.github.kr328.clash.ui.components.rememberUpdateShown
 import com.github.kr328.clash.ui.features.StatusBadge
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.ULocale
@@ -1432,13 +1435,16 @@ private fun AirUpdateRow(updatedAt: Long?, updating: Boolean, failed: Boolean, f
     }
 }
 
-/** «2 ч назад» in the app's language, refreshed every minute. */
+/** «2 ч назад» in the app's language, refreshed every minute on screen and at once on return, as Home's date. */
 @Composable
 private fun updatedAgo(at: Long): String {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val now by produceState(System.currentTimeMillis(), at) {
-        while (true) {
-            delay(60_000)
-            value = System.currentTimeMillis()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(60_000)
+            }
         }
     }
     val locale = LocalConfiguration.current.locales[0]
