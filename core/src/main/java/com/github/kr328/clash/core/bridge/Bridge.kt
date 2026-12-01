@@ -1,12 +1,10 @@
 package com.github.kr328.clash.core.bridge
 
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.common.log.Log
 import kotlinx.coroutines.CompletableDeferred
-import java.io.File
 
 @Keep
 object Bridge {
@@ -92,9 +90,6 @@ object Bridge {
         System.loadLibrary("bridge")
 
         val ctx = Global.application
-
-        ParcelFileDescriptor.open(File(ctx.packageCodePath), ParcelFileDescriptor.MODE_READ_ONLY)
-            .detachFd()
 
         val home = ctx.filesDir.resolve("clash").apply { mkdirs() }.absolutePath
         val versionName = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "unknown"
