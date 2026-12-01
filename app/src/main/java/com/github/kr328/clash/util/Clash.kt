@@ -15,6 +15,9 @@ fun Context.startClashService(): Intent? {
     if (vpnRequest != null)
         return vpnRequest
 
+    // The latest ask wins over a stop the starting service has not heard yet.
+    ServiceStore(this).stopRequestedAt = 0
+
     startForegroundServiceCompat(TunService::class.intent)
 
     return null
@@ -23,7 +26,10 @@ fun Context.startClashService(): Intent? {
 fun Context.stopClashService() {
     // Asked off: no restore brings the tunnel back. With the service not up yet the request reaches nobody, and the
     // mark left by an update made the next start restore it seconds after a stop (F-423).
-    ServiceStore(this).tunnelStartedAt = 0
+    ServiceStore(this).apply {
+        tunnelStartedAt = 0
+        stopRequestedAt = System.currentTimeMillis()
+    }
 
     sendBroadcastSelf(Intent(Intents.ACTION_CLASH_REQUEST_STOP))
 }

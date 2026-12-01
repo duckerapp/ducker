@@ -79,6 +79,9 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     private var stopping = false
     private var restartWanted = false
 
+    /** [stopping] came from a stop sent before [onCreate]: the start that created this instance is not a new one. */
+    private var stoppedBeforeStart = false
+
     /**
      * Heard from [onCreate] on: the runtime's own receiver came up only after the previous runtime's cleanup and the
      * core's reset, and a stop before it was lost while every screen already showed the VPN on (F-492).
@@ -91,7 +94,10 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             stopping = true
             // Asked off, whoever asked (the notification's button too): a toggle sent while this instance is still
             // going down sees it off, and no restore brings it back (F-423).
-            ServiceStore(self).tunnelStartedAt = 0
+            ServiceStore(self).apply {
+                tunnelStartedAt = 0
+                stopRequestedAt = 0
+            }
             stops.trySend(Unit)
         }
     }
@@ -261,6 +267,19 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             stopReceiver, IntentFilter(Intents.ACTION_CLASH_REQUEST_STOP), Permissions.RECEIVE_SELF_BROADCASTS,
         )
 
+        // A stop sent before the receiver above was up: the runtime then builds no interface. Bounded in time, so a
+        // stop that found nothing to stop holds back no later start but one within seconds.
+        ServiceStore(this).apply {
+            val asked = stopRequestedAt
+            if (asked != 0L && System.currentTimeMillis() - asked in 0..STOP_PENDING_MS) {
+                Log.i("Asked off while starting")
+
+                stopping = true
+                stoppedBeforeStart = true
+            }
+            stopRequestedAt = 0
+        }
+
         // Причина прошлой остановки к новому подъёму не относится (D-227).
         StopNotice.clear(this)
 
@@ -285,7 +304,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         // itself sets [stopping] on its own thread: a start just before that joins this instance and hears its stop
         // with the reason, which is right — starting again would only fail the same way.
         if (stopping) {
-            restartWanted = true
+            if (stoppedBeforeStart) stoppedBeforeStart = false else restartWanted = true
 
             stopSelf()
         } else {
@@ -582,6 +601,9 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
 
     companion object {
         private const val STOP_WAIT_MS = 3_000L
+
+        /** A cold start of `:background`, a database extraction after an update included, with room to spare. */
+        private const val STOP_PENDING_MS = 10_000L
         private const val TUN_MTU = 9000
         private const val TUN_SUBNET_PREFIX = 30
         private const val TUN_GATEWAY = "172.19.0.1"

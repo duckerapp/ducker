@@ -95,6 +95,15 @@ class ServiceStore(context: Context) {
     )
 
     /**
+     * When the VPN was last asked off and no running service heard it yet, wall clock; 0 once heard or asked on. A
+     * stop sent while the service's process was still starting (a second tap on the tile) reached no receiver.
+     */
+    var stopRequestedAt by store.long(
+        key = "stop_requested_at",
+        defaultValue = 0L,
+    )
+
+    /**
      * When the network under the tunnel last became another one, ms since the epoch; 0 — never.
      * Delay checks made before it are results of another network, and «Прокси» makes them again
      * when it is looked at (D-299).
