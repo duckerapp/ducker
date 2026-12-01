@@ -368,7 +368,18 @@ object Updater {
 
     /** Ответ установщика, из [UpdateReceiver]. */
     fun status(intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+
+        // A late answer about a release no longer offered: its dialog or its error would land on the new one. Its
+        // «installing» is cleared unless the new one's own attempt runs. A fresh process has no offer and takes it.
+        val offered = _state.value.release?.code
+        if (offered != null && offered != store.installing) {
+            if (installJob?.isActive != true) _state.update { it.copy(installing = false) }
+
+            return
+        }
+
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> _state.update {
                 it.copy(confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java))
             }
@@ -379,10 +390,7 @@ object Updater {
             // Человек сам отказался в системном окне — это не ошибка.
             PackageInstaller.STATUS_FAILURE_ABORTED -> _state.update { it.copy(installing = false) }
 
-            // A late refusal of a release no longer offered would put its error on the new one.
-            else -> if (store.installing == _state.value.release?.code) {
-                fail(UpdateError.Install, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty())
-            }
+            else -> fail(UpdateError.Install, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty())
         }
     }
 
