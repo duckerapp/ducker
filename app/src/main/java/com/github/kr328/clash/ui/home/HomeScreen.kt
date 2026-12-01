@@ -402,7 +402,7 @@ fun HomeScreen(
     Crossfade(targetState = onboarding, animationSpec = tween(ONBOARDING_MS), label = "onboarding") { first ->
         if (first) {
             if (LocalAirPalette.current != null && welcome != null) {
-                AirWelcome(onSettings, onBird, headerUpdate, appCards, outOfSpace, welcome, contentPadding, modifier)
+                AirWelcome(onSettings, onBird, headerUpdate, appCards, outOfSpace, welcome, contentPadding, shown, modifier)
             } else {
                 Welcome(onSettings, onBird, header, headerUpdate, appCards, outOfSpace, modifier.padding(contentPadding))
             }

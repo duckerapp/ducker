@@ -101,6 +101,8 @@ internal fun AirWelcome(
     outOfSpace: Boolean,
     actions: WelcomeActions,
     contentPadding: PaddingValues,
+    /** On screen, under no other page: the cookie turns only then. */
+    shown: Boolean,
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -130,7 +132,7 @@ internal fun AirWelcome(
             // Large text or a short window give the room to the actions; the duck shrinks, then leaves. Lifted to the
             // optical centre, so it does not sink towards the add button; the room above keeps the lift clear.
             val size = min(COOKIE_SIZE, maxHeight - COOKIE_LIFT * 2 - 24.dp)
-            if (size >= 72.dp) WelcomeCookie(size, Modifier.offset(y = -COOKIE_LIFT))
+            if (size >= 72.dp) WelcomeCookie(size, shown, Modifier.offset(y = -COOKIE_LIFT))
         }
 
         if (outOfSpace) {
@@ -203,7 +205,7 @@ private fun LanguagePill(onClick: () -> Unit) {
 
 /** The duck stays upright on a Cookie-7 that turns once in 18 s; the turn follows the system's animation scale. */
 @Composable
-private fun WelcomeCookie(size: Dp, modifier: Modifier = Modifier) {
+private fun WelcomeCookie(size: Dp, shown: Boolean, modifier: Modifier = Modifier) {
     val air = LocalAirPalette.current
     val scheme = MaterialTheme.colorScheme
     // Light keeps the white cookie and its shadow; on the dark pages a lighter fill and a faint edge carry the lobes.
@@ -212,7 +214,8 @@ private fun WelcomeCookie(size: Dp, modifier: Modifier = Modifier) {
         air.oled -> scheme.surfaceContainer to air.overlay(true, 0.12f)
         else -> scheme.surfaceContainerHigh to air.overlay(true, 0.08f)
     }
-    val angle = connectionRotation(COOKIE_PERIOD_MS)
+    // Under Settings or another page it waits where it was, as Home's wave does: no frames for a hidden turn.
+    val angle = connectionRotation(COOKIE_PERIOD_MS.takeIf { shown })
     val duck = themedDuck(size * DUCK_SHARE)
 
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
