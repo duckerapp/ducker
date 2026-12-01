@@ -9,9 +9,6 @@ interface SelectionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setSelected(selection: Selection)
 
-    @Query("DELETE FROM selections WHERE uuid = :uuid AND proxy = :proxy")
-    suspend fun removeSelected(uuid: UUID, proxy: String)
-
     @Query("SELECT * FROM selections WHERE uuid = :uuid")
     suspend fun querySelections(uuid: UUID): List<Selection>
 

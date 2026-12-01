@@ -221,13 +221,13 @@ class ClashManager(private val context: Context) : IClashManager,
                 context.sendSelectorChanged()
             }
 
+            // A pick the core refused keeps the saved one, which the group still uses; a group gone from the config
+            // loses its record at the next load (ConfigurationModule).
+            if (!it) return@also
+
             val current = store.activeProfile ?: return@also
 
-            if (it) {
-                runBlocking { SelectionDao().setSelected(Selection(current, group, name)) }
-            } else {
-                runBlocking { SelectionDao().removeSelected(current, group) }
-            }
+            runBlocking { SelectionDao().setSelected(Selection(current, group, name)) }
         }
     }
 

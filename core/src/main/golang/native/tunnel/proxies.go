@@ -173,8 +173,12 @@ func PatchSelector(selector, name string) bool {
 		return false
 	}
 
+	// A name the group does not have (a node an update removed) changes nothing: saved as picked, it was
+	// restored at every load and refused again.
 	if err := s.Set(name); err != nil {
 		log.Warnln("Patch selector `%s`: %s", selector, err.Error())
+
+		return false
 	}
 
 	log.Infoln("Patch selector %s -> %s", selector, name)
