@@ -46,8 +46,9 @@ fun Feed.pick(beta: Boolean, installed: Long, sdk: Int, abis: List<String>): Rel
 fun parseFeed(text: String): Feed {
     val root = JSONObject(text)
 
-    // A mirror's 200 with an error object is no feed: read as empty, it would say the app is up to date.
-    require(root.has("stable") || root.has("beta")) { "no release channel" }
+    // A mirror's 200 with something else is no feed: read as empty, it would say the app is up to date.
+    val channels = listOf("stable", "beta").filter(root::has)
+    require(channels.isNotEmpty() && channels.all { root.isNull(it) || root.optJSONObject(it) != null }) { "not a feed" }
 
     return Feed(
         stable = root.optJSONObject("stable")?.let(::entry),
