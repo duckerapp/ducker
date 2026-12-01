@@ -116,6 +116,18 @@ class UpdateTest {
     }
 
     @Test
+    fun `an install error stays with its release and clears for another`() {
+        val refused = UpdateState(release = Release("1", 60, emptyMap(), arm), error = UpdateError.Install, errorDetail = "denied")
+
+        assertEquals(UpdateError.Install, refused.offering(Release("1", 60, emptyMap(), arm)).error)
+        val next = refused.offering(Release("2", 61, emptyMap(), arm))
+        assertEquals(61, next.release?.code)
+        assertNull(next.error)
+        assertEquals("", next.errorDetail)
+        assertNull(refused.offering(null).error)
+    }
+
+    @Test
     fun `первый адрес не ответил — файл приходит со второго`() {
         var last = 0f
 

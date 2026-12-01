@@ -73,6 +73,10 @@ data class UpdateState(
 ) {
     val busy: Boolean
         get() = progress != null || installing
+
+    /** An error belongs to the release it happened with: another release starts clean, its file not yet downloaded. */
+    internal fun offering(release: Release?): UpdateState =
+        if (release?.code == this.release?.code) copy(release = release) else copy(release = release, error = null, errorDetail = "")
 }
 
 /**
@@ -114,7 +118,7 @@ object Updater {
 
             val known = pick()
 
-            _state.update { it.copy(release = known, updated = updated(), auto = store.auto, postponed = postponed()) }
+            _state.update { it.offering(known).copy(updated = updated(), auto = store.auto, postponed = postponed()) }
 
             if (System.currentTimeMillis() - store.checkedAt > OPEN_INTERVAL) check()
         }
@@ -140,7 +144,7 @@ object Updater {
 
         val release = pick() ?: return true
 
-        _state.update { it.copy(release = release) }
+        _state.update { it.offering(release) }
 
         if (!onWifi()) return false
 
@@ -190,7 +194,7 @@ object Updater {
         // Канал могли сменить — сначала то, что уже лежит на телефоне.
         val known = pick()
 
-        _state.update { it.copy(release = known, checking = true) }
+        _state.update { it.offering(known).copy(checking = true) }
 
         store.checkedAt = System.currentTimeMillis()
 
@@ -214,8 +218,7 @@ object Updater {
         val release = pick()
 
         _state.update {
-            it.copy(
-                release = release,
+            it.offering(release).copy(
                 checking = false,
                 checked = when {
                     fresh != null || absent -> true
@@ -368,7 +371,9 @@ object Updater {
      */
     fun systemInstall(): Intent? {
         val release = _state.value.release ?: return null
-        val file = file(release).takeIf { it.isFile } ?: return null
+        // The file is gone (Android may clear the cache): back to «Обновить», which downloads it again.
+        val file = file(release).takeIf { it.isFile }
+            ?: return null.also { _state.update { it.copy(error = null, errorDetail = "") } }
 
         store.installing = release.code
 
