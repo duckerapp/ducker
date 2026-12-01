@@ -171,7 +171,7 @@ fun AddSubscriptionDialog(
             if (air) {
                 Column {
                     field()
-                    AirSubscriptionFieldNotices(value, error, hint, showHint = longText, busy = busy)
+                    AirSubscriptionFieldNotices(value, error, hint, showHint = longText, busy = busy, errorElsewhere = true)
                 }
             } else {
                 field()
@@ -195,7 +195,7 @@ fun AddSubscriptionDialog(
 
             if (!air) SubscriptionHttpWarning(value)
 
-            if (air) {
+            if (air) AirAddErrorOrActions(error, busy) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SubscriptionQuickAction(Symbols.ContentPaste, stringResource(R.string.paste), !busy, onPaste, Modifier.weight(1f))
                     SubscriptionQuickAction(

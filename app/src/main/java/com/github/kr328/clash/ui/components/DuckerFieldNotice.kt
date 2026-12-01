@@ -44,6 +44,8 @@ internal fun DuckerFieldNotice(
     text: String,
     modifier: Modifier = Modifier,
     detail: String = "",
+    /** Stretched taller than its text (a slot it stands in): the text in the middle, not at the top. */
+    centered: Boolean = false,
 ) {
     val warning = severity == FieldNoticeSeverity.Warning
     val colors = airFieldNoticeColors(dark = LocalThemeDark.current, warning = warning)
@@ -54,6 +56,7 @@ internal fun DuckerFieldNotice(
         modifier.fillMaxWidth().clip(AirFieldNoticeShape).background(colors.fill)
             .then(if (warning) Modifier.clickable(role = Role.Button) { expanded = !expanded } else Modifier)
             .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -1,5 +1,10 @@
 package com.github.kr328.clash.ui.subscriptions
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.Layout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -52,18 +57,15 @@ internal fun AirSubscriptionFieldNotices(
     showHint: Boolean,
     /** A retry is under way: an error shown when it began stays, dimmed, until the outcome replaces it — no fold. */
     busy: Boolean = false,
+    /** The error is shown elsewhere ([AirAddErrorOrActions]); here it only keeps the hint away. */
+    errorElsewhere: Boolean = false,
 ) {
     val hasError = error.isNotEmpty()
-    // The error folding away keeps its words.
-    val lastError = remember { arrayOf(error) }
-    if (hasError) lastError[0] = error
-    val held = remember { booleanArrayOf(false) }
-    val showing = hasError || (busy && held[0])
-    held[0] = showing
+    val held = heldError(error, busy)
     val dim by animateFloatAsState(if (busy && !hasError) 0.55f else 1f, tween(200), label = "Held subscription error")
     Column {
-        AnimatedVisibility(
-            visible = showing,
+        if (!errorElsewhere) AnimatedVisibility(
+            visible = held.showing,
             modifier = Modifier.graphicsLayer { alpha = dim },
             enter = expandVertically(SheetFold, expandFrom = Alignment.Top) + fadeIn(tween(150)),
             exit = shrinkVertically(SheetFold, shrinkTowards = Alignment.Top) + fadeOut(tween(110)),
@@ -71,8 +73,8 @@ internal fun AirSubscriptionFieldNotices(
         ) {
             DuckerFieldNotice(
                 FieldNoticeSeverity.Error,
-                text = lastError[0].substringBefore('\n'),
-                detail = lastError[0].substringAfter('\n', ""),
+                text = held.text.substringBefore('\n'),
+                detail = held.text.substringAfter('\n', ""),
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -89,7 +91,7 @@ internal fun AirSubscriptionFieldNotices(
                 FieldNoticeSeverity.Warning,
                 text = stringResource(R.string.subscription_http_warning_title),
                 detail = stringResource(R.string.subscription_http_warning_detail),
-                modifier = Modifier.padding(top = if (hasError) 6.dp else 8.dp),
+                modifier = Modifier.padding(top = if (hasError && !errorElsewhere) 6.dp else 8.dp),
             )
         }
 
@@ -109,6 +111,66 @@ internal fun AirSubscriptionFieldNotices(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/** An error as the subscription sheets show it: [text] keeps its words as it leaves and through a retry begun with it. */
+private class HeldError(val showing: Boolean, val text: String)
+
+@Composable
+private fun heldError(error: String, busy: Boolean): HeldError {
+    val hasError = error.isNotEmpty()
+    // The error folding away keeps its words.
+    val lastError = remember { arrayOf(error) }
+    if (hasError) lastError[0] = error
+    val held = remember { booleanArrayOf(false) }
+    val showing = hasError || (busy && held[0])
+    held[0] = showing
+    return HeldError(showing, lastError[0])
+}
+
+/**
+ * Air's add sheet: an error stands in the place of the paste, QR and file row, which returns once the link is edited, so
+ * the sheet keeps its height. Unfolded under the field, it raised the sheet just after a leaving keyboard had lowered it
+ * (the owner, 01.12: the error «на месте ряда кнопок»). The slot keeps the row's height, the card stretched to it, and
+ * grows only for an error longer than the row; the row stays composed under the card, faded and taking no touch. A
+ * retry begun with an error keeps it, dimmed, as under the field.
+ */
+@Composable
+internal fun AirAddErrorOrActions(error: String, busy: Boolean, actions: @Composable () -> Unit) {
+    val held = heldError(error, busy)
+    val dim by animateFloatAsState(if (busy && error.isEmpty()) 0.55f else 1f, tween(200), label = "Held add error")
+    val shown by animateFloatAsState(if (held.showing) 1f else 0f, tween(180), label = "Add error or actions")
+    Layout(
+        content = {
+            Box(
+                Modifier.graphicsLayer { alpha = 1f - shown }.then(
+                    if (held.showing) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    } else Modifier,
+                ),
+            ) { actions() }
+            if (held.showing || shown > 0f) {
+                DuckerFieldNotice(
+                    FieldNoticeSeverity.Error,
+                    text = held.text.substringBefore('\n'),
+                    detail = held.text.substringAfter('\n', ""),
+                    modifier = Modifier.padding(vertical = 4.dp).graphicsLayer { alpha = shown * dim },
+                    centered = true,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val row = measurables[0].measure(constraints)
+        val notice = measurables.getOrNull(1)?.measure(
+            constraints.copy(minHeight = row.height.coerceIn(constraints.minHeight, constraints.maxHeight)),
+        )
+        layout(row.width, maxOf(row.height, notice?.height ?: 0)) {
+            row.place(0, 0)
+            notice?.place(0, 0)
         }
     }
 }
