@@ -1277,6 +1277,15 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         // на главную — на телевизоре каждая обрезана по своим краям.
                         Box(
                             Modifier.fillMaxSize().graphicsLayer()
+                                // Phone: focus enters only the page on screen. A key from a sheet's field (Gboard's
+                                // delete) takes Android out of touch mode, and the main window then gave its default
+                                // focus to the first page that took it, «Прокси»: the tape slid there under the sheet,
+                                // its edges flickering (the owner, 01.12: «мигает шторка целиком»).
+                                .then(
+                                    if (tvFocus == null) Modifier.focusProperties {
+                                        onEnter = { if (page != pagerState.settledPage) cancelFocusChange() }
+                                    } else Modifier,
+                                )
                                 .then(
                                     tvFocus?.let {
                                         Modifier.clipToBounds().pageBoundary().focusRoom(
