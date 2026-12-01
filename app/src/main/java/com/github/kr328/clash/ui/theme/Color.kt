@@ -99,8 +99,8 @@ internal fun airTint(palette: String): AirTint? = when (palette) {
     // One strength for every tinted palette (the owner, 30.11: «всем … по 0,012»). Chocolate after Mocha: milk and dark
     // chocolate sit at 50–57° in OKLCH, a touch redder than Mocha's coffee 60°.
     // In dark the warm Chocolate shows at 0.0025, where the cool hues looked bare (the owner, 01.12): they take 0.009, and
-    // in light 0.0135 to Chocolate's 0.012.
-    SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.012f, darkTheme = 0.0025f)
+    // in light 0.0135 to Chocolate's 0.0105.
+    SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.012f, darkTheme = 0.0025f, lightTheme = 0.0105f)
     SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
     SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
     SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
