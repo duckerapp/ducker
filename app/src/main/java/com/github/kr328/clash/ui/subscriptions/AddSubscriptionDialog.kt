@@ -224,17 +224,19 @@ fun AddSubscriptionDialog(
 
             // The rows' gap is their own padding, not the sheet's spacing: it unfolds with them.
             Column {
-                SheetButton(
-                    text = stringResource(R.string.add),
-                    busyText = stringResource(R.string.adding),
-                    busy = busy,
-                    enabled = value.isNotBlank(),
-                    progress = if (airPhone && busy) maxOf(progress ?: 0f, creep.value) else progress,
-                    onClick = onConfirm,
-                    modifier = Modifier.focusRequester(add),
-                    onCancel = if (airPhone) onCancel else null,
-                    doneText = if (airPhone && added) stringResource(R.string.subscription_added) else null,
-                )
+                CreepingProgress(creep, progress, creeping = airPhone && busy) { shown ->
+                    SheetButton(
+                        text = stringResource(R.string.add),
+                        busyText = stringResource(R.string.adding),
+                        busy = busy,
+                        enabled = value.isNotBlank(),
+                        progress = shown,
+                        onClick = onConfirm,
+                        modifier = Modifier.focusRequester(add),
+                        onCancel = if (airPhone) onCancel else null,
+                        doneText = if (airPhone && added) stringResource(R.string.subscription_added) else null,
+                    )
+                }
 
                 // Air: the subtitle and «×» say all this, and the sheet keeps its height while it works.
                 if (airPhone) return@Column
@@ -276,6 +278,18 @@ fun AddSubscriptionDialog(
 }
 
 /** Место QR в панели «+» на телевизоре (D-162): код, пока ждём телефон, иначе — что с ним стало. */
+/**
+ * Reads [creep] in a scope of its own, so its every frame recomposes only [content]: read in the sheet's body, it
+ * rebuilt the field and the tiles each frame of a download.
+ */
+@Composable
+private fun CreepingProgress(
+    creep: Animatable<Float, *>,
+    progress: Float?,
+    creeping: Boolean,
+    content: @Composable (Float?) -> Unit,
+) = content(if (creeping) maxOf(progress ?: 0f, creep.value) else progress)
+
 @Composable
 private fun ReceiveCode(receive: Receive?, onNewCode: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
