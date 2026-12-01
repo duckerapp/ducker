@@ -25,6 +25,7 @@ import com.github.kr328.clash.core.model.ProfileNetwork
 import com.github.kr328.clash.service.util.Cidr
 import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.service.util.PackageFilter
+import com.github.kr328.clash.service.util.directorySwap
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ServiceStore
@@ -165,7 +166,12 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             // В самописец: «постоянный VPN» и блокировка без VPN меняют маршруты (F-110).
             Log.i("Tunnel up: always-on=$alwaysOn, lockdown=$lockdownOn")
 
-            if (config.ready) recheck()
+            // The config loaded before the interface was up: its load called no rebuild, and the interface may have
+            // read the subscription's `tun` values of the revision before (F-736). A rebuild only if they differ.
+            if (config.ready) {
+                recheck()
+                tun.rebuildIfChanged()
+            }
 
             while (isActive) {
                 val quit = select<Boolean> {
@@ -420,7 +426,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     private fun TunModule.rebuildIfChanged() {
         synchronized(openLock) {
             val active = ServiceStore(self).activeProfile ?: return
-            val now = Clash.queryProfileNetwork(self.importedDir.resolve(active.toString()).absolutePath)
+            val now = synchronized(directorySwap) { Clash.queryProfileNetwork(self.importedDir.resolve(active.toString()).absolutePath) }
 
             // The person's changes follow their rules, and a provider's lock that came or went (D-473).
             if (now.tunValues() == builtWith && ConfigAppsStore(self).changes(active) == builtChanges) return
@@ -444,7 +450,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val profile: ProfileNetwork
         val profileMs = measureTime {
             profile = store.activeProfile
-                ?.let { Clash.queryProfileNetwork(self.importedDir.resolve(it.toString()).absolutePath) }
+                ?.let { synchronized(directorySwap) { Clash.queryProfileNetwork(self.importedDir.resolve(it.toString()).absolutePath) } }
                 ?: ProfileNetwork()
         }.inWholeMilliseconds
 

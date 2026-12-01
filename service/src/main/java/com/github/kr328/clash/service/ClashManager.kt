@@ -21,6 +21,7 @@ import com.github.kr328.clash.service.model.MobileState
 import com.github.kr328.clash.service.remote.IClashManager
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.AgeKeys
+import com.github.kr328.clash.service.util.directorySwap
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.sendOverrideChanged
 import com.github.kr328.clash.service.util.sendSelectorChanged
@@ -90,9 +91,9 @@ class ClashManager(private val context: Context) : IClashManager,
     override suspend fun queryProfileNetwork(uuid: java.util.UUID?): ProfileNetwork {
         val profile = uuid ?: store.activeProfile ?: return ProfileNetwork()
 
-        return Clash.queryProfileNetwork(
-            context.importedDir.resolve(profile.toString()).absolutePath
-        )
+        return synchronized(directorySwap) {
+            Clash.queryProfileNetwork(context.importedDir.resolve(profile.toString()).absolutePath)
+        }
     }
 
     /**

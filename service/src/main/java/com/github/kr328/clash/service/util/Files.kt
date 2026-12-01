@@ -51,17 +51,26 @@ fun File.replaceWithCopyOf(source: File) {
     }
 
     old.deleteRecursively()
-    if (exists() && !renameTo(old)) {
-        staged.deleteRecursively()
-        throw IOException("Cannot move $name aside")
-    }
-    if (!staged.renameTo(this)) {
-        old.renameTo(this)
-        staged.deleteRecursively()
-        throw IOException("Cannot move the new $name in")
+    synchronized(directorySwap) {
+        if (exists() && !renameTo(old)) {
+            staged.deleteRecursively()
+            throw IOException("Cannot move $name aside")
+        }
+        if (!staged.renameTo(this)) {
+            old.renameTo(this)
+            staged.deleteRecursively()
+            throw IOException("Cannot move the new $name in")
+        }
     }
     old.deleteRecursively()
 }
+
+/**
+ * Held for [replaceWithCopyOf]'s two renames, two system calls: a short read taking it finds the old directory or the
+ * new one, never none. The core read defaults where the directory was gone — a tunnel built without the
+ * subscription's app list and DNS switch (F-736).
+ */
+val directorySwap = Any()
 
 /** Finishes what [replaceWithCopyOf] cut off by a death left in this parent directory. */
 fun File.recoverReplaced() {
