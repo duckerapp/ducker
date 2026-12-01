@@ -349,7 +349,7 @@ object Updater {
             }
 
             try {
-                commit(file, release.code)
+                if (!commit(file, release.code) { isActive }) _state.update { it.copy(installing = false) }
             } catch (e: Exception) {
                 fail(UpdateError.Install, e.message.orEmpty())
             }
@@ -562,7 +562,8 @@ object Updater {
         PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
     } else PackageManager.GET_SIGNATURES
 
-    private fun commit(file: File, code: Long) {
+    /** `false`: [active] turned false while the file was copied, and the session was dropped uncommitted. */
+    private fun commit(file: File, code: Long, active: () -> Boolean): Boolean {
         val installer = context.packageManager.packageInstaller
 
         // Брошенные попытки держат на диске копию файла.
@@ -589,8 +590,17 @@ object Updater {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
             val answer = Intent(context, UpdateReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
 
+            // Another release is offered now: the copied file must not reach Android's installer.
+            if (!active()) {
+                session.abandon()
+
+                return false
+            }
+
             session.commit(PendingIntent.getBroadcast(context, 0, answer, flags).intentSender)
         }
+
+        return true
     }
 
     /** При открытии приложения — не чаще: адрес у людей за одним узлом общий, а сервер считает запросы. */
