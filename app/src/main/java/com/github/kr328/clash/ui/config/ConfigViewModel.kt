@@ -16,7 +16,9 @@ import com.github.kr328.clash.ui.subscriptions.shownName
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import androidx.core.content.edit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -338,13 +340,19 @@ class ConfigViewModel : ViewModel() {
 
         val uuid = snapshot.uuid ?: return null
 
+        // Staged here, put in place by the service: under the lock its updates publish under, so an update running
+        // meanwhile leaves the edit instead of replacing it unasked (D-643). The same storage, so a rename.
+        val staged = context.cacheDir.resolve("config-save").resolve("$uuid.yaml")
         try {
-            withContext(Dispatchers.IO) {
-                writeAtomically(configFile(context, uuid), text)
-                if (snapshot.fromSubscription) ConfigEdits.mark(context, uuid)
-            }
-        } catch (_: IOException) {
+            withContext(Dispatchers.IO) { writeAtomically(staged, text) }
+            withProfile { saveConfig(uuid, staged.absolutePath) }
+            withContext(Dispatchers.IO) { if (snapshot.fromSubscription) ConfigEdits.mark(context, uuid) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+
             return if (context.outOfSpace) ConfigResult.NoSpace else ConfigResult.SaveFailed
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { staged.delete() }
         }
 
         if (snapshot.active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()

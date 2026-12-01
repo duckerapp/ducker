@@ -140,7 +140,7 @@ class ClashManager(private val context: Context) : IClashManager,
 
             AgeKeys.apply()
             Clash.setUserRules(UserRulesStore(context).raw(active))
-            Clash.load(dir).await()
+            ProfileProcessor.publishLock.withLock { Clash.load(dir).await() }
 
             // Выбор узла показываем тот же, что применится при запуске.
             SelectionDao().querySelections(active).forEach {

@@ -29,6 +29,12 @@ interface IProfileManager {
     suspend fun update(uuid: UUID)
 
     /**
+     * The config editor's save: the file at [path], which the caller writes on the same storage, takes the place of
+     * [uuid]'s config under the lock its updates publish under (D-643).
+     */
+    suspend fun saveConfig(uuid: UUID, path: String)
+
+    /**
      * Chooses the configuration template of a URL subscription, "" — its own config. Rebuilt from the kept download
      * where there is one, downloaded otherwise; the choice is stored only with a config that passed the core's check.
      * Throws the reason on failure: then the profile and the previous choice stay.

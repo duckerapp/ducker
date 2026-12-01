@@ -187,6 +187,10 @@ class ProfileManager(private val context: Context) : IProfileManager,
         scheduleUpdate(uuid, false)
     }
 
+    override suspend fun saveConfig(uuid: UUID, path: String) {
+        ProfileProcessor.saveConfig(context, uuid, File(path))
+    }
+
     override suspend fun release(uuid: UUID) {
         ProfileProcessor.release(context, uuid)
     }

@@ -5,6 +5,7 @@ import android.app.Service
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.service.ProfileProcessor
 import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.service.keepGlobalOffDirect
 import com.github.kr328.clash.service.data.ImportedDao
@@ -129,7 +130,10 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                     Clash.setUserRules(UserRulesStore(service).raw(active.uuid))
 
                     try {
-                        Clash.load(service.importedDir.resolve(active.uuid.toString())).await()
+                        // One revision of the directory: not between an update's two renames (D-643 2.5).
+                        ProfileProcessor.publishLock.withLock {
+                            Clash.load(service.importedDir.resolve(active.uuid.toString())).await()
+                        }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
 

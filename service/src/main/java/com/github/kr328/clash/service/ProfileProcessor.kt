@@ -35,11 +35,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.util.*
 import java.util.concurrent.TimeUnit
 
 object ProfileProcessor {
     private val profileLock = Mutex()
+
+    /**
+     * A subscription's directory as one revision: held while one is put in place and while the core loads one, so a
+     * load never opens the directory between its two renames (`replaceWithCopyOf`) or a config half replaced.
+     */
+    internal val publishLock = Mutex()
     private val processLock = Mutex()
     private val prefetchLock = Mutex()
     private val prefetchScope = backgroundScope("ProfileProcessor")
@@ -99,6 +108,8 @@ object ProfileProcessor {
 
                     pending
                 }
+                // The draft is a copy of the config made at `patch`: an edit saved after it would be replaced unasked.
+                val cloned = context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").lastModified()
 
                 AgeKeys.apply()
 
@@ -109,9 +120,11 @@ object ProfileProcessor {
 
                 profileLock.withLock {
                     if (PendingDao().queryByUUID(snapshot.uuid) == snapshot) {
+                        if (importedConfig(context, uuid).lastModified() > cloned) throw IllegalStateException(Failure.EDITED)
+
                         val shown = announcements(context, snapshot.uuid)
 
-                        context.importedDir.resolve(snapshot.uuid.toString()).replaceWithCopyOf(context.processingDir)
+                        publish(context, snapshot.uuid)
                         ConfigAppsStore(context).dropIfLocked(snapshot.uuid, context.importedDir.resolve(snapshot.uuid.toString()))
                         AnnouncementStore.record(context, snapshot.uuid, shown.second, shown.first)
 
@@ -226,7 +239,7 @@ object ProfileProcessor {
                             context.processingDir,
                             ProviderInfo.read(context.processingDir).copy(updateEndedAt = System.currentTimeMillis(), updateFailure = ""),
                         )
-                        context.importedDir.resolve(snapshot.uuid.toString()).replaceWithCopyOf(context.processingDir)
+                        publish(context, snapshot.uuid)
                         if (switchTo != null) ConfigTemplateStore(context).write(snapshot.uuid, switchTo)
                         ConfigAppsStore(context).dropIfLocked(snapshot.uuid, context.importedDir.resolve(snapshot.uuid.toString()))
                         AnnouncementStore.record(context, snapshot.uuid, shown.second, shown.first)
@@ -271,10 +284,13 @@ object ProfileProcessor {
             return
         }
 
+        var copied = 0L
+
         profileLock.withLock {
             context.processingDir.deleteRecursively()
             context.processingDir.mkdirs()
 
+            copied = importedConfig(context, uuid).lastModified()
             dir.copyRecursively(context.processingDir, overwrite = true)
         }
 
@@ -291,13 +307,18 @@ object ProfileProcessor {
         profileLock.withLock {
             val current = ImportedDao().queryByUUID(uuid)
             if (current == null || current.source != from.source) return@withLock
+            // An edit saved during the download stays; the move is tried again at the next update.
+            if (importedConfig(context, uuid).lastModified() != copied) {
+                Log.w("Subscription move postponed: the config was edited meanwhile")
+                return@withLock
+            }
 
             ProviderInfo.write(
                 context.processingDir,
                 ProviderInfo.read(context.processingDir).copy(movedFrom = from.source, movedAt = System.currentTimeMillis()),
             )
 
-            dir.replaceWithCopyOf(context.processingDir)
+            publish(context, uuid)
             ConfigAppsStore(context).dropIfLocked(uuid, dir)
             MobileModule.adopt(context, uuid, dir)
 
@@ -654,6 +675,30 @@ object ProfileProcessor {
         }.getOrElse { throw if (converted.fromConfig) original else it }
 
         return converted.fromConfig
+    }
+
+    /**
+     * The config editor's save (D-125): [staged] put in place under the lock an update publishes under, so the update
+     * either sees the edit and leaves it (`Failure.EDITED`) or finished before it.
+     */
+    suspend fun saveConfig(context: Context, uuid: UUID, staged: File) {
+        withContext(NonCancellable) {
+            profileLock.withLock {
+                val config = importedConfig(context, uuid)
+                if (config.parentFile?.isDirectory != true) throw FileNotFoundException("profile $uuid not found")
+
+                publishLock.withLock {
+                    if (!staged.renameTo(config)) throw IOException("Cannot replace config file")
+                }
+            }
+        }
+    }
+
+    private fun importedConfig(context: Context, uuid: UUID) = context.importedDir.resolve(uuid.toString()).resolve("config.yaml")
+
+    /** The processing directory in place of [uuid]'s, as one revision ([publishLock]); called under [profileLock]. */
+    private suspend fun publish(context: Context, uuid: UUID) = publishLock.withLock {
+        context.importedDir.resolve(uuid.toString()).replaceWithCopyOf(context.processingDir)
     }
 
     suspend fun delete(context: Context, uuid: UUID) {
