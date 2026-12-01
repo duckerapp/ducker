@@ -461,7 +461,16 @@ class ProxyViewModel : ViewModel() {
         val retry = pending.any { (attempts[it.name] ?: 0) > 1 }
 
         autoJob = viewModelScope.launch {
-            if (retry) delay(RETRY)
+            if (retry) {
+                delay(RETRY)
+
+                // Left during the pause: nothing was started yet, and the attempts stay for the next opening.
+                if (!tabShown && !sheetShown) {
+                    pending.forEach { attempts[it.name] = (attempts[it.name] ?: 1) - 1 }
+
+                    return@launch
+                }
+            }
 
             val startedWith = Remote.broadcasts.clashRunning
 
