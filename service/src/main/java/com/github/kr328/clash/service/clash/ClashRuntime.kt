@@ -10,6 +10,8 @@ import kotlin.time.measureTime
 
 private val globalLock = Mutex()
 
+private const val MODULES_WAIT_MS = 10_000L
+
 interface ClashRuntimeScope {
     /** How long the core's reset before this start took: part of the connect's timing line (D-454). */
     val resetMs: Long
@@ -26,6 +28,8 @@ fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): Cl
     return object : ClashRuntime {
         override fun launch() {
             launch(Dispatchers.IO) {
+                val modules = coroutineContext.job
+
                 globalLock.withLock {
                     Log.d("ClashRuntime: initialize")
 
@@ -55,6 +59,13 @@ fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): Cl
                         cancel()
                     } finally {
                         withContext(NonCancellable) {
+                            // The modules' own cleanup still under the lock: a TunModule finishing after the next
+                            // start opened its tunnel stopped that one (`requestStop`). Bounded, so a module that
+                            // hangs cannot keep every later start waiting.
+                            modules.cancelChildren()
+                            withTimeoutOrNull(MODULES_WAIT_MS) { modules.children.toList().joinAll() }
+                                ?: Log.w("ClashRuntime: modules still finishing after $MODULES_WAIT_MS ms")
+
                             Clash.reset()
                             Clash.clearOverride(Clash.OverrideSlot.Session)
 
