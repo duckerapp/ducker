@@ -934,9 +934,17 @@ class SubscriptionsViewModel : ViewModel() {
             val result = runCatching {
                 withProfile {
                     patch(uuid, name, link, current.editInterval, current.editFollow, current.editKey.trim().takeIf { it.isNotEmpty() })
-                    commit(uuid, IFetchObserver { status ->
-                        backupTry(status)?.let { backup -> _state.update { it.copy(editBackup = backup) } }
-                    })
+                    try {
+                        commit(uuid, IFetchObserver { status ->
+                            backupTry(status)?.let { backup -> _state.update { it.copy(editBackup = backup) } }
+                        })
+                    } catch (e: Exception) {
+                        // The draft a failed save left stood in for the subscription: its card showed the new link and
+                        // no traffic while the config went on with the old one. The sheet keeps what was typed.
+                        runCatching { release(uuid) }
+
+                        throw e
+                    }
                 }
             }
 
