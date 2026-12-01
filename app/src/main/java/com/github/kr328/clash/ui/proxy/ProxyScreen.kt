@@ -870,12 +870,20 @@ private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Un
     }
 
     if (air != null) {
-        HeaderAction(
-            onClick = toggle,
-            modifier = Modifier.width(HeaderStep + HeaderPull),
-            enabled = mode != null,
-            content = label,
-        )
+        // The bare word, as the sort icon beside it: the round icon button squeezed «Rules» into an oval (the owner,
+        // 01.12: «убери круг»). A press still lights a pill as wide as the word.
+        val interaction = remember { MutableInteractionSource() }
+        Box(
+            Modifier.height(48.dp)
+                .clickable(interaction, indication = null, enabled = mode != null, role = Role.Button, onClick = toggle),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.height(32.dp).clip(CircleShape)
+                    .indication(interaction, LocalIndication.current).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { label() }
+        }
         return
     }
 
