@@ -203,3 +203,17 @@ func TestSubscriptionRedirectStatusCompatibility(t *testing.T) {
 		}
 	}
 }
+
+// A redirect to a Location the client cannot parse fails without quoting it: the next link carries the token too.
+func TestSubscriptionRedirectFailureHidesLocation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "/s/%zz?token=SECRET")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer server.Close()
+
+	_, err := subscriptionHttpRequest(context.Background(), server.URL+"/sub", nil, (&net.Dialer{}).DialContext)
+	if err == nil || strings.Contains(err.Error(), "SECRET") || !strings.Contains(failureReason(err), "invalid redirect Location") {
+		t.Fatalf("got %v", err)
+	}
+}

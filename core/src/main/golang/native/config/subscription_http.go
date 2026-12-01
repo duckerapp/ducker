@@ -2,9 +2,12 @@ package config
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
+	U "net/url"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/metacubex/http"
@@ -44,7 +47,18 @@ func subscriptionHttpRequest(ctx context.Context, address string, headers map[st
 	}
 	client := &http.Client{Transport: transport, CheckRedirect: checkSubscriptionRedirect}
 	defer client.CloseIdleConnections()
-	return client.Do(req)
+	response, err := client.Do(req)
+	return response, withoutLocation(err)
+}
+
+// The client quotes a Location it cannot parse, relative or absolute, and the provider's next link carries the person's
+// token like the first; every caller logs or shows this error, so the quote goes here.
+func withoutLocation(err error) error {
+	var u *U.Error
+	if errors.As(err, &u) && strings.Contains(u.Err.Error(), "failed to parse Location header") {
+		u.Err = errors.New("invalid redirect Location")
+	}
+	return err
 }
 
 // Подписка идёт за переадресацией, куда бы та ни вела — на другой домен, сервер или с https
