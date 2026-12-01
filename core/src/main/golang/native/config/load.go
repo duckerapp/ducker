@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 
 	"cfa/native/app"
+	"cfa/native/redact"
 
 	"github.com/metacubex/bbolt"
 	"github.com/metacubex/mihomo/common/yaml"
@@ -37,8 +38,9 @@ func logDns(cfg *config.RawConfig) {
 
 	log.Infoln("dns:")
 
+	// The live log and the recorder take it whole: a DoH resolver's path or user is often an account's id (F-736).
 	for _, line := range strings.Split(string(bytes), "\n") {
-		log.Infoln("  %s", line)
+		log.Infoln("  %s", redact.Links(line))
 	}
 }
 
