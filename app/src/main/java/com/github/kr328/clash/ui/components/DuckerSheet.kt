@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
@@ -963,6 +964,8 @@ private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInset
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
+private const val KEYBOARD_LEAVE_MS = 700L
+
 /** Between the field being typed into and a TV keyboard's top. */
 private val LIFT_GAP = 16.dp
 private const val SETTLE_MS = 200
@@ -1013,6 +1016,21 @@ internal fun SheetField(
     val scheme = MaterialTheme.colorScheme
     val floating = air?.takeIf { LocalFloatingSheet.current }
     var focused by remember { mutableStateOf(false) }
+    // Turned off while typed into (a download began): the keyboard leaves first and the field keeps its focus, its edits
+    // dropped, until it has gone. Dropped at once, Gboard changed its height mid-move, stopped 96 px short of the bottom and its
+    // top bar vanished in one frame (F-730); Back, which hides the keyboard first, never showed it.
+    var typing by remember { mutableStateOf(false) }
+    var released by remember(enabled) { mutableStateOf(enabled) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(enabled) {
+        if (enabled || !typing) return@LaunchedEffect
+        keyboard?.hide()
+        withTimeoutOrNull(KEYBOARD_LEAVE_MS) { snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
+        released = true
+    }
+    val fieldEnabled = enabled || (typing && !released)
     val fieldFill by animateColorAsState(
         when {
             compactEdit || floating == null -> scheme.surfaceContainerHigh
@@ -1056,12 +1074,16 @@ internal fun SheetField(
         // Подсказка — внутри поля, как у поиска узлов: TalkBack читает её названием поля.
         BasicTextField(
             value = value,
-            onValueChange = onValue,
-            enabled = enabled,
+            // Edits are dropped while held, rather than read-only: a change of that restarts the keyboard's input.
+            onValueChange = { if (enabled) onValue(it) },
+            enabled = fieldEnabled,
             readOnly = readOnly,
             modifier = Modifier.weight(1f)
                 .heightIn(min = if (compactEdit || compact) 48.dp else 56.dp)
-                .then(if (floating != null && !compactEdit) Modifier.onFocusChanged { focused = it.isFocused } else Modifier)
+                .onFocusChanged {
+                    typing = it.isFocused
+                    if (floating != null && !compactEdit) focused = it.isFocused
+                }
                 .then(input)
                 .padding(vertical = when {
                     compactEdit -> 13.dp

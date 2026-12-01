@@ -1,5 +1,8 @@
 package com.github.kr328.clash.ui.home
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.derivedStateOf
 import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.overlay
 import com.github.kr328.clash.ui.components.FloatingSheetShown
@@ -294,11 +297,20 @@ private fun PickerHeader(
     val density = LocalDensity.current
     val requester = remember { FocusRequester() }
 
+    // «×» folds the search at once, but the field keeps its focus until the keyboard has gone: let go together, Gboard
+    // changed its height mid-move, stopped 96 px short of the bottom and its top bar vanished in one frame (F-730).
+    // Back, which hides the keyboard first, never showed it.
+    val imeUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     fun closeSearch() {
-        keyboard?.hide()
-        focus.clearFocus(force = true)
+        if (imeUp) keyboard?.hide() else focus.clearFocus(force = true)
         onCloseSearch()
     }
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) return@LaunchedEffect
+        withTimeoutOrNull(700) { snapshotFlow { imeUp }.first { !it } }
+        focus.clearFocus(force = true)
+    }
+    val fieldShown = searchOpen || imeUp
 
     BackHandler(enabled = searchOpen) { closeSearch() }
     LaunchedEffect(searchOpen, ime, density) {
@@ -410,22 +422,24 @@ private fun PickerHeader(
                     tint = scheme.onSurfaceVariant,
                 )
             }
+            val fieldAlpha by animateFloatAsState(if (searchOpen) 1f else 0f, tween(90), label = "Picker search field opacity")
             AnimatedVisibility(
-                visible = searchOpen,
+                visible = fieldShown,
                 enter = fadeIn(tween(150, delayMillis = 90)),
                 exit = fadeOut(tween(90)),
                 label = "Picker search input",
             ) {
                 Row(
-                    Modifier.fillMaxSize().padding(start = 14.dp),
+                    Modifier.fillMaxSize().graphicsLayer { alpha = fieldAlpha }.padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val hint = stringResource(R.string.proxy_search)
                     BasicTextField(
                         value = query,
-                        onValueChange = onQuery,
+                        onValueChange = { if (searchOpen) onQuery(it) },
                         modifier = Modifier.weight(1f).focusRequester(requester).semantics { contentDescription = hint },
-                        enabled = searchOpen,
+                        // Not read-only while held: a change of it restarts the keyboard's input, as bad as letting go.
+                        enabled = fieldShown,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
