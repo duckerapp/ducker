@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
@@ -447,6 +448,7 @@ internal fun DuckerSheet(
         val imeTo = WindowInsets.imeAnimationTarget
         val bars = WindowInsets.navigationBars
         val status = WindowInsets.statusBars
+        val ride = remember { ImeRide() }
         // Место под панель и её высота без клавиатуры, пиксели.
         var room by remember { mutableFloatStateOf(0f) }
         var natural by remember { mutableFloatStateOf(0f) }
@@ -654,6 +656,8 @@ internal fun DuckerSheet(
                                 }
                             } ?: Modifier,
                         )
+                        // After the height limit: it reads the window's height from its constraints.
+                        .then(if (floating && !tv && expansion == null) Modifier.imeRide(ride, ime, imeFrom, imeTo, bars) else Modifier)
                         .onSizeChanged {
                             height = it.height.toFloat()
 
@@ -908,6 +912,56 @@ private val TvSheetShape = object : Shape {
 
 /** No lift goes higher than a TV's canvas, 540 dp high (`tvCanvas`). */
 private val LIFT_ROOM = 540.dp
+
+/** A floating sheet's height as the keyboard began its move, and that move's ends, pixels ([imeRide]). */
+private class ImeRide {
+    var from = -1
+    var to = -1
+    var start = 0
+    var last = 0
+    /** Its height with no keyboard: where a closing keyboard leaves it, the room left over unused. */
+    var rest = 0
+}
+
+/**
+ * A floating sheet's height carried along the keyboard's own move. Its room came and went by the keyboard's curve, but a
+ * tall sheet gave way only once it met the top: opening, it rose with the keyboard's fastest frames, stopped dead and
+ * then shrank from below; closing, it first grew and only then fell (the owner, 01.12: «резко сокращается … рывком»).
+ * Here its height goes from where it stood to where it ends in step with the keyboard, so its top and bottom arrive
+ * together, as [lag] does for the other sheets (D-135). A filtered list given back as the keyboard leaves grows with it.
+ */
+private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInsets, to: WindowInsets, bars: WindowInsets) =
+    layout { measurable, constraints ->
+        val a = from.getBottom(this)
+        val b = to.getBottom(this)
+        val now = ime.getBottom(this)
+        val nav = bars.getBottom(this)
+        val still = a == b
+        val cap = if (still || !constraints.hasBoundedHeight) {
+            ride.from = -1
+            Constraints.Infinity
+        } else {
+            if (a != ride.from || b != ride.to) {
+                ride.from = a
+                ride.to = b
+                ride.start = ride.last
+            }
+            // The room the sheet will have once the keyboard stands still, or its own height if that is less: led to the
+            // whole room, a closing sheet grew first and fell after as before. The bar under the keyboard is room for
+            // neither: the keyboard's share is counted above it, or the sheet dipped as the keyboard crossed the bar.
+            val room = constraints.maxHeight + maxOf(now, nav) - maxOf(b, nav)
+            val end = if (ride.rest > 0) minOf(room, ride.rest) else room
+            val ride0 = maxOf(a, nav)
+            val ride1 = maxOf(b, nav)
+            val share = if (ride0 == ride1) 1f else ((maxOf(now, nav) - ride0).toFloat() / (ride1 - ride0)).coerceIn(0f, 1f)
+            (ride.start + (end - ride.start) * share).roundToInt().coerceAtLeast(0)
+        }
+        val max = minOf(constraints.maxHeight, cap)
+        val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight.coerceAtMost(max), maxHeight = max))
+        ride.last = placeable.height
+        if (still && now <= nav) ride.rest = placeable.height
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /** Between the field being typed into and a TV keyboard's top. */
 private val LIFT_GAP = 16.dp
