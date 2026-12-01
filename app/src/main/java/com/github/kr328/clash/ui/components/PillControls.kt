@@ -128,12 +128,14 @@ fun PillSegments(
     val positionState = remember { Animatable(selected.toFloat()) }
     val position by positionState.asState()
     LaunchedEffect(selected) { positionState.animateTo(selected.toFloat(), PILL_SPRING) }
-    val pill = if (selectedContainerColor != null) {
-        animateColorAsState(selectedContainerColor, tween(160), label = "Segment fill").value
-    } else chosenFill()
-    val selectedInk = if (selectedContentColor != null) {
-        animateColorAsState(selectedContentColor, tween(160), label = "Segment ink").value
-    } else if (air != null) scheme.onSurface else scheme.onPrimaryContainer
+    // Always animated: called only for a set colour, the state was born red and dropped on the way back, so «Блокировать»
+    // cut in and out instead of fading.
+    val pill = animateColorAsState(selectedContainerColor ?: chosenFill(), tween(160), label = "Segment fill").value
+    val selectedInk = animateColorAsState(
+        selectedContentColor ?: if (air != null) scheme.onSurface else scheme.onPrimaryContainer,
+        tween(160),
+        label = "Segment ink",
+    ).value
     // Пульт (этап 6) входит в переключатель на выбранный сегмент, а не на ближайший к центру.
     val segments = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val tv = LocalTv.current
