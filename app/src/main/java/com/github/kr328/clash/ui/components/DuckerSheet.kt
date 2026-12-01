@@ -431,7 +431,9 @@ internal fun DuckerSheet(
                 }
                 if (!close()) move(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
             } catch (e: CancellationException) {
-                move(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
+                // Closed by itself mid-gesture (a busy sheet's work ending), its exit is already under way: rising
+                // back would cancel it, and the sheet would stay up, never closed.
+                if (shown) move(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
                 throw e
             }
         }
