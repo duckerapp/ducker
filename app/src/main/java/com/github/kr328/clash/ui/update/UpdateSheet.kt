@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.layout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -235,6 +236,110 @@ private fun AirUpdateSheet(
 ) {
     val ask = state.auto == null
     val refused = !ask && state.error == UpdateError.Install && !state.busy
+
+    AirSheet(open, stringResource(R.string.app_update_sheet_title), onDismiss, onClosed) {
+        // Right under the title: the «×»'s 48 dp target already leaves room above, so the sheet's gap is cut by 10 dp.
+        Row(
+            Modifier.layout { measurable, constraints ->
+                val badges = measurable.measure(constraints)
+                val cut = 10.dp.roundToPx()
+                layout(badges.width, badges.height - cut) { badges.place(0, -cut) }
+            },
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            StatusBadge("v${release.version}", strong = true)
+            StatusBadge(formatBytes(release.apk.size))
+            // The file comes through the node, out of the subscription's traffic.
+            if (vpn) StatusBadge(stringResource(R.string.app_update_via_vpn), dot = true)
+        }
+
+        AirNotes(release.notes)
+
+        if (!permitted && !state.busy) {
+            Text(
+                text = stringResource(R.string.app_update_permission),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (state.error != null) {
+            DuckerAlertCard(
+                severity = AlertSeverity.Error,
+                title = stringResource(
+                    when (state.error) {
+                        UpdateError.Download -> R.string.app_update_error_download
+                        UpdateError.Foreign -> R.string.app_update_error_foreign
+                        UpdateError.Install -> R.string.app_update_error_install
+                    },
+                ),
+                text = if (refused) stringResource(R.string.app_update_refused_hint) else null,
+                // What Android said, folded: little to the person, everything to support.
+                detail = state.errorDetail.takeIf { it.isNotBlank() },
+            )
+        }
+
+        if (ask) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = stringResource(R.string.app_update_auto_question), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = stringResource(R.string.app_update_auto_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // The gap to the button is the note's own, smaller than the sheet's: the note belongs to the button.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Android closes the app to replace it and does not let it reopen itself.
+            // One line in every language: the text shrinks rather than wraps.
+            Text(
+                text = stringResource(R.string.app_update_closes),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
+            )
+            SheetButton(
+                text = stringResource(
+                    when {
+                        ask -> R.string.app_update_auto_yes
+                        refused -> R.string.app_update_system_install
+                        state.error == UpdateError.Download && !state.busy -> R.string.retry
+                        else -> R.string.update
+                    },
+                ),
+                busyText = stringResource(if (state.installing) R.string.app_update_installing else R.string.app_update_downloading),
+                busy = state.busy,
+                enabled = true,
+                progress = if (state.installing) 1f else state.progress,
+                onClick = when {
+                    ask -> ({ onAuto(true) })
+                    refused -> onSystemInstall
+                    else -> onInstall
+                },
+            )
+            if (ask) {
+                SheetButton(
+                    text = stringResource(R.string.app_update_auto_no),
+                    busyText = "",
+                    busy = false,
+                    enabled = !state.busy,
+                    onClick = { onAuto(false) },
+                    tonal = true,
+                    tonalColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                )
+            }
+        }
+    }
+}
+
+/** The phone's update sheets in Air whatever the style: a floating sheet with «×» in the title row (as D-606's). */
+@Composable
+private fun AirSheet(open: Boolean, title: String, onDismiss: () -> Unit, onClosed: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val dark = LocalThemeDark.current
     val oled = dark && MaterialTheme.colorScheme.background == Color.Black
     val air = LocalAirPalette.current ?: remember(dark, oled) { airPalette(dark, oled) }
@@ -243,12 +348,11 @@ private fun AirUpdateSheet(
         CompositionLocalProvider(LocalAirPalette provides air) {
             DuckerFloatingSheet(
                 open = open,
-                title = stringResource(R.string.app_update_sheet_title),
+                title = title,
                 busy = false,
                 onDismiss = onDismiss,
                 onClosed = onClosed,
                 titleStyle = MaterialTheme.typography.titleLarge,
-                // As the language sheet's (D-606).
                 titleAction = {
                     Box(
                         Modifier.minimumInteractiveComponentSize().size(34.dp).clip(CircleShape)
@@ -264,104 +368,8 @@ private fun AirUpdateSheet(
                         )
                     }
                 },
-            ) {
-                // Right under the title: the «×»'s 48 dp target already leaves room above, so the sheet's gap is cut by 10 dp.
-                Row(
-                    Modifier.layout { measurable, constraints ->
-                        val badges = measurable.measure(constraints)
-                        val cut = 10.dp.roundToPx()
-                        layout(badges.width, badges.height - cut) { badges.place(0, -cut) }
-                    },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    StatusBadge("v${release.version}", strong = true)
-                    StatusBadge(formatBytes(release.apk.size))
-                    // The file comes through the node, out of the subscription's traffic.
-                    if (vpn) StatusBadge(stringResource(R.string.app_update_via_vpn), dot = true)
-                }
-
-                AirNotes(release.notes)
-
-                if (!permitted && !state.busy) {
-                    Text(
-                        text = stringResource(R.string.app_update_permission),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (state.error != null) {
-                    DuckerAlertCard(
-                        severity = AlertSeverity.Error,
-                        title = stringResource(
-                            when (state.error) {
-                                UpdateError.Download -> R.string.app_update_error_download
-                                UpdateError.Foreign -> R.string.app_update_error_foreign
-                                UpdateError.Install -> R.string.app_update_error_install
-                            },
-                        ),
-                        text = if (refused) stringResource(R.string.app_update_refused_hint) else null,
-                        // What Android said, folded: little to the person, everything to support.
-                        detail = state.errorDetail.takeIf { it.isNotBlank() },
-                    )
-                }
-
-                if (ask) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(text = stringResource(R.string.app_update_auto_question), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = stringResource(R.string.app_update_auto_text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                // The gap to the button is the note's own, smaller than the sheet's: the note belongs to the button.
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Android closes the app to replace it and does not let it reopen itself.
-                    // One line in every language: the text shrinks rather than wraps.
-                    Text(
-                        text = stringResource(R.string.app_update_closes),
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
-                    )
-                    SheetButton(
-                        text = stringResource(
-                            when {
-                                ask -> R.string.app_update_auto_yes
-                                refused -> R.string.app_update_system_install
-                                state.error == UpdateError.Download && !state.busy -> R.string.retry
-                                else -> R.string.update
-                            },
-                        ),
-                        busyText = stringResource(if (state.installing) R.string.app_update_installing else R.string.app_update_downloading),
-                        busy = state.busy,
-                        enabled = true,
-                        progress = if (state.installing) 1f else state.progress,
-                        onClick = when {
-                            ask -> ({ onAuto(true) })
-                            refused -> onSystemInstall
-                            else -> onInstall
-                        },
-                    )
-                    if (ask) {
-                        SheetButton(
-                            text = stringResource(R.string.app_update_auto_no),
-                            busyText = "",
-                            busy = false,
-                            enabled = !state.busy,
-                            onClick = { onAuto(false) },
-                            tonal = true,
-                            tonalColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        )
-                    }
-                }
-            }
+                content = content,
+            )
         }
     }
 }
@@ -434,6 +442,14 @@ private val NOTES_HEIGHT = 280.dp
  */
 @Composable
 fun UpdatedSheet(open: Boolean, updated: Updated, onDismiss: () -> Unit, onClosed: () -> Unit) {
+    if (!LocalTv.current) {
+        AirSheet(open, stringResource(R.string.app_update_done_title, updated.version), onDismiss, onClosed) {
+            AirNotes(updated.notes)
+            SheetButton(text = stringResource(R.string.dismiss), busyText = "", busy = false, enabled = true, onClick = onDismiss)
+        }
+        return
+    }
+
     DuckerSheet(
         open = open,
         title = stringResource(R.string.app_update_done_title, updated.version),
