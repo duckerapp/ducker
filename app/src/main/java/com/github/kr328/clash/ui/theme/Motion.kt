@@ -2,12 +2,9 @@ package com.github.kr328.clash.ui.theme
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -49,19 +46,6 @@ private const val AirPageMs = 300
 private const val AirPageExtraMs = 80
 private val AirPageEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 internal val AirDockColorSpring = airTravelSpring<Color>(AirDockDamping)
-
-private val AirPressSpring = spring<Float>(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMedium,
-    visibilityThreshold = 0.001f,
-)
-
-@Composable
-internal fun airPressScale(interaction: InteractionSource): State<Float> = animateFloatAsState(
-    targetValue = if (interaction.collectIsPressedAsState().value) 0.97f else 1f,
-    animationSpec = AirPressSpring,
-    label = "Air control press",
-)
 
 @Composable
 internal fun airDockStretch(position: () -> Float, scrolling: () -> Boolean): State<Float> {
