@@ -6,7 +6,7 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
-## 1.0.1 — draft
+## 1.1.0 — draft
 
 - Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the
   [Releases](https://github.com/duckerapp/ducker/releases) page and open it. It installs over the app, keeping your
