@@ -6,6 +6,25 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.1.1 — 2026-12-01
+
+- Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the
+  [Releases](https://github.com/duckerapp/ducker/releases) page and open it. It installs over the app, keeping your
+  subscriptions and settings.
+- On phones that hide the gesture line (MIUI and others), the Air dock no longer sits on the very bottom edge.
+- Air has a new look on phones. Home has a redesigned connection card and power button, and the dock moves
+  between tabs. Profiles, Proxies, Settings, Features, the welcome screen, and the update and alert panels
+  have been redesigned too.
+- In Air, choose a palette or a flat or wavy traffic bar under Settings → Appearance. Use “DUCKER title” to
+  hide the wordmark on Home. Providers can hide it with the `ducker-wordmark: off` header.
+- The VPN handles quick starts and stops and network switches on Android 8 and 9 more reliably.
+- Node choices stay with the right subscription. If you save a configuration edit during a subscription
+  update, your edit is kept.
+- Failed update checks no longer report that the app is up to date. Valid install prompts survive an app
+  restart, and changing the offered release clears the old prompt.
+- The “Autostart” description now explains that it applies after a phone restart. If an app update interrupts
+  the VPN, it still comes back automatically.
+
 ## 1.1.0 — 2026-12-01
 
 - Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the
