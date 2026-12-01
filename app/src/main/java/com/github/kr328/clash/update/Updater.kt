@@ -76,9 +76,13 @@ data class UpdateState(
     val busy: Boolean
         get() = progress != null || installing
 
-    /** An error belongs to the release it happened with: another release starts clean, its file not yet downloaded. */
+    /**
+     * An error, a pending confirmation and «installing» belong to the release they came with: another release starts
+     * clean, its file not yet downloaded. An attempt still finishing for the old one is cancelled by the refresh.
+     */
     internal fun offering(release: Release?): UpdateState =
-        if (release?.code == this.release?.code) copy(release = release) else copy(release = release, error = null, errorDetail = "")
+        if (release?.code == this.release?.code) copy(release = release)
+        else copy(release = release, installing = false, error = null, errorDetail = "", confirm = null)
 }
 
 /**
@@ -370,10 +374,10 @@ object Updater {
     fun status(intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
 
-        // A late answer about a release no longer offered: its dialog or its error would land on the new one. Its
-        // «installing» is cleared unless the new one's own attempt runs. A fresh process has no offer and takes it.
-        val offered = _state.value.release?.code
-        if (offered != null && offered != store.installing) {
+        // A late answer about a release no longer offered, or withdrawn: its dialog or its error would land on the new
+        // one. Its «installing» is cleared unless the new one's own attempt runs. A fresh process reads the offer anew.
+        val offered = _state.value.release?.code ?: pick()?.code
+        if (offered != store.installing) {
             if (installJob?.isActive != true) _state.update { it.copy(installing = false) }
 
             return

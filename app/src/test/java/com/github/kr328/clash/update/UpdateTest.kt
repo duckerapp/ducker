@@ -125,6 +125,10 @@ class UpdateTest {
         assertNull(next.error)
         assertEquals("", next.errorDetail)
         assertNull(refused.offering(null).error)
+
+        val confirming = UpdateState(release = Release("1", 60, emptyMap(), arm), installing = true, confirm = android.content.Intent())
+        assertNull(confirming.offering(Release("2", 61, emptyMap(), arm)).confirm)
+        assertFalse(confirming.offering(null).installing)
     }
 
     @Test
