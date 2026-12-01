@@ -929,8 +929,12 @@ private class ImeRide {
     var to = -1
     var start = 0
     var last = 0
-    /** Its height with no keyboard: where a closing keyboard leaves it, the room left over unused. */
-    var rest = 0
+    /**
+     * Its content's own height, where a closing keyboard leaves it: measured whenever the keyboard stands still and the
+     * content falls short of its room, or at least that room when it fills it. Taken only with no keyboard, it went
+     * stale as a pasted link grew the field: the sheet shrank to the old height and sprang back (the owner, 01.12).
+     */
+    var natural = 0
 }
 
 /**
@@ -960,7 +964,7 @@ private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInset
             // whole room, a closing sheet grew first and fell after as before. The bar under the keyboard is room for
             // neither: the keyboard's share is counted above it, or the sheet dipped as the keyboard crossed the bar.
             val room = constraints.maxHeight + maxOf(now, nav) - maxOf(b, nav)
-            val end = if (ride.rest > 0) minOf(room, ride.rest) else room
+            val end = if (ride.natural > 0) minOf(room, ride.natural) else room
             val ride0 = maxOf(a, nav)
             val ride1 = maxOf(b, nav)
             val share = if (ride0 == ride1) 1f else ((maxOf(now, nav) - ride0).toFloat() / (ride1 - ride0)).coerceIn(0f, 1f)
@@ -969,7 +973,10 @@ private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInset
         val max = minOf(constraints.maxHeight, cap)
         val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight.coerceAtMost(max), maxHeight = max))
         ride.last = placeable.height
-        if (still && now <= nav) ride.rest = placeable.height
+        if (still) {
+            ride.natural = if (placeable.height < constraints.maxHeight) placeable.height
+            else maxOf(ride.natural, placeable.height)
+        }
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
