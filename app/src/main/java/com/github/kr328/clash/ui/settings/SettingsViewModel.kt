@@ -143,6 +143,10 @@ class SettingsViewModel : ViewModel() {
                 )
             }
 
+            // At once, and the service's answers merged in after: a palette or switch picked while the service was
+            // asked was taken back by this snapshot, read before it.
+            _state.update { loaded.copy(coreVersion = it.coreVersion, debugLog = it.debugLog, profileStack = it.profileStack) }
+
             // The mihomo release our core branch stands on, the same as in the User-Agent; the owner asked for
             // the version without the build hash (D-525). The override is asked of the service, where the
             // native library is already loaded (F-5).
@@ -155,7 +159,7 @@ class SettingsViewModel : ViewModel() {
             // Что задал провайдер — чтобы показать рядом с выбором стека (D-122).
             val profileStack = runCatching { withClash { queryProfileNetwork(null) }.stack }.getOrDefault("")
 
-            _state.value = loaded.copy(coreVersion = core, debugLog = debugLog, profileStack = profileStack)
+            _state.update { it.copy(coreVersion = core, debugLog = debugLog, profileStack = profileStack) }
         }
     }
 
