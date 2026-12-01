@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import com.github.kr328.clash.ui.theme.overlay
 import androidx.compose.animation.AnimatedVisibility
@@ -1031,19 +1033,24 @@ internal fun SheetField(
             },
         )
 
-        if (value.isNotEmpty() && enabled && compactEdit) {
+        // Kept while the field is off (a download under way), only faded: dropped, it gave its room to the text, and a
+        // long link wrapped anew and jumped (the owner, 01.12).
+        val clearShown by animateFloatAsState(if (enabled) 1f else 0f, tween(150), label = "Field clear")
+        val clearOff = if (enabled) Modifier else Modifier.clearAndSetSemantics {}
+        if (value.isNotEmpty() && compactEdit) {
             Box(
-                Modifier.padding(start = 8.dp).size(24.dp).clip(CircleShape)
-                    .clickable(role = Role.Button) { onValue("") },
+                Modifier.padding(start = 8.dp).size(24.dp).alpha(clearShown).then(clearOff).clip(CircleShape)
+                    .clickable(enabled = enabled, role = Role.Button) { onValue("") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Symbols.Close, stringResource(R.string.clear), Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
             }
-        } else if (value.isNotEmpty() && enabled) {
+        } else if (value.isNotEmpty()) {
             // On the pane glass a small glass circle, as far from the field's end as from its top.
             PaneIconButton(
                 onClick = { onValue("") },
-                modifier = if (glassPanesOn()) Modifier.padding(end = 6.dp) else Modifier,
+                modifier = (if (glassPanesOn()) Modifier.padding(end = 6.dp) else Modifier).alpha(clearShown).then(clearOff),
+                enabled = enabled,
                 glassSize = GLASS_CLEAR_BUTTON,
             ) {
                 Icon(
