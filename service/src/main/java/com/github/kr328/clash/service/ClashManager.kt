@@ -3,6 +3,7 @@ package com.github.kr328.clash.service
 import com.github.kr328.clash.service.store.UserRulesStore
 import kotlinx.coroutines.sync.withLock
 import com.github.kr328.clash.service.clash.module.configLoadLock
+import com.github.kr328.clash.service.clash.module.coreProfile
 import android.content.Context
 import com.github.kr328.clash.common.util.backgroundScope
 import com.github.kr328.clash.common.log.Log
@@ -47,6 +48,7 @@ class ClashManager(private val context: Context) : IClashManager,
             Clash.reset()
 
             previewLoaded = null
+            coreProfile = null
         } finally {
             configLoadLock.unlock()
         }
@@ -148,6 +150,7 @@ class ClashManager(private val context: Context) : IClashManager,
             keepGlobalOffDirect(active)
 
             previewLoaded = stamp
+            coreProfile = active
 
             true
         }.getOrElse {
@@ -225,7 +228,7 @@ class ClashManager(private val context: Context) : IClashManager,
             // loses its record at the next load (ConfigurationModule).
             if (!it) return@also
 
-            val current = store.activeProfile ?: return@also
+            val current = coreProfile ?: return@also
 
             runBlocking { SelectionDao().setSelected(Selection(current, group, name)) }
         }

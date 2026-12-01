@@ -33,6 +33,13 @@ import java.util.*
  */
 internal val configLoadLock = Mutex()
 
+/**
+ * The subscription whose config is in the core, set under [configLoadLock]. A pick is saved under it: the active one
+ * changes before its config has loaded, and a pick made from the screen of the one before overwrote the new one's.
+ */
+@Volatile
+internal var coreProfile: UUID? = null
+
 class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadException>(service) {
     data class LoadException(val message: String)
 
@@ -144,6 +151,7 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                     // Marked only once in the core: after a failed load the core keeps the previous
                     // subscription, and the next good load of this one is still a switch (D-461).
                     loaded = current
+                    coreProfile = current
                     loadedTemplate = provider.template
 
                     // Only a group of this config that refuses the pick: the other template mode's groups keep theirs.
