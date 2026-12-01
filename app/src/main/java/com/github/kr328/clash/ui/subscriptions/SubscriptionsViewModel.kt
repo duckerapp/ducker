@@ -304,11 +304,12 @@ class SubscriptionsViewModel : ViewModel() {
 
     fun showAdd(show: Boolean) {
         // Closing keeps the link, the error and the key on the sheet while it slides away: [addClosed] clears them.
-        _state.update { if (show) it.copy(adding = true, addError = "", added = false) else it.copy(adding = false) }
+        _state.update { if (show) it.reopened(addedLink).copy(adding = true, addError = "", added = false) else it.copy(adding = false) }
     }
 
     /** The add sheet has left the screen. */
     fun addClosed() {
+        addedLink = null
         _state.update {
             if (it.adding) it
             else it.copy(input = "", given = null, addError = "", addKey = "", addKeyShown = false, linked = false, added = false)
@@ -533,7 +534,10 @@ class SubscriptionsViewModel : ViewModel() {
         result.onSuccess {
             _state.update {
                 // With the sheet open its link stays until it has gone (addClosed); without, nothing will clear it later.
-                if (it.adding) it.copy(busy = false, adding = false, added = true, toPower = uuid.takeIf { toPower })
+                if (it.adding) {
+                    addedLink = it.input
+                    it.copy(busy = false, adding = false, added = true, toPower = uuid.takeIf { toPower })
+                }
                 else it.copy(busy = false, input = "", given = null, linked = false, toPower = uuid.takeIf { toPower })
             }
         }
@@ -543,6 +547,9 @@ class SubscriptionsViewModel : ViewModel() {
 
     private var addJob: Job? = null
     private var addUuid: UUID? = null
+
+    /** The link a success left on the open sheet for its slide away; [showAdd] drops it if «+» comes back first. */
+    private var addedLink: String? = null
 
     /**
      * Окно закрыли, пока подписка грузится: провайдер может молчать дольше минуты, и держать
@@ -1273,6 +1280,14 @@ internal fun SubscriptionsState.keyOf(given: InstallLink?, previous: InstallLink
 }
 
 /** The key saved with [raw]: a key a link brought goes only with that link, not with one typed over it. */
+/**
+ * The add sheet opened again while the last success still slides away (its `onClosed`, which clears, then never comes):
+ * the added link would wait in the field for a second «Добавить», a duplicate. A link given since stays.
+ */
+internal fun SubscriptionsState.reopened(addedLink: String?): SubscriptionsState =
+    if (!added || addedLink == null || input != addedLink) this
+    else copy(input = "", given = null, addKey = "", addKeyShown = false, linked = false)
+
 internal fun SubscriptionsState.addedKey(raw: String): String? =
     addKey.trim().takeIf { it.isNotEmpty() && (it != given?.key || given.link == raw) }
 
