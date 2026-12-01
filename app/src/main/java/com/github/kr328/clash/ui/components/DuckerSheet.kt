@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.components
 
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -450,6 +452,7 @@ internal fun DuckerSheet(
         val bars = WindowInsets.navigationBars
         val status = WindowInsets.statusBars
         val ride = remember { ImeRide() }
+        val sizeSpring = remember { SizeSpring() }
         // Место под панель и её высота без клавиатуры, пиксели.
         var room by remember { mutableFloatStateOf(0f) }
         var natural by remember { mutableFloatStateOf(0f) }
@@ -733,6 +736,12 @@ internal fun DuckerSheet(
                             else if (airSheetFill != null) Modifier.background(airSheetFill)
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, sheetShape)
                             else Modifier.background(MaterialTheme.colorScheme.background, sheetShape),
+                        )
+                        // Inside the surface, which clips: the content keeps its own size and the sheet's edge moves.
+                        .then(
+                            if (floating && !tv && expansion == null) Modifier.sizeSpring(sizeSpring, scope) {
+                                imeFrom.getBottom(density) == imeTo.getBottom(density)
+                            } else Modifier,
                         ),
                 ) {
                     // Ручка — знак, что панель тянется. Пульту тянуть нечем: на телевизоре на её месте поле.
@@ -964,6 +973,54 @@ private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInset
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
+/** The floating sheet's shown height while it springs to its content's ([sizeSpring]), pixels. */
+private class SizeSpring {
+    val height = Animatable(0f)
+    var target = -1
+    var springing = false
+}
+
+/**
+ * A floating sheet's height springs to a sudden change of its content while the keyboard stands still: «Очистить» gave
+ * the whole node list back at once, and the sheet grew to it in one frame (the owner, 01.12: «да», make it smooth).
+ * Changes of a frame or two pixels (the content's own folds) pass straight, or retarget a running spring; while the
+ * keyboard moves the height follows the content at once, [imeRide] carrying it with the keyboard.
+ */
+private fun Modifier.sizeSpring(spring: SizeSpring, scope: CoroutineScope, still: () -> Boolean) =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val content = placeable.height
+        if (content != spring.target) {
+            val from = spring.target
+            spring.target = content
+            when {
+                from < 0 || !still() -> {
+                    spring.springing = false
+                    scope.launch { spring.height.snapTo(content.toFloat()) }
+                }
+                spring.springing || abs(content - from) > SIZE_JUMP.roundToPx() -> {
+                    if (!spring.springing) {
+                        spring.springing = true
+                        scope.launch { spring.height.snapTo(from.toFloat()) }
+                    }
+                    scope.launch {
+                        spring.height.animateTo(content.toFloat(), SizeSpringSpec)
+                        if (spring.target == content) spring.springing = false
+                    }
+                }
+                else -> scope.launch { spring.height.snapTo(content.toFloat()) }
+            }
+        } else if (spring.springing && !still()) {
+            spring.springing = false
+            scope.launch { spring.height.snapTo(content.toFloat()) }
+        }
+        val shown = if (spring.springing) spring.height.value.roundToInt() else content
+        val height = shown.coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(placeable.width, height) { placeable.place(0, 0) }
+    }
+
+private val SIZE_JUMP = 24.dp
+private val SizeSpringSpec = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
 private const val KEYBOARD_LEAVE_MS = 700L
 
 /** Between the field being typed into and a TV keyboard's top. */
