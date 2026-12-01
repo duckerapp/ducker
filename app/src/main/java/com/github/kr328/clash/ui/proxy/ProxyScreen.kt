@@ -229,6 +229,7 @@ fun ProxyScreen(
     val air = LocalAirPalette.current
     val light = !LocalThemeDark.current
     val columns = if (LocalDensity.current.fontScale > 1.15f) 1 else 2
+    val tv = LocalTv.current
     val scope = rememberCoroutineScope()
     // The groups unrolling or rolling up now ([Fold]), their jobs, and the rows' measured height.
     val folds = remember { mutableStateMapOf<String, Fold>() }
@@ -325,7 +326,8 @@ fun ProxyScreen(
             if (air != null || searchable) add(rowMeasure.search.toFloat())
             groups.forEachIndexed { index, group ->
                 val fold = if (query.isBlank()) folds[group.name] else null
-                val open = query.isNotBlank() || ((index == 0) != (group.name in flipped))
+                // Phones start with every group closed (the owner, 01.12); the TV keeps the first open for the remote's way down.
+                val open = query.isNotBlank() || ((index == 0 && tv) != (group.name in flipped))
                 val rows = fold?.rows ?: if (open) (group.proxies.size + columns - 1) / columns else 0
                 add((rowMeasure.headers[group.name] ?: header).toFloat())
                 for (i in 0 until rows) add(fold?.let { (it.shown - i * row).coerceIn(0f, row.toFloat()) } ?: row.toFloat())
@@ -428,7 +430,6 @@ fun ProxyScreen(
     // С пульта строка не выезжает (D-158): только путала бы, пока ходишь по узлам. Стоит на своём
     // месте в начале списка; фокус пришёл на неё — список сам доезжает до начала.
     val keys by rememberUpdatedState(tvKeys())
-    val tv = LocalTv.current
     // Столбец, по которому пульт идёт вниз и вверх (D-161): из правого — по правому, из левого —
     // по левому. С шапки группы и с ряда на ряд (вправо с последней звёздочки) — в левый.
     val column = remember { intArrayOf(0) }
@@ -572,7 +573,7 @@ fun ProxyScreen(
                         // Свёрнуто по умолчанию, кроме первой группы: у провайдера их бывает пять,
                         // а узлов в каждой под десяток — развёрнутый список не помещается на экран.
                         // При поиске группы раскрыты: свёрнутый список прятал бы найденное.
-                        val open = query.isNotBlank() || ((index == 0) != (group.name in flipped))
+                        val open = query.isNotBlank() || ((index == 0 && tv) != (group.name in flipped))
                         val rows = group.proxies.chunked(columns)
                         val fold = if (query.isBlank()) folds[group.name] else null
                         val visibleRows = when {
