@@ -19,10 +19,11 @@ import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 
-class NetworkObserveModule(service: Service) : Module<Network>(service) {
+/** Its events are the best network after each change, null with none: Android 8–9 is handed it (TunService). */
+class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     private val connectivity = service.getSystemService<ConnectivityManager>()!!
     private val store = ServiceStore(service)
-    private val networks: Channel<Network> = Channel(Channel.UNLIMITED)
+    private val networks: Channel<Network?> = Channel(Channel.UNLIMITED)
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -72,7 +73,7 @@ class NetworkObserveModule(service: Service) : Module<Network>(service) {
             notifyDnsChange()
             notifyNetworkChange()
 
-            networks.trySend(network)
+            networks.trySend(bestNetwork)
         }
 
         override fun onLost(network: Network) {
@@ -81,7 +82,7 @@ class NetworkObserveModule(service: Service) : Module<Network>(service) {
             notifyDnsChange()
             notifyNetworkChange()
 
-            networks.trySend(network)
+            networks.trySend(bestNetwork)
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
@@ -95,7 +96,7 @@ class NetworkObserveModule(service: Service) : Module<Network>(service) {
             notifyDnsChange()
             notifyNetworkChange()
 
-            networks.trySend(network)
+            networks.trySend(bestNetwork)
         }
 
         // Android's own check of the network, which fails too when the Private DNS server does not answer (D-528).

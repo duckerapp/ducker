@@ -173,9 +173,10 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                         true
                     }
                     // Android 8–9 as CMFA did it (D-482); from 10 the system follows the default network itself.
-                    // The event is read on every version, or nothing drains the module's queue.
+                    // The event is read on every version, or nothing drains the module's queue. It is the best network
+                    // left: the one an event was about could be the network just lost. None — the system's default.
                     network.onEvent {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) setUnderlyingNetworks(arrayOf(it))
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) setUnderlyingNetworks(it?.let { n -> arrayOf(n) })
 
                         false
                     }
