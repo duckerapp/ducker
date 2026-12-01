@@ -513,6 +513,8 @@ class HomeViewModel : ViewModel() {
     fun stopTrafficPolling() {
         polling?.cancel()
         polling = null
+        // The VPN may go down and up while the screen is away, unseen by the poll: its start is read again on return.
+        startedAt = 0L
     }
 
     fun startTrafficPolling(context: Context) {
