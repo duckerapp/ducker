@@ -1,6 +1,4 @@
-// Модуль существует только ради генерации baseline profile (этап 8.1): он запускает
-// приложение на подключённом устройстве, записывает, какие классы и методы нужны на
-// старте, и кладёт результат в app/src/meta/generated/baselineProfiles. В APK не попадает.
+// Generates the Startup and Baseline Profiles used by the app. The test module stays out of the APK.
 plugins {
     id("com.android.test")
     id("androidx.baselineprofile")
@@ -40,7 +38,7 @@ android {
 baselineProfile {
     // Устройствами Gradle не управляет. Саму задачу generate…BaselineProfile руками не запускать:
     // она ставит сборку на все подключённые устройства и стирает на них данные приложения (F-86).
-    // Профиль снимает scripts/baseline-profile.sh — на одном названном эмуляторе.
+    // Use baselineprofile/generate.sh to collect both profiles on one named emulator.
     useConnectedDevices = true
 }
 

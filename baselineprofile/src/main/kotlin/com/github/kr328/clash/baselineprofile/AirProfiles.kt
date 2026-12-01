@@ -1,5 +1,6 @@
 package com.github.kr328.clash.baselineprofile
 
+import android.os.Build
 import android.widget.EditText
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
@@ -7,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Condition
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -18,60 +20,55 @@ import java.net.ServerSocket
 import java.util.regex.Pattern
 import kotlin.concurrent.thread
 
-/**
- * Сценарий, по которому снимается baseline profile: первый запуск, добавление подписки,
- * включение VPN и обход экранов, куда человек заходит в первые минуты.
- *
- * Профиль нужен именно за этим — чтобы ART скомпилировал заранее то, что выполняется на
- * старте и при первых нажатиях, а не интерпретировал.
- *
- * Без подписки приложение показывает приветствие и вкладки не листает (D-98), поэтому
- * сценарий добавляет проверочную подписку сам и сам же её раздаёт, с того же устройства:
- * сервер на компьютере не нужен. Каждый шаг ждёт свой экран и роняет тест, если его нет, —
- * молча пройти мимо значит снять пустой профиль.
- *
- * Запускать только на эмуляторе, скриптом `scripts/baseline-profile.sh`: данные приложения
- * стираются (F-86).
- */
-class StartupProfile {
+/** Run with baselineprofile/generate.sh on a disposable emulator: fixture setup clears app data. */
+class AirProfiles {
     @get:Rule
     val rule = BaselineProfileRule()
 
     @Test
-    fun startup() {
-        // Имя пакета обычно передаёт плагин, но полагаться только на него нельзя:
-        // при запуске теста напрямую аргумента нет, а имя у нас всё равно одно.
+    fun collectProfiles() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val target = InstrumentationRegistry.getArguments().getString("targetAppId")
             ?: "app.ducker.android"
+        val device = UiDevice.getInstance(instrumentation)
+        // The connected Home timer emits accessibility updates every second.
+        Configurator.getInstance().waitForIdleTimeout = 1_000
 
-        val server = serveSubscription()
-        var fresh = true
+        check(device.executeShellCommand("pm clear $target").trim() == "Success") {
+            "Could not clear the app before collecting profiles."
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            device.executeShellCommand("pm grant $target android.permission.POST_NOTIFICATIONS")
+            device.executeShellCommand("cmd locale set-app-locales $target --locales en")
+        }
 
-        try {
-            rule.collect(packageName = target, includeInStartupProfile = true) {
-                if (fresh) {
-                    fresh = false
+        rule.collect(packageName = target, outputFilePrefix = "welcome", includeInStartupProfile = true) {
+            launchFromHome()
+            need(By.text("Add subscription"))
+        }
 
-                    // Первый проход — с чистых данных, что бы ни стояло на эмуляторе: приветствие
-                    // и первое добавление подписки тоже должны попасть в профиль.
-                    device.executeShellCommand("pm clear $target")
-                    device.executeShellCommand("pm grant $target android.permission.POST_NOTIFICATIONS")
-                    // Подписи сценарий ищет по-английски, какой бы язык ни стоял в системе.
-                    device.executeShellCommand("cmd locale set-app-locales $target --locales en")
+        serveSubscription().use { server ->
+            val link = "http://${ownAddress()}:${server.localPort}/sub.yaml"
+            var imported = false
+            rule.collect(packageName = target, outputFilePrefix = "air-tour", includeInStartupProfile = false) {
+                launchFromHome()
+                if (!imported) {
+                    addSubscription(link)
+                    imported = true
                 }
-
-                pressHome()
-                startActivityAndWait()
-
-                if (device.wait(Until.hasObject(By.text("Add subscription")), 3_000)) {
-                    addSubscription("http://${ownAddress()}:${server.localPort}/sub.yaml")
-                }
-
                 tour()
             }
-        } finally {
-            server.close()
+
+            rule.collect(packageName = target, outputFilePrefix = "subscribed", includeInStartupProfile = true) {
+                launchFromHome()
+                need(By.desc("Connect"))
+            }
         }
+    }
+
+    private fun MacrobenchmarkScope.launchFromHome() {
+        pressHome()
+        startActivityAndWait()
     }
 
     /** Первое добавление — тем же путём, что у человека: кнопка, ссылка в поле, «Добавить». */
@@ -90,14 +87,13 @@ class StartupProfile {
         val width = device.displayWidth
         val middle = device.displayHeight / 2
 
-        // The dock is narrower than the screen and its width follows the labels: reach a tab by its label.
-        fun home() = device.findObject(By.text("Home"))?.click()
-
-        // Листание пальцем — основной способ переключать вкладки (D-76). Код листалки и
-        // жестов должен попасть в профиль: без него первый же свайп идёт интерпретатором.
-        fun nextTab() {
+        fun nextTab(tab: String, mark: BySelector) {
             device.waitForIdle()
-            device.swipe(width * 5 / 6, middle, width / 6, middle, 8)
+            // Start below the Hero button, whose drag handler consumes horizontal gestures.
+            val y = middle * 3 / 2
+            device.swipe(width * 5 / 6, y, width / 6, y, 8)
+            if (!device.wait(Until.hasObject(mark), 5_000)) tap(By.desc(tab))
+            need(mark)
         }
 
         // Ленивый список подтягивает свои пути отдельно от всего остального.
@@ -106,49 +102,42 @@ class StartupProfile {
             repeat(2) { device.swipe(width / 2, middle / 2, width / 2, middle + middle / 2, 8); device.waitForIdle() }
         }
 
-        // Главная. Первое включение VPN: Android спрашивает разрешение, а приложение следом
-        // предлагает разрешить работу в фоне — эту панель закрывает «назад».
-        reach(By.desc("Connect")) { home() }
-        reach(By.desc("Disconnect")) {
-            device.findObject(By.desc("Connect"))?.click()
-            device.wait(Until.findObject(By.res("android:id/button1")), 2_000)?.click()
-
-            if (device.wait(Until.hasObject(By.text("Keep the VPN running")), 4_000)) device.pressBack()
-        }
+        connectVpn()
+        restartUiWithVpn()
 
         // «Прокси»: прокрутка, замер задержек и выбор узла.
-        // The tab starts its own check when it opens (D-401): the button reads «Checking…» until it ends.
-        reach(By.desc(Pattern.compile("Check.*"))) { nextTab() }
-        device.wait(Until.gone(By.desc(CHECKING)), 20_000)
+        // The check is shown in an open group. A later pass may restore the group's expanded state.
+        val group = named("Main")
+        nextTab("Proxies", group)
+        val groupCheck = By.desc(CHECKING_OR_CHECK)
+        if (!device.hasObject(groupCheck)) reach(groupCheck) { tap(group) }
         scroll()
+        check(device.wait(Until.gone(By.desc(CHECKING)), 20_000)) { "Automatic check did not finish. ${seen()}" }
         tap(By.desc("Check"))
         device.wait(Until.hasObject(By.desc(CHECKING)), 2_000)
         check(device.wait(Until.gone(By.desc(CHECKING)), 20_000)) { "Замер задержек не закончился. ${seen()}" }
         // Имя выбранного узла стоит на экране дважды — на карточке и в шапке группы. Берём
         // невыбранный: от прошлого прохода выбор остаётся, а нажатие на шапку группу сворачивает.
-        val node = checkNotNull(NODES.map(::named).firstOrNull { device.findObjects(it).size == 1 }) {
+        val chosen = checkNotNull(NODES.take(2).firstOrNull { device.findObjects(named(it)).size == 1 }) {
             "Нет невыбранного узла. ${seen()}"
         }
+        val node = named(chosen)
         tap(node)
         check(device.wait(Condition<UiDevice, Boolean> { it.findObjects(node).size > 1 }, 10_000)) {
             "Узел не выбрался. ${seen()}"
         }
 
-        // «Подписки»: правка и «Мои правила». On a phone the card's pencil is a round button named only for TalkBack.
-        reach(By.desc("Edit")) { nextTab() }
+        val actions = By.desc("Actions")
+        nextTab("Profiles", actions)
+        tap(actions)
         reach(By.text("My rules")) { tap(By.desc("Edit")) }
         reach(By.text("Add rule")) { tap(By.text("My rules")) }
         device.pressBack()
-        need(By.desc("Edit"))
+        need(actions)
 
-        reach(By.desc("Settings")) { home() }
+        reach(By.desc("Settings")) { tap(By.desc("Home")) }
 
-        // Quick node selection: the sheet opens from the node row on Home, which shows the node
-        // chosen above. Only up the list: a pull down at its top would drag the sheet closed.
-        reach(By.text("All nodes")) { tap(node) }
-        device.swipe(width / 2, middle + middle / 2, width / 2, middle, 8)
-        tap(By.text("Close"))
-        need(By.desc("Settings"))
+        pickFromHome(chosen)
 
         // Настройки открываются шестерёнкой в шапке главной; «Приложения» — на странице «Connection».
         reach(By.text("Connection")) { tap(By.desc("Settings")) }
@@ -162,7 +151,76 @@ class StartupProfile {
         need(By.text("Connection"))
         device.pressBack()
 
-        reach(By.desc("Connect")) { device.findObject(By.desc("Disconnect"))?.click() }
+        tap(By.desc("Disconnect"))
+        need(By.desc("Connect"))
+        check(device.wait(Until.gone(CONNECTED_TIMER), 10_000)) { "VPN did not disconnect. ${seen()}" }
+    }
+
+    private fun MacrobenchmarkScope.connectVpn() {
+        tap(By.desc("Connect"))
+        val allow = By.res("android:id/button1")
+        val preamble = By.text("Android will now ask about VPN")
+        val permission = device.wait(Condition<UiDevice, Boolean> {
+            it.hasObject(preamble) || it.hasObject(allow) || it.hasObject(CONNECTED_TIMER)
+        }, 15_000)
+        check(permission) { "VPN consent or connection did not appear. ${seen()}" }
+        if (device.hasObject(preamble)) {
+            tap(By.text("Continue"))
+            tap(allow)
+        } else {
+            device.findObject(allow)?.click()
+        }
+
+        val backgroundTip = By.text("Keep the VPN running")
+        if (device.wait(Until.hasObject(backgroundTip), 4_000)) {
+            device.pressBack()
+            check(device.wait(Until.gone(backgroundTip), 10_000)) { "VPN tip did not close. ${seen()}" }
+        }
+        need(CONNECTED_TIMER)
+    }
+
+    private fun MacrobenchmarkScope.restartUiWithVpn() {
+        val service = "$packageName:background"
+        val servicePid = device.executeShellCommand("pidof $service").trim()
+        check(servicePid.isNotEmpty()) { "VPN service process is missing." }
+
+        // AndroidX stops the package between passes. Restart just the UI here while the tunnel is up.
+        pressHome()
+        check(device.wait(Condition<UiDevice, Boolean> {
+            it.executeShellCommand("am kill $packageName")
+            it.executeShellCommand("pidof $packageName").isBlank()
+        }, 10_000)) { "The UI process did not stop." }
+        check(device.executeShellCommand("pidof $service").trim() == servicePid) { "VPN service stopped with the UI." }
+        startActivityAndWait()
+        need(CONNECTED_TIMER)
+    }
+
+    private fun MacrobenchmarkScope.pickFromHome(currentNode: String) {
+        val sheet = By.text("All nodes")
+        reach(sheet) { tap(named(currentNode)) }
+        need(named(NODES.first()))
+
+        // Use tile bounds so the swipe starts inside the grid and the sheet handle stays untouched.
+        val visible = device.findObjects(FIXTURE_NODES).mapNotNull { tile ->
+            runCatching { tile.text.trim('\u2068', '\u2069') to tile.visibleBounds }.getOrNull()
+        }.filterNot { (_, bounds) -> bounds.isEmpty }
+        check(visible.isNotEmpty()) { "No test nodes are visible in the Home picker. ${seen()}" }
+        val first = visible.minBy { it.second.centerY() }.second
+        val last = visible.maxBy { it.second.centerY() }.second
+        check(last.centerY() > first.centerY()) { "Picker has fewer than two visible rows. ${seen()}" }
+        device.swipe(last.centerX(), last.centerY(), last.centerX(), first.centerY(), 12)
+
+        val visibleBefore = visible.map { it.first }.toSet()
+        val next = checkNotNull(device.wait(Condition<UiDevice, String?> { screen ->
+            screen.findObjects(FIXTURE_NODES).firstNotNullOfOrNull { tile ->
+                runCatching { tile.text.trim('\u2068', '\u2069') }.getOrNull()
+                    ?.takeUnless { it == currentNode || it in visibleBefore }
+            }
+        }, 5_000)) { "No new node became visible after scrolling the Home picker. ${seen()}" }
+        tap(named(next))
+        check(device.wait(Until.gone(sheet), 10_000)) { "Home picker did not close after selecting a node. ${seen()}" }
+        need(By.desc("Settings"))
+        need(named(next))
     }
 
     private fun MacrobenchmarkScope.need(what: BySelector, timeout: Long = 10_000) =
@@ -200,15 +258,23 @@ class StartupProfile {
     }
 
     /** Подписи с экрана — в сообщение об ошибке: по ним видно, где сценарий разошёлся с приложением. */
-    private fun MacrobenchmarkScope.seen() = "На экране: " + device.findObjects(By.text(Pattern.compile(".+")))
-        .mapNotNull { runCatching { it.text }.getOrNull() }.joinToString(" | ")
+    private fun MacrobenchmarkScope.seen(): String {
+        val anyLabel = Pattern.compile(".+")
+        val texts = device.findObjects(By.text(anyLabel)).mapNotNull { runCatching { it.text }.getOrNull() }
+        val descriptions = device.findObjects(By.desc(anyLabel))
+            .mapNotNull { runCatching { it.contentDescription }.getOrNull() }
+        return "On screen: " + (texts + descriptions).distinct().joinToString(" | ")
+    }
 }
 
 /** Подпись кружка замера, пока замер идёт. */
 private val CHECKING = Pattern.compile("Checking.*")
+private val CHECKING_OR_CHECK = Pattern.compile("Check.*")
+private val CONNECTED_TIMER = By.text(Pattern.compile("[0-9]+:[0-9]{2}:[0-9]{2}"))
 
 private val NODES = listOf("🇩🇪 Frankfurt", "🇳🇱 Amsterdam", "🇫🇮 Helsinki", "🇺🇸 New York")
-    .flatMap { city -> (1..3).map { "$city $it" } }
+    .flatMap { city -> (1..6).map { "$city $it" } }
+private val FIXTURE_NODES = By.text(Pattern.compile(NODES.joinToString("|") { "⁨?${Pattern.quote(it)}⁩?" }))
 
 /** A node's name on screen: the app wraps names in direction isolates (`String.isolated()`), not everywhere. */
 private fun named(name: String): BySelector =
