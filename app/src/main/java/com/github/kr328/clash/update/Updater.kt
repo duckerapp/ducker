@@ -18,6 +18,7 @@ import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -102,6 +103,10 @@ object Updater {
 
     private var checkJob: Job? = null
     private var installJob: Job? = null
+
+    /** The release [installJob] downloads and installs. */
+    @Volatile
+    private var installCode = 0L
 
     /** The download in flight is the one in advance: keep the file for the person's tap, do not install. */
     @Volatile
@@ -190,7 +195,7 @@ object Updater {
     }
 
     /** One check from start to finish. */
-    private fun refresh(manual: Boolean) {
+    private suspend fun refresh(manual: Boolean) {
         // Канал могли сменить — сначала то, что уже лежит на телефоне.
         val known = pick()
 
@@ -227,6 +232,10 @@ object Updater {
                 },
             )
         }
+
+        // A download for a release no longer offered stops before its file goes: deleted under the
+        // open stream, the file came out empty and the download began again or failed.
+        installJob?.takeIf { it.isActive && installCode != release?.code }?.cancelAndJoin()
 
         // Скачанное под прежние выпуски больше не нужно.
         dir.listFiles()?.filter { release == null || it != file(release) }?.forEach { it.delete() }
@@ -281,6 +290,7 @@ object Updater {
         installJob?.takeIf { it.isActive }?.let { return it }
 
         prefetchOnly = prefetch
+        installCode = release.code
 
         return Global.launch {
             _state.update { it.copy(progress = 0f, installing = false, error = null, errorDetail = "") }
