@@ -619,7 +619,8 @@ fun ProxyScreen(
                         // only the rows that can be seen stay in the list ([Fold.rows]).
                         itemsIndexed(
                             visibleRows,
-                            key = { i, _ -> "${group.name}-$i" },
+                            // Its own prefix: "${name}-$i" of a group named "header-a" was the header key of "a-0".
+                            key = { i, _ -> "row-${group.name}-$i" },
                             contentType = { i, _ ->
                                 if (air == null) null else if (i == visibleRows.lastIndex) AirGroupPart.LastRow else AirGroupPart.Row
                             },
