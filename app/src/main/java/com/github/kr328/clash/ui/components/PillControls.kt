@@ -1,5 +1,9 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -131,11 +135,18 @@ fun PillSegments(
     // Always animated: called only for a set colour, the state was born red and dropped on the way back, so «Блокировать»
     // cut in and out instead of fading.
     val pill = animateColorAsState(selectedContainerColor ?: chosenFill(), tween(160), label = "Segment fill").value
-    val selectedInk = animateColorAsState(
+    val plainInk = animateColorAsState(
         selectedContentColor ?: if (air != null) scheme.onSurface else scheme.onPrimaryContainer,
         tween(160),
         label = "Segment ink",
     ).value
+    // Air: a choice in its own colour («Блокировать») takes it as the pill arrives, by the pill's distance from it over
+    // the last segment of the ride, not on a clock: the 160 ms fade had turned red long before the pill came (the
+    // owner, 01.12). Kept once the colour goes, so it also fades out as the pill leaves.
+    val tint = remember { SegmentTint() }
+    if (air != null && selectedContainerColor != null) tint.set(selected, selectedContainerColor, selectedContentColor)
+    val tinted by remember { derivedStateOf { tint.share(positionState.value) } }
+    val selectedInk = if (air != null && tint.at >= 0) lerp(scheme.onSurface, tint.ink, tinted) else plainInk
     // Пульт (этап 6) входит в переключатель на выбранный сегмент, а не на ближайший к центру.
     val segments = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val tv = LocalTv.current
@@ -253,8 +264,23 @@ fun PillSegments(
             // ради этого сегменты незачем.
             .drawBehind {
                 val (left, width) = pillSpan(spans, position)
-                if (airColors != null && selectedContainerColor == null) {
-                    drawAirSegmentPill(airColors, airDark, Offset(left, 0f), Size(width, size.height))
+                if (airColors != null && (selectedContainerColor == null || tint.at >= 0)) {
+                    val share = tint.share(position)
+                    val plain = 1f - share
+                    if (plain >= 1f) drawAirSegmentPill(airColors, airDark, Offset(left, 0f), Size(width, size.height))
+                    else if (plain > 0f) {
+                        // Faded as one, so the shadow does not show through the pill.
+                        tint.layer.alpha = plain
+                        drawContext.canvas.saveLayer(size.toRect().inflate(size.height), tint.layer)
+                        drawAirSegmentPill(airColors, airDark, Offset(left, 0f), Size(width, size.height))
+                        drawContext.canvas.restore()
+                    }
+                    if (share > 0f) drawRoundRect(
+                        color = tint.fill.copy(alpha = tint.fill.alpha * share),
+                        topLeft = Offset(left, 0f),
+                        size = Size(width, size.height),
+                        cornerRadius = CornerRadius(size.height / 2f),
+                    )
                     return@drawBehind
                 }
                 drawRoundRect(
@@ -490,6 +516,26 @@ internal fun positionAt(spans: FloatArray, x: Float): Float {
         if (x >= minOf(a, b) && x <= maxOf(a, b)) return i + (x - a) / (b - a)
     }
     return if (abs(x - middle(0)) < abs(x - middle(count - 1))) 0f else (count - 1).toFloat()
+}
+
+/** Air: the segment with its own colour, kept after it is left so the colour can go with the pill. */
+private class SegmentTint {
+    var at = -1
+        private set
+    var fill = Color.Unspecified
+        private set
+    var ink = Color.Unspecified
+        private set
+    val layer = Paint()
+
+    fun set(index: Int, fill: Color, ink: Color?) {
+        at = index
+        this.fill = fill
+        this.ink = ink ?: fill
+    }
+
+    /** 1 with the pill on the coloured segment, 0 a segment or more away. */
+    fun share(position: Float): Float = if (at < 0) 0f else (1f - abs(position - at)).coerceIn(0f, 1f)
 }
 
 private val PILL_SPRING = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
