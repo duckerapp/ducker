@@ -109,6 +109,11 @@ To withdraw an offered release, review/revert the feed change and synchronize bo
 Do not lower version codes or replace signed files. Already installed copies stay until
 a higher-code fixed release arrives; announce the remedy in the next release notes.
 
+Version 1.0.0 cannot fall back to Android's installer when MIUI refuses its install session,
+and its update sheet shows the offered release's notes. While people may still be on 1.0.0,
+start both changelog entries with a line such as: "Xiaomi, Redmi and POCO on 1.0.0: if the
+update does not install, download the APK from the Releases page and open it."
+
 ## First public release
 
 - Review outgoing branches, tags, submodules, commit identity, screenshots, APK certificate

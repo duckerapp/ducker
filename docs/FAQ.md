@@ -343,6 +343,10 @@ ducker updates itself: there is no need to download each new version by hand.
   press "Update". After the installation the VPN comes back by itself.
 - The first time, Android asks to allow installs from this source: turn it on and go back — the
   update continues by itself.
+- If Xiaomi, Redmi or POCO refuses the install, ducker offers "Install through Android". Version
+  1.0.0 cannot do that: download the APK from [Releases](https://github.com/duckerapp/ducker/releases)
+  (`arm64-v8a`, or `armeabi-v7a` on older phones) and open it. It installs over the app, keeping
+  your subscriptions and settings.
 - Download ahead: ⚙ Settings → "Download updates in advance". New versions then download over
   Wi-Fi by themselves; the notification "ducker … is ready to install" opens the update, and
   Android asks to confirm the install. Until it is installed, the notification comes back every
