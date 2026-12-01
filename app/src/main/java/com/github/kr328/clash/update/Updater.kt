@@ -194,17 +194,20 @@ object Updater {
 
         store.checkedAt = System.currentTimeMillis()
 
-        // The address answered that there is no such file: nothing is published there. That is
+        // Every address answered that there is no such file: nothing is published. That is
         // an answer, not a failed check — otherwise builds made before the first published
-        // release would report an error to someone who has the latest version.
-        var absent = false
+        // release would report an error to someone who has the latest version. One 404 among
+        // timeouts proves nothing: the feed may sit on an address that did not answer.
+        var missing = 0
         val mirrors = runCatching { parseFeed(store.feed).mirrors }.getOrDefault(emptyList())
-        val fresh = (BuildConfig.UPDATE_URLS.split(',') + mirrors).firstNotNullOfOrNull { url ->
+        val urls = BuildConfig.UPDATE_URLS.split(',') + mirrors
+        val fresh = urls.firstNotNullOfOrNull { url ->
             // Ответ не того вида — тот же отказ: идём к следующему адресу.
             runCatching { fetchText(url).also(::parseFeed) }
-                .onFailure { if (it is FileNotFoundException) absent = true }
+                .onFailure { if (it is FileNotFoundException) missing++ }
                 .getOrNull()
         }
+        val absent = missing == urls.size
 
         if (fresh != null) store.feed = fresh
 
