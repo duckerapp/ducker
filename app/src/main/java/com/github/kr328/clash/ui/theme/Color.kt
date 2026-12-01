@@ -56,6 +56,8 @@ internal data class AirTint(
      * #1B1B1B a step of 0.001 moves a channel by about half a level; the cool hues take 0.009, the owner's pick after 0.007.
      */
     val darkTheme: Float = 0.009f,
+    /** The light theme's [chroma]: the cool hues a touch above Chocolate's (the owner, 01.12: «немножко совсем»). */
+    val lightTheme: Float = chroma,
 ) {
     private val cosHue = cos(Math.toRadians(hue.toDouble())).toFloat()
     private val sinHue = sin(Math.toRadians(hue.toDouble())).toFloat()
@@ -96,13 +98,16 @@ internal data class AirTint(
 internal fun airTint(palette: String): AirTint? = when (palette) {
     // One strength for every tinted palette (the owner, 30.11: «всем … по 0,012»). Chocolate after Mocha: milk and dark
     // chocolate sit at 50–57° in OKLCH, a touch redder than Mocha's coffee 60°.
-    // In dark the warm Chocolate shows at 0.0025, where the cool hues looked bare (the owner, 01.12): they take 0.009.
+    // In dark the warm Chocolate shows at 0.0025, where the cool hues looked bare (the owner, 01.12): they take 0.009, and
+    // in light 0.0135 to Chocolate's 0.012.
     SettingsStore.PALETTE_CHOCOLATE -> AirTint(50f, 0.012f, darkTheme = 0.0025f)
-    SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f)
-    SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f)
-    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.012f)
+    SettingsStore.PALETTE_SAGE -> AirTint(152f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
+    SettingsStore.PALETTE_MIST -> AirTint(252f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
+    SettingsStore.PALETTE_LAVENDER -> AirTint(300f, 0.012f, lightTheme = COOL_LIGHT_CHROMA)
     else -> null
 }
+
+private const val COOL_LIGHT_CHROMA = 0.0135f
 
 /** A fixed Air gray in the chosen palette; Neutral, or outside Air, as it is. */
 internal fun AirPalette?.tone(color: Color): Color = this?.tint?.invoke(color) ?: color
@@ -255,7 +260,8 @@ internal fun airPalette(dark: Boolean, oled: Boolean, tint: AirTint? = null): Ai
     // (the owner, 01.12: «сильновато на темной»): the dark theme's dark grays take the palette's [AirTint.darkTheme]; its
     // light inks keep theirs. [AirTint.vivid] keeps the whole share, so samples, the petal and the tinted button stay as
     // they are.
-    return if (tint == null) gray else gray.tinted(if (dark) tint.copy(darkShare = tint.darkTheme / tint.chroma) else tint)
+    return if (tint == null) gray
+    else gray.tinted(if (dark) tint.copy(darkShare = tint.darkTheme / tint.chroma) else tint.copy(chroma = tint.lightTheme))
 }
 
 private fun neutralPalette(dark: Boolean, oled: Boolean): AirPalette {
