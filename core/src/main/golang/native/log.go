@@ -29,7 +29,7 @@ func init() {
 				continue
 			}
 
-			cPayload := C.CString(msg.Payload)
+			cPayload := C.CString(logcatPayload(msg.Payload))
 
 			switch msg.LogLevel {
 			case log.INFO:

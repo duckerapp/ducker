@@ -28,3 +28,19 @@ func TestLogcatForwarded(t *testing.T) {
 		}
 	}
 }
+
+func TestLogcatPayloadHidesLinkSecrets(t *testing.T) {
+	cases := map[string]string{
+		`[Provider] sub pull error: Get "https://panel.example/api/sub/TOKEN?key=SECRET": EOF`: `[Provider] sub pull error: Get "https://panel.example/…": EOF`,
+		`failed to parse Location header "https://user:pw@cdn.example:8443/s/TOKEN": bad`:      `failed to parse Location header "https://cdn.example:8443/…": bad`,
+		`[DNS] https://dns.example/dns-query/ID failed: timeout`:                               `[DNS] https://dns.example/… failed: timeout`,
+		`vless://uuid@node.example:443?security=reality#name`:                                  `vless://node.example:443/…`,
+		`[DNS] tls://1.1.1.1:853 failed: timeout`:                                              `[DNS] tls://1.1.1.1:853 failed: timeout`,
+		`[TCP] 172.19.0.1:40000 --> example.com:443 match Match`:                               `[TCP] 172.19.0.1:40000 --> example.com:443 match Match`,
+	}
+	for in, want := range cases {
+		if got := logcatPayload(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
