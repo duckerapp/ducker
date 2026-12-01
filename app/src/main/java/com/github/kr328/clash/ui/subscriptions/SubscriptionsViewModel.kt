@@ -238,15 +238,19 @@ class SubscriptionsViewModel : ViewModel() {
     /** The «Нет ответа» deadline of the screen's own update; ends with it, so it can time out no later attempt. */
     private var watchdog: Job? = null
 
+    /** The latest [refresh]: an older one that ends after it, a list read before a delete, is dropped. */
+    private var refreshes = 0
+
     fun refresh(context: Context) {
         viewModelScope.launch {
+            val generation = ++refreshes
             val order = withContext(Dispatchers.IO) { AppStore(context).profileOrder }
             val favorites = withContext(Dispatchers.IO) { SettingsStore(context).favoriteProfiles }
                 .mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
             val all = runCatching { withProfile { queryAll() } }
-            manual = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
+            val read = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
             val outOfSpace = all.isFailure && withContext(Dispatchers.IO) { context.outOfSpace }
-            val profiles = manual.shown(favorites)
+            val profiles = read.shown(favorites)
 
             val sendHwid = withContext(Dispatchers.IO) { ServiceStore(context).sendHwid }
             val listed = profiles.mapTo(HashSet()) { it.uuid.toString() }
@@ -257,6 +261,9 @@ class SubscriptionsViewModel : ViewModel() {
 
                 profiles.associate { it.uuid to rules.read(it.uuid).size }
             }
+
+            if (generation != refreshes) return@launch
+            manual = read
 
             // An update that ended while the screen was not listening: from the shade, on schedule, or while the app
             // was in the background. Its end replaces «Обновляю…» or an older failure (D-436).
