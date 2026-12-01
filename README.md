@@ -68,8 +68,6 @@ ducker comes in two styles: **Air**, light or dark, and **DUCKER Glass** (beta),
   <img src="docs/images/en/glass-power.gif" width="240" alt="In DUCKER Glass, the button lights up when tapped. A glass ripple transitions the card as the VPN turns on">
 </p>
 
-<p align="center"><sub>Air: the theme changes as a wave across the screen. DUCKER Glass: a glass ripple transitions the card as the VPN turns on.</sub></p>
-
 ## Features
 
 **Every day**

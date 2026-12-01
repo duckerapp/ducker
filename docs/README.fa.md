@@ -73,8 +73,6 @@ ducker دو سبک دارد: **Air** روشن یا تیره، و **DUCKER Glass*
   <img src="images/en/glass-power.gif" width="240" alt="روشن کردن VPN در DUCKER Glass: دکمه زیر لمس روشن می‌شود و موجی شیشه‌ای کارت را به حالت تازه می‌برد">
 </p>
 
-<p align="center"><sub>Air: تم مثل موجی روی صفحه عوض می‌شود. DUCKER Glass: با روشن شدن VPN، موجی شیشه‌ای کارت را به حالت تازه می‌برد.</sub></p>
-
 <a id="features"></a>
 
 ## امکانات
