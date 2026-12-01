@@ -235,7 +235,7 @@
     <string name="stack_mode">Pila de red</string>
     <string name="stack_mode_hint">Por defecto, lo decide la configuración del proveedor. system usa menos memoria y es más rápido para una sola descarga; mips es más reciente y gestiona mejor muchas conexiones simultáneas</string>
     <string name="auto_restart">Inicio automático</string>
-    <string name="auto_restart_hint">Vuelve a activar la VPN tras reiniciar el teléfono o actualizar la aplicación</string>
+    <string name="auto_restart_hint">Vuelve a activar la VPN tras reiniciar el teléfono</string>
     <string name="always_on">VPN siempre activada</string>
     <string name="always_on_hint">Inicia la VPN en cuanto arranca el teléfono. “Inicio automático” actúa más tarde: puede tardar uno o dos minutos en teléfonos lentos. En los ajustes de VPN, toca ⚙ junto a ducker y activa “VPN siempre activada”.</string>
     <string name="always_on_enabled">Activada: Android inicia la VPN en cuanto arranca el teléfono</string>
@@ -734,7 +734,7 @@
     <string name="settings_background_settings">Ajustes de ducker</string>
     <string name="settings_background_allowed">Permitido</string>
     <string name="settings_always_on_short">En los ajustes de Android</string>
-    <string name="settings_auto_restart_short">Tras reiniciar o actualizar la app</string>
+    <string name="settings_auto_restart_short">Tras reiniciar</string>
     <string name="settings_traffic_short">Se aplica al reconectar</string>
     <string name="settings_lock_short">Protege el enlace y la config</string>
     <string name="settings_disguise_short">Icono de calculadora</string>

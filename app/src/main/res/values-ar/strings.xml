@@ -235,7 +235,7 @@
     <string name="stack_mode">مكدس الشبكة</string>
     <string name="stack_mode_hint">افتراضيًا، يحدد ملف إعدادات مزوّد الخدمة ذلك. يستهلك system ذاكرة أقل وهو أسرع عند تنزيل ملف واحد؛ أما mips فأحدث ويتعامل بشكل أفضل مع اتصالات كثيرة في وقت واحد</string>
     <string name="auto_restart">التشغيل التلقائي</string>
-    <string name="auto_restart_hint">إعادة تشغيل VPN بعد إعادة تشغيل الهاتف أو تحديث التطبيق</string>
+    <string name="auto_restart_hint">إعادة تشغيل VPN بعد إعادة تشغيل الهاتف</string>
     <string name="always_on">شبكة VPN قيد التشغيل دائمًا</string>
     <string name="always_on_hint">يشغّل VPN فور بدء تشغيل الهاتف، بينما يتأخر «التشغيل التلقائي» قليلًا، وقد يستغرق دقيقة أو دقيقتين على الهواتف البطيئة. في إعدادات VPN، اضغط ⚙ بجانب ducker وفعّل «شبكة VPN قيد التشغيل دائمًا».</string>
     <string name="always_on_enabled">مفعّل: يشغّل Android اتصال VPN فور بدء تشغيل الهاتف</string>
@@ -749,7 +749,7 @@
     <string name="settings_background_settings">إعدادات ducker</string>
     <string name="settings_background_allowed">مسموح</string>
     <string name="settings_always_on_short">في إعدادات Android</string>
-    <string name="settings_auto_restart_short">بعد إعادة التشغيل أو تحديث التطبيق</string>
+    <string name="settings_auto_restart_short">بعد إعادة التشغيل</string>
     <string name="settings_traffic_short">يسري بعد إعادة الاتصال</string>
     <string name="settings_lock_short">يحمي الرابط والإعداد</string>
     <string name="settings_disguise_short">أيقونة الآلة الحاسبة</string>

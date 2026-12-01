@@ -235,7 +235,7 @@
     <string name="stack_mode">پشته شبکه</string>
     <string name="stack_mode_hint">به‌طور پیش‌فرض، کانفیگ ارائه‌دهنده تصمیم می‌گیرد. system حافظه کمتری مصرف می‌کند و برای دانلود یک فایل سریع‌تر است؛ mips جدیدتر است و اتصالات هم‌زمان زیاد را بهتر مدیریت می‌کند</string>
     <string name="auto_restart">اجرای خودکار</string>
-    <string name="auto_restart_hint">روشن کردن دوباره VPN پس از راه‌اندازی مجدد گوشی یا به‌روزرسانی برنامه</string>
+    <string name="auto_restart_hint">روشن کردن دوباره VPN پس از راه‌اندازی مجدد گوشی</string>
     <string name="always_on">VPN همیشه روشن</string>
     <string name="always_on_hint">به محض روشن شدن گوشی، VPN را راه‌اندازی می‌کند؛ «اجرای خودکار» دیرتر عمل می‌کند — در گوشی‌های کند یک یا دو دقیقه بعد. در تنظیمات VPN، روی ⚙ کنار ducker بزنید و «VPN همیشه روشن» را فعال کنید.</string>
     <string name="always_on_enabled">روشن: Android به محض روشن شدن گوشی، VPN را راه‌اندازی می‌کند</string>
@@ -730,7 +730,7 @@
     <string name="settings_background_settings">تنظیمات ducker</string>
     <string name="settings_background_allowed">مجاز</string>
     <string name="settings_always_on_short">در تنظیمات اندروید</string>
-    <string name="settings_auto_restart_short">پس از راه‌اندازی دوباره یا به‌روزرسانی برنامه</string>
+    <string name="settings_auto_restart_short">پس از راه‌اندازی دوباره</string>
     <string name="settings_traffic_short">پس از اتصال دوباره اعمال می‌شود</string>
     <string name="settings_lock_short">از پیوند و پیکربندی محافظت می‌کند</string>
     <string name="settings_disguise_short">آیکون ماشین‌حساب</string>

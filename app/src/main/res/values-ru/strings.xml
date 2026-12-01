@@ -251,7 +251,7 @@
     <string name="stack_mode">Сетевой стек</string>
     <string name="stack_mode_hint">По умолчанию решает конфиг провайдера. system экономнее по памяти и быстрее в один поток, mips новее и лучше держит много соединений разом</string>
     <string name="auto_restart">Автозапуск</string>
-    <string name="auto_restart_hint">Включать VPN после перезагрузки телефона или обновления приложения</string>
+    <string name="auto_restart_hint">Включать VPN после перезагрузки телефона</string>
     <string name="always_on">Постоянный VPN</string>
     <string name="always_on_hint">Включает VPN сразу при запуске телефона; автозапуск срабатывает позже — на слабых телефонах через минуту-две. В настройках VPN нажмите ⚙ у ducker и включите постоянный VPN.</string>
     <string name="always_on_enabled">Включён: Android включает VPN сразу при запуске телефона</string>
@@ -761,7 +761,7 @@
     <string name="settings_background_settings">Настройки ducker</string>
     <string name="settings_background_allowed">Разрешена</string>
     <string name="settings_always_on_short">В настройках Android</string>
-    <string name="settings_auto_restart_short">После перезагрузки или обновления</string>
+    <string name="settings_auto_restart_short">После перезагрузки</string>
     <string name="settings_traffic_short">После переподключения</string>
     <string name="settings_lock_short">Ссылка и конфиг под защитой</string>
     <string name="settings_disguise_short">Иконка калькулятора</string>

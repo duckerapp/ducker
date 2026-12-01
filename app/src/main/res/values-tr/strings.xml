@@ -235,7 +235,7 @@
     <string name="stack_mode">Ağ yığını</string>
     <string name="stack_mode_hint">Varsayılan olarak sağlayıcınızın yapılandırması belirler. system daha az bellek kullanır ve tek dosya indirmede daha hızlıdır; mips daha yenidir ve çok sayıda bağlantıyı daha iyi yönetir</string>
     <string name="auto_restart">Otomatik başlat</string>
-    <string name="auto_restart_hint">Telefon yeniden başlatıldıktan veya uygulama güncellendikten sonra VPN bağlantısını yeniden açar</string>
+    <string name="auto_restart_hint">Telefon yeniden başlatıldıktan sonra VPN bağlantısını yeniden açar</string>
     <string name="always_on">Her zaman açık VPN</string>
     <string name="always_on_hint">Telefon açılır açılmaz VPN bağlantısını başlatır. “Otomatik başlat” daha sonra devreye girer; yavaş telefonlarda bir iki dakika sürebilir. VPN ayarlarında ducker yanındaki ⚙ simgesine dokunup “Her zaman açık VPN” seçeneğini açın.</string>
     <string name="always_on_enabled">Açık: Android telefon açılır açılmaz VPN bağlantısını başlatır</string>
@@ -729,7 +729,7 @@
     <string name="settings_background_settings">ducker ayarları</string>
     <string name="settings_background_allowed">İzin verildi</string>
     <string name="settings_always_on_short">Android ayarlarında</string>
-    <string name="settings_auto_restart_short">Yeniden başlatma veya uygulama güncellemesinden sonra</string>
+    <string name="settings_auto_restart_short">Yeniden başlatmadan sonra</string>
     <string name="settings_traffic_short">Yeniden bağlanınca geçerli</string>
     <string name="settings_lock_short">Bağlantı ve yapılandırma korunur</string>
     <string name="settings_disguise_short">Hesap makinesi simgesi</string>

@@ -235,7 +235,7 @@
     <string name="stack_mode">Stack jaringan</string>
     <string name="stack_mode_hint">Secara bawaan, konfigurasi penyedia yang menentukan. system memakai lebih sedikit memori dan lebih cepat untuk satu unduhan; mips lebih baru dan lebih baik menangani banyak koneksi sekaligus</string>
     <string name="auto_restart">Mulai otomatis</string>
-    <string name="auto_restart_hint">Aktifkan kembali VPN setelah ponsel dimulai ulang atau aplikasi diperbarui</string>
+    <string name="auto_restart_hint">Aktifkan kembali VPN setelah ponsel dimulai ulang</string>
     <string name="always_on">VPN selalu aktif</string>
     <string name="always_on_hint">Memulai VPN segera setelah ponsel menyala. “Mulai otomatis” bekerja lebih lambat, bisa satu atau dua menit pada ponsel lambat. Di pengaturan VPN, ketuk ⚙ di samping ducker lalu aktifkan “VPN selalu aktif”.</string>
     <string name="always_on_enabled">Aktif: Android memulai VPN segera setelah ponsel menyala</string>
@@ -724,7 +724,7 @@
     <string name="settings_background_settings">Setelan ducker</string>
     <string name="settings_background_allowed">Diizinkan</string>
     <string name="settings_always_on_short">Di setelan Android</string>
-    <string name="settings_auto_restart_short">Setelah mulai ulang atau pembaruan aplikasi</string>
+    <string name="settings_auto_restart_short">Setelah mulai ulang</string>
     <string name="settings_traffic_short">Berlaku setelah sambung ulang</string>
     <string name="settings_lock_short">Melindungi tautan dan konfigurasi</string>
     <string name="settings_disguise_short">Ikon kalkulator</string>

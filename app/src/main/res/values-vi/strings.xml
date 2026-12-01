@@ -235,7 +235,7 @@
     <string name="stack_mode">Ngăn xếp mạng</string>
     <string name="stack_mode_hint">Mặc định theo cấu hình của nhà cung cấp. system dùng ít bộ nhớ hơn và nhanh hơn khi tải một tệp; mips mới hơn và xử lý tốt hơn khi có nhiều kết nối cùng lúc</string>
     <string name="auto_restart">Tự khởi động</string>
-    <string name="auto_restart_hint">Bật lại VPN sau khi khởi động lại điện thoại hoặc cập nhật ứng dụng</string>
+    <string name="auto_restart_hint">Bật lại VPN sau khi khởi động lại điện thoại</string>
     <string name="always_on">VPN luôn bật</string>
     <string name="always_on_hint">Khởi động VPN ngay khi điện thoại bật; “Tự khởi động” sẽ chạy muộn hơn, có thể sau một đến hai phút trên điện thoại chậm. Trong cài đặt VPN, nhấn ⚙ cạnh ducker rồi bật “VPN luôn bật”.</string>
     <string name="always_on_enabled">Đã bật: Android khởi động VPN ngay khi điện thoại bật</string>
@@ -724,7 +724,7 @@
     <string name="settings_background_settings">Cài đặt ducker</string>
     <string name="settings_background_allowed">Đã cho phép</string>
     <string name="settings_always_on_short">Trong cài đặt Android</string>
-    <string name="settings_auto_restart_short">Sau khi khởi động lại hoặc cập nhật ứng dụng</string>
+    <string name="settings_auto_restart_short">Sau khi khởi động lại</string>
     <string name="settings_traffic_short">Áp dụng sau khi kết nối lại</string>
     <string name="settings_lock_short">Bảo vệ liên kết và cấu hình</string>
     <string name="settings_disguise_short">Biểu tượng máy tính</string>

@@ -262,7 +262,7 @@
     <string name="stack_mode">Network stack</string>
     <string name="stack_mode_hint">By default, the provider\'s config decides. system uses less memory and is faster for a single download; mips is newer and handles many connections better</string>
     <string name="auto_restart">Autostart</string>
-    <string name="auto_restart_hint">Turn the VPN back on after a phone restart or app update</string>
+    <string name="auto_restart_hint">Turn the VPN back on after a phone restart</string>
     <string name="always_on">Always-on VPN</string>
     <string name="always_on_hint">Starts the VPN as soon as the phone boots; Autostart kicks in later — a minute or two on slow phones. In VPN settings, tap ⚙ next to ducker and turn on Always-on VPN.</string>
     <string name="always_on_enabled">On: Android starts the VPN as soon as the phone boots</string>
@@ -766,7 +766,7 @@
     <string name="settings_background_settings">ducker settings</string>
     <string name="settings_background_allowed">Allowed</string>
     <string name="settings_always_on_short">In Android settings</string>
-    <string name="settings_auto_restart_short">After a reboot or app update</string>
+    <string name="settings_auto_restart_short">After a reboot</string>
     <string name="settings_traffic_short">Applies after reconnecting</string>
     <string name="settings_lock_short">Protects the link and config</string>
     <string name="settings_disguise_short">Calculator icon</string>

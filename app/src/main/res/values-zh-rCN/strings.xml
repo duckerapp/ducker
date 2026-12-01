@@ -235,7 +235,7 @@
     <string name="stack_mode">网络栈</string>
     <string name="stack_mode_hint">默认由服务商的配置决定。system 占用内存更少、单线程下载更快；mips 更新，适合多连接场景</string>
     <string name="auto_restart">自动启动</string>
-    <string name="auto_restart_hint">手机重启或应用更新后自动重新开启 VPN</string>
+    <string name="auto_restart_hint">手机重启后自动重新开启 VPN</string>
     <string name="always_on">始终开启的 VPN</string>
     <string name="always_on_hint">手机一开机就立即启动 VPN；而“自动启动”会稍晚一些（在较慢的手机上可能要等一两分钟）。请在系统 VPN 设置中点击 ducker 旁的 ⚙，开启“始终开启的 VPN”。</string>
     <string name="always_on_enabled">已开启：Android 会在手机开机时立即启动 VPN</string>
@@ -724,7 +724,7 @@
     <string name="settings_background_settings">ducker 设置</string>
     <string name="settings_background_allowed">已允许</string>
     <string name="settings_always_on_short">在 Android 设置中</string>
-    <string name="settings_auto_restart_short">重启或应用更新后</string>
+    <string name="settings_auto_restart_short">重启后</string>
     <string name="settings_traffic_short">重新连接后生效</string>
     <string name="settings_lock_short">保护链接和配置</string>
     <string name="settings_disguise_short">计算器图标</string>
