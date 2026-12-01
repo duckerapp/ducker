@@ -27,28 +27,28 @@
     }
   },
   "beta": {
-    "version": "1.1.0",
-    "code": 62,
+    "version": "1.1.1",
+    "code": 63,
     "minSdk": 26,
     "notes": {
-      "en": "• Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the Releases page and open it. It installs over the app, keeping your subscriptions and settings.\n• Air has a new look on phones. Home has a redesigned connection card and power button, and the dock moves between tabs. Profiles, Proxies, Settings, Features, the welcome screen, and the update and alert panels have been redesigned too.\n• In Air, choose a palette or a flat or wavy traffic bar under Settings → Appearance. Use “DUCKER title” to hide the wordmark on Home. Providers can hide it with the ducker-wordmark: off header.\n• The VPN handles quick starts and stops and network switches on Android 8 and 9 more reliably.\n• Node choices stay with the right subscription. If you save a configuration edit during a subscription update, your edit is kept.\n• Failed update checks no longer report that the app is up to date. Valid install prompts survive an app restart, and changing the offered release clears the old prompt.\n• The “Autostart” description now explains that it applies after a phone restart. If an app update interrupts the VPN, it still comes back automatically.",
-      "ru": "• Xiaomi, Redmi и POCO на 1.0.0: если обновление не ставится, скачайте APK со страницы выпусков и откройте его. Он встанет поверх приложения, подписки и настройки останутся.\n• Air на телефонах обновился. На главной изменились карточка подключения и кнопка включения, а док плавно переключает вкладки. Изменились также «Подписки», «Прокси», «Настройки», «Возможности», экран приветствия, окна обновлений и предупреждений.\n• В Air в разделе «Настройки» → «Оформление» можно выбрать палитру и форму полосы трафика: ровную или волной. Переключатель «Надпись DUCKER» скрывает надпись на главной. Провайдер может скрыть её заголовком ducker-wordmark: off.\n• VPN надёжнее отрабатывает быстрое включение и выключение, а также смену сети на Android 8 и 9.\n• Выбор узла сохраняется для нужной подписки. Если сохранить правку конфигурации во время обновления подписки, правка останется.\n• При сбое проверки обновлений приложение больше не сообщает, что установлена последняя версия. Актуальный запрос на установку сохраняется после перезапуска приложения, а при смене предлагаемой версии прежний запрос убирается.\n• В описании «Автозапуска» теперь сказано, что он срабатывает после перезагрузки телефона. Если VPN прервётся при обновлении приложения, он по-прежнему включится сам."
+      "en": "• Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the Releases page and open it. It installs over the app, keeping your subscriptions and settings.\n• On phones that hide the gesture line (MIUI and others), the Air dock no longer sits on the very bottom edge.\n• Air has a new look on phones. Home has a redesigned connection card and power button, and the dock moves between tabs. Profiles, Proxies, Settings, Features, the welcome screen, and the update and alert panels have been redesigned too.\n• In Air, choose a palette or a flat or wavy traffic bar under Settings → Appearance. Use “DUCKER title” to hide the wordmark on Home. Providers can hide it with the ducker-wordmark: off header.\n• The VPN handles quick starts and stops and network switches on Android 8 and 9 more reliably.\n• Node choices stay with the right subscription. If you save a configuration edit during a subscription update, your edit is kept.\n• Failed update checks no longer report that the app is up to date. Valid install prompts survive an app restart, and changing the offered release clears the old prompt.\n• The “Autostart” description now explains that it applies after a phone restart. If an app update interrupts the VPN, it still comes back automatically.",
+      "ru": "• Xiaomi, Redmi и POCO на 1.0.0: если обновление не ставится, скачайте APK со страницы выпусков и откройте его. Он встанет поверх приложения, подписки и настройки останутся.\n• На телефонах со скрытой полоской жестов (MIUI и другие) док Air больше не прижимается к самому краю экрана.\n• Air на телефонах обновился. На главной изменились карточка подключения и кнопка включения, а док плавно переключает вкладки. Изменились также «Подписки», «Прокси», «Настройки», «Возможности», экран приветствия, окна обновлений и предупреждений.\n• В Air в разделе «Настройки» → «Оформление» можно выбрать палитру и форму полосы трафика: ровную или волной. Переключатель «Надпись DUCKER» скрывает надпись на главной. Провайдер может скрыть её заголовком ducker-wordmark: off.\n• VPN надёжнее отрабатывает быстрое включение и выключение, а также смену сети на Android 8 и 9.\n• Выбор узла сохраняется для нужной подписки. Если сохранить правку конфигурации во время обновления подписки, правка останется.\n• При сбое проверки обновлений приложение больше не сообщает, что установлена последняя версия. Актуальный запрос на установку сохраняется после перезапуска приложения, а при смене предлагаемой версии прежний запрос убирается.\n• В описании «Автозапуска» теперь сказано, что он срабатывает после перезагрузки телефона. Если VPN прервётся при обновлении приложения, он по-прежнему включится сам."
     },
     "apk": {
       "arm64-v8a": {
-        "sha256": "9b211a2fd90911891772493ab01ad35b3cedb3ca97f03b7f6911328be2991ffd",
+        "sha256": "55268b943b72b8ed4bccdc9dbaea7340feec806695d8baaaf16c8cd9df757c8a",
         "size": 79519879,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.1.0/ducker-1.1.0-arm64-v8a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.1.0/ducker-1.1.0-arm64-v8a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.1.1/ducker-1.1.1-arm64-v8a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.1.1/ducker-1.1.1-arm64-v8a.apk"
         ]
       },
       "armeabi-v7a": {
-        "sha256": "1a9109856fbf3017699d2a8b4f85bb8b2c6b42d55eccd5685070f3b1ceebe22e",
+        "sha256": "f96ecff10dddb9157e5a91988d857752e026a4f9d906d38cb106bdd38b49a995",
         "size": 75152395,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.1.0/ducker-1.1.0-armeabi-v7a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.1.0/ducker-1.1.0-armeabi-v7a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.1.1/ducker-1.1.1-armeabi-v7a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.1.1/ducker-1.1.1-armeabi-v7a.apk"
         ]
       }
     }
