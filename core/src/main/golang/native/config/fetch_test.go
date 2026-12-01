@@ -69,3 +69,12 @@ func TestCollectHeadersHostileValues(t *testing.T) {
 		t.Fatal("a huge logo passed up")
 	}
 }
+
+// A link Go cannot parse fails as the service's «Invalid url», a download failure: no template is built from the
+// previous config under it, and the token in the link stays out of the message.
+func TestFetchAndValidRejectsUnparsableLink(t *testing.T) {
+	err := FetchAndValid(t.TempDir(), "https://example.com/sub?token=secret%zz", true, func(string) {})
+	if err == nil || err.Error() != "Invalid url" {
+		t.Fatalf("want Invalid url, got %v", err)
+	}
+}

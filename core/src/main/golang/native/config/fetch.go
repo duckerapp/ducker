@@ -315,7 +315,9 @@ func FetchAndValid(
 	if _, err := os.Stat(configPath); os.IsNotExist(err) || force {
 		url, err := U.Parse(url)
 		if err != nil {
-			return err
+			// The service's own wording for a link it cannot use (`Failure`): a download failure, so no template is
+			// built from the previous config under the broken link. Go's text would also quote the link.
+			return errors.New("Invalid url")
 		}
 
 		var header fetchHeader
