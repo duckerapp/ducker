@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileNotFoundException
@@ -235,7 +236,8 @@ object Updater {
 
         // A download for a release no longer offered stops before its file goes: deleted under the
         // open stream, the file came out empty and the download began again or failed.
-        installJob?.takeIf { it.isActive && installCode != release?.code }?.cancelAndJoin()
+        // A job Android already cancels (stopPrefetch) is no longer active but may still be writing: join it too.
+        installJob?.takeIf { !it.isCompleted && installCode != release?.code }?.cancelAndJoin()
 
         // Скачанное под прежние выпуски больше не нужно.
         dir.listFiles()?.filter { release == null || it != file(release) }?.forEach { it.delete() }
@@ -328,6 +330,13 @@ object Updater {
                 file.delete()
 
                 return@launch stale(UpdateError.Foreign)
+            }
+
+            // Cancelled while the file was checked (another release is offered now): it must not reach the installer.
+            if (!isActive) {
+                _state.update { it.copy(installing = false) }
+
+                return@launch
             }
 
             // In advance: the file waits for the person's tap on the notification or the card.
