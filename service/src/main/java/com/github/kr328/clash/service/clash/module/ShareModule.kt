@@ -98,13 +98,14 @@ class ShareModule(service: Service) : Module<Unit>(service) {
             .onFailure { Log.w("Sharing: network callback failed", it) }
             .isSuccess
 
-        // Sent by the system's tethering service, which is not always the system's own process; Android lets no app
-        // send it (a protected broadcast), so the receiver may stay open to it. Sticky: the current state comes at once.
-        ContextCompat.registerReceiver(service, receiver, IntentFilter(ACTION_TETHER_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
-
-        active = this
-
         try {
+            // Inside the try: a receiver that fails to register still lets the callback above go.
+            // Sent by the system's tethering service, which is not always the system's own process; Android lets no app
+            // send it (a protected broadcast), so the receiver may stay open to it. Sticky: the current state comes at once.
+            ContextCompat.registerReceiver(service, receiver, IntentFilter(ACTION_TETHER_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+
+            active = this
+
             while (true) {
                 wake.receive()
 
@@ -115,7 +116,7 @@ class ShareModule(service: Service) : Module<Unit>(service) {
                 active = null
 
                 if (watching) runCatching { connectivity.unregisterNetworkCallback(callback) }
-                service.unregisterReceiver(receiver)
+                runCatching { service.unregisterReceiver(receiver) }
 
                 lock.withLock { shut(null) }
             }
