@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicLong
 
 class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
     data class TunDevice(
@@ -24,6 +25,9 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
 
     private val connectivity = service.getSystemService<ConnectivityManager>()!!
     private val close = Channel<Unit>(Channel.CONFLATED)
+
+    /** This runtime's mark on the core's tunnel and HTTP proxy: [requestStop] with it stops nothing a later one opened. */
+    val owner = owners.incrementAndGet()
 
     private fun queryUid(
         protocol: Int,
@@ -41,7 +45,7 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
             return close.receive()
         } finally {
             withContext(NonCancellable) {
-                requestStop()
+                requestStop(owner)
             }
         }
     }
@@ -49,7 +53,7 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
     fun listenHttp(): InetSocketAddress? {
         val r = { 1 + random.nextInt(199) }
         val listenAt = "127.${r()}.${r()}.${r()}:0"
-        val address = Clash.startHttp(listenAt)
+        val address = synchronized(lock) { Clash.startHttp(listenAt) }
 
         return address?.let(::parseInetSocketAddress)
     }
@@ -57,7 +61,8 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
     fun attach(device: TunDevice) {
         // Ядро не собрало туннель — служба останавливается с этой причиной, а не числится
         // включённой без туннеля (D-226). Подробности ядро пишет в журнал строкой «TUN:».
-        check(
+        val started = synchronized(lock) {
+            current = owner
             Clash.startTun(
                 fd = device.fd,
                 stack = device.stack,
@@ -68,7 +73,8 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
                 markSocket = vpn::protect,
                 querySocketUid = this::queryUid
             )
-        ) { START_FAILED }
+        }
+        check(started) { START_FAILED }
     }
 
     /**
@@ -77,7 +83,10 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
      * releases it, after a failed establish() as well.
      */
     fun protectEarly() {
-        Clash.protectTun(markSocket = vpn::protect, querySocketUid = this::queryUid)
+        synchronized(lock) {
+            current = owner
+            Clash.protectTun(markSocket = vpn::protect, querySocketUid = this::queryUid)
+        }
     }
 
     suspend fun close() {
@@ -90,9 +99,23 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
 
         private val random = SecureRandom()
 
-        fun requestStop() {
-            Clash.stopHttp()
-            Clash.stopTun()
+        private val owners = AtomicLong()
+        private val lock = Any()
+
+        /** The runtime whose tunnel the core holds; [lock] guards it with the core's start and stop calls. */
+        private var current = 0L
+
+        /**
+         * Stops the core's tunnel and HTTP proxy if [owner]'s are still the ones up: a stop that comes late — an old
+         * runtime's cleanup past its wait, the destroyed service's — leaves the next runtime's alone (D-643 1.1).
+         */
+        fun requestStop(owner: Long) {
+            synchronized(lock) {
+                if (owner != current) return
+
+                Clash.stopHttp()
+                Clash.stopTun()
+            }
         }
     }
 }

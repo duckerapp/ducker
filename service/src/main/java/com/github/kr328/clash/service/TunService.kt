@@ -59,6 +59,10 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     private var builtChanges = PackageFilter.Changes()
     private val openLock = Any()
 
+    /** This instance's [TunModule.owner], for the stop in [onDestroy]. */
+    @Volatile
+    private var tunOwner = 0L
+
     /** `elapsedRealtime` of [onCreate]: the connect's timing line counts from it (D-454). */
     private var createdAt = 0L
 
@@ -109,6 +113,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         runCatching { VerboseLog.check(self) }
 
         val tun = install(TunModule(self))
+        tunOwner = tun.owner
         // Before the config starts loading: a socket its downloads open before this stays unprotected, and once the
         // interface is up its packets go into the tunnel (D-431). Every stop releases it: TunModule's finally, onDestroy.
         tun.protectEarly()
@@ -319,7 +324,10 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         // Not registered when onCreate found another instance running.
         runCatching { unregisterReceiver(stopReceiver) }
 
-        TunModule.requestStop()
+        // Off the main thread: the stop waits for a tunnel swap or a socket protect in flight, and Android counted
+        // that against the service (1.2). The owner keeps a late one off the next instance's tunnel.
+        val owner = tunOwner
+        Thread({ TunModule.requestStop(owner) }, "TunService stop").start()
 
         StatusProvider.serviceRunning = false
 
