@@ -240,7 +240,6 @@
     <string name="always_on_hint">Telefon açılır açılmaz VPN bağlantısını başlatır. “Otomatik başlat” daha sonra devreye girer; yavaş telefonlarda bir iki dakika sürebilir. VPN ayarlarında ducker yanındaki ⚙ simgesine dokunup “Her zaman açık VPN” seçeneğini açın.</string>
     <string name="always_on_enabled">Açık: Android telefon açılır açılmaz VPN bağlantısını başlatır</string>
     <string name="traffic_notification">Bildirimde hız</string>
-    <string name="traffic_notification_hint">Her saniye güncellenir ve biraz pil tüketir. VPN bağlantısını yeniden kurduktan sonra geçerli olur</string>
     <string name="hide_recents">Son uygulamalarda gizle</string>
     <string name="disguise">Hesap makinesi olarak göster</string>
     <string name="disguise_hint">Ana ekranda “Hesap Makinesi” olarak görünür. Android ayarlarında ve VPN bildiriminde ducker adı kalır. Bu ayarı değiştirirken uygulama kapanabilir</string>
@@ -405,14 +404,12 @@
     <string name="update_timeout">Yanıt yok. Yeniden güncellemeyi deneyin.</string>
     <string name="stack_from_profile">profile göre</string>
     <string name="add_tile">Hızlı Ayarlar düğmesi</string>
-    <string name="add_tile_hint">VPN bağlantısını Hızlı Ayarlar üzerinden açıp kapatın</string>
     <string name="add_tile_added">Düğme Hızlı Ayarlar’a eklendi</string>
     <string name="add_tile_already">Düğme zaten Hızlı Ayarlar’da</string>
     <string name="add_tile_failed">Sistem düğmeyi ekleyemedi</string>
     <string name="shortcut_connect">Bağlan</string>
     <string name="shortcut_disconnect">Bağlantıyı kes</string>
     <string name="background_title">Arka planda çalışma</string>
-    <string name="background_allowed">Android ducker uygulamasını uykuya almıyor; ekran kapalıyken de VPN çalışmaya devam eder.</string>
     <string name="background_restricted">VPN arka planda kesilebilir</string>
     <string name="background_allow">İzin ver</string>
     <string name="background_autostart">MIUI otomatik başlatma</string>

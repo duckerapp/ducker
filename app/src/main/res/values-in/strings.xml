@@ -240,7 +240,6 @@
     <string name="always_on_hint">Memulai VPN segera setelah ponsel menyala. “Mulai otomatis” bekerja lebih lambat, bisa satu atau dua menit pada ponsel lambat. Di pengaturan VPN, ketuk ⚙ di samping ducker lalu aktifkan “VPN selalu aktif”.</string>
     <string name="always_on_enabled">Aktif: Android memulai VPN segera setelah ponsel menyala</string>
     <string name="traffic_notification">Kecepatan di notifikasi</string>
-    <string name="traffic_notification_hint">Diperbarui setiap detik dan memakai sedikit baterai. Berlaku setelah VPN dihubungkan ulang</string>
     <string name="hide_recents">Sembunyikan dari aplikasi terbaru</string>
     <string name="disguise">Samarkan sebagai kalkulator</string>
     <string name="disguise_hint">Tampil sebagai “Kalkulator” di layar utama. Di pengaturan Android dan notifikasi VPN, namanya tetap ducker. Aplikasi mungkin tertutup saat pengaturan ini diubah</string>
@@ -403,14 +402,12 @@
     <string name="update_timeout">Tidak ada respons. Coba perbarui lagi.</string>
     <string name="stack_from_profile">ikuti profil</string>
     <string name="add_tile">Tombol Setelan Cepat</string>
-    <string name="add_tile_hint">Aktifkan dan nonaktifkan VPN dari Setelan Cepat</string>
     <string name="add_tile_added">Tombol ditambahkan ke Setelan Cepat</string>
     <string name="add_tile_already">Tombol sudah ada di Setelan Cepat</string>
     <string name="add_tile_failed">Sistem tidak dapat menambahkan tombol</string>
     <string name="shortcut_connect">Hubungkan</string>
     <string name="shortcut_disconnect">Putuskan</string>
     <string name="background_title">Aktivitas latar belakang</string>
-    <string name="background_allowed">Android tidak akan menidurkan ducker, jadi VPN tetap berjalan saat layar mati.</string>
     <string name="background_restricted">VPN bisa terputus di latar belakang</string>
     <string name="background_allow">Izinkan</string>
     <string name="background_autostart">Mulai otomatis MIUI</string>

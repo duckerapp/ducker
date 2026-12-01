@@ -240,7 +240,6 @@
     <string name="always_on_hint">Inicia a VPN assim que o celular liga. A “Inicialização automática” atua depois: pode levar um ou dois minutos em celulares lentos. Nas configurações de VPN, toque em ⚙ ao lado do ducker e ative “VPN sempre ativa”.</string>
     <string name="always_on_enabled">Ativada: o Android inicia a VPN assim que o celular liga</string>
     <string name="traffic_notification">Velocidade na notificação</string>
-    <string name="traffic_notification_hint">Atualiza a cada segundo e consome um pouco de bateria. Entra em vigor ao reconectar a VPN</string>
     <string name="hide_recents">Ocultar dos aplicativos recentes</string>
     <string name="disguise">Disfarçar de calculadora</string>
     <string name="disguise_hint">Aparece como “Calculadora” na tela inicial. Nas configurações do Android e na notificação de VPN, o nome continua sendo ducker. O aplicativo pode fechar ao mudar essa opção</string>
@@ -408,14 +407,12 @@
     <string name="update_timeout">Sem resposta. Tente atualizar novamente.</string>
     <string name="stack_from_profile">do perfil</string>
     <string name="add_tile">Botão nas configurações rápidas</string>
-    <string name="add_tile_hint">Ative e desative a VPN pelas configurações rápidas</string>
     <string name="add_tile_added">Botão adicionado às configurações rápidas</string>
     <string name="add_tile_already">O botão já está nas configurações rápidas</string>
     <string name="add_tile_failed">O sistema não conseguiu adicionar o botão</string>
     <string name="shortcut_connect">Conectar</string>
     <string name="shortcut_disconnect">Desconectar</string>
     <string name="background_title">Funcionamento em segundo plano</string>
-    <string name="background_allowed">O Android não colocará o ducker em suspensão, por isso a VPN continuará funcionando com a tela apagada.</string>
     <string name="background_restricted">A VPN pode cair em segundo plano</string>
     <string name="background_allow">Permitir</string>
     <string name="background_autostart">Inicialização automática da MIUI</string>

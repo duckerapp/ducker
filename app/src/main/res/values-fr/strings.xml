@@ -240,7 +240,6 @@
     <string name="always_on_hint">Lance le VPN dès le démarrage du téléphone. Le « Démarrage automatique » intervient plus tard : une à deux minutes sur les téléphones lents. Dans les paramètres VPN, appuyez sur ⚙ à côté de ducker et activez « VPN permanent ».</string>
     <string name="always_on_enabled">Activé : Android lance le VPN dès le démarrage du téléphone</string>
     <string name="traffic_notification">Débit dans la notification</string>
-    <string name="traffic_notification_hint">Actualisé chaque seconde, ce qui consomme un peu de batterie. Le changement s’applique à la prochaine connexion au VPN</string>
     <string name="hide_recents">Masquer dans les applications récentes</string>
     <string name="disguise">Apparence de calculatrice</string>
     <string name="disguise_hint">S’affiche sous le nom « Calculatrice » sur l’écran d’accueil. Les paramètres Android et la notification VPN affichent toujours ducker. L’application peut se fermer lorsque vous changez cette option</string>
@@ -408,14 +407,12 @@
     <string name="update_timeout">Aucune réponse. Réessayez la mise à jour.</string>
     <string name="stack_from_profile">selon le profil</string>
     <string name="add_tile">Bouton des réglages rapides</string>
-    <string name="add_tile_hint">Activez et désactivez le VPN depuis les réglages rapides</string>
     <string name="add_tile_added">Bouton ajouté aux réglages rapides</string>
     <string name="add_tile_already">Le bouton est déjà dans les réglages rapides</string>
     <string name="add_tile_failed">Le système n’a pas pu ajouter le bouton</string>
     <string name="shortcut_connect">Connecter</string>
     <string name="shortcut_disconnect">Déconnecter</string>
     <string name="background_title">Fonctionnement en arrière-plan</string>
-    <string name="background_allowed">Android ne mettra pas ducker en veille. Le VPN continuera donc de fonctionner lorsque l’écran sera éteint.</string>
     <string name="background_restricted">Le VPN peut se couper en arrière-plan</string>
     <string name="background_allow">Autoriser</string>
     <string name="background_autostart">Démarrage automatique MIUI</string>

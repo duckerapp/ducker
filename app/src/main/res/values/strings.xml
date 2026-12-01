@@ -267,7 +267,6 @@
     <string name="always_on_hint">Starts the VPN as soon as the phone boots; Autostart kicks in later — a minute or two on slow phones. In VPN settings, tap ⚙ next to ducker and turn on Always-on VPN.</string>
     <string name="always_on_enabled">On: Android starts the VPN as soon as the phone boots</string>
     <string name="traffic_notification">Speed in the notification</string>
-    <string name="traffic_notification_hint">Updates every second and uses a little battery. Takes effect after you reconnect the VPN</string>
     <string name="hide_recents">Hide from recent apps</string>
     <string name="disguise">Disguise as a calculator</string>
     <string name="disguise_hint">Shows as “Calculator” on the home screen. Android settings and the VPN notification still say ducker. The app may close when you switch this</string>
@@ -440,14 +439,12 @@
     <string name="update_timeout">No response. Try updating again.</string>
     <string name="stack_from_profile">from profile</string>
     <string name="add_tile">Quick Settings tile</string>
-    <string name="add_tile_hint">Turn the VPN on and off from Quick Settings</string>
     <string name="add_tile_added">Tile added to Quick Settings</string>
     <string name="add_tile_already">The tile is already in Quick Settings</string>
     <string name="add_tile_failed">The system could not add the tile</string>
     <string name="shortcut_connect">Connect</string>
     <string name="shortcut_disconnect">Disconnect</string>
     <string name="background_title">Background work</string>
-    <string name="background_allowed">Android won\'t put ducker to sleep, so the VPN keeps working with the screen off.</string>
     <string name="background_restricted">VPN may disconnect in the background</string>
     <string name="background_allow">Allow</string>
     <string name="background_autostart">MIUI autostart</string>

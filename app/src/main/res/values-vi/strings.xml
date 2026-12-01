@@ -240,7 +240,6 @@
     <string name="always_on_hint">Khởi động VPN ngay khi điện thoại bật; “Tự khởi động” sẽ chạy muộn hơn, có thể sau một đến hai phút trên điện thoại chậm. Trong cài đặt VPN, nhấn ⚙ cạnh ducker rồi bật “VPN luôn bật”.</string>
     <string name="always_on_enabled">Đã bật: Android khởi động VPN ngay khi điện thoại bật</string>
     <string name="traffic_notification">Tốc độ trong thông báo</string>
-    <string name="traffic_notification_hint">Cập nhật mỗi giây và tiêu thụ một ít pin. Có hiệu lực sau khi kết nối lại VPN</string>
     <string name="hide_recents">Ẩn khỏi ứng dụng gần đây</string>
     <string name="disguise">Ngụy trang thành máy tính</string>
     <string name="disguise_hint">Hiển thị là “Máy tính” trên màn hình chính. Trong cài đặt Android và thông báo VPN vẫn là ducker. Ứng dụng có thể đóng khi đổi tùy chọn này</string>
@@ -403,14 +402,12 @@
     <string name="update_timeout">Không có phản hồi. Hãy thử cập nhật lại.</string>
     <string name="stack_from_profile">theo hồ sơ</string>
     <string name="add_tile">Nút Cài đặt nhanh</string>
-    <string name="add_tile_hint">Bật và tắt VPN từ Cài đặt nhanh</string>
     <string name="add_tile_added">Đã thêm nút vào Cài đặt nhanh</string>
     <string name="add_tile_already">Nút đã có trong Cài đặt nhanh</string>
     <string name="add_tile_failed">Hệ thống không thể thêm nút</string>
     <string name="shortcut_connect">Kết nối</string>
     <string name="shortcut_disconnect">Ngắt kết nối</string>
     <string name="background_title">Hoạt động nền</string>
-    <string name="background_allowed">Android không đưa ducker vào chế độ ngủ nên VPN vẫn hoạt động khi tắt màn hình.</string>
     <string name="background_restricted">VPN có thể ngắt khi chạy nền</string>
     <string name="background_allow">Cho phép</string>
     <string name="background_autostart">Tự khởi động MIUI</string>

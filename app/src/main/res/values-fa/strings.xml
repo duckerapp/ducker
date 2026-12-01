@@ -240,7 +240,6 @@
     <string name="always_on_hint">به محض روشن شدن گوشی، VPN را راه‌اندازی می‌کند؛ «اجرای خودکار» دیرتر عمل می‌کند — در گوشی‌های کند یک یا دو دقیقه بعد. در تنظیمات VPN، روی ⚙ کنار ducker بزنید و «VPN همیشه روشن» را فعال کنید.</string>
     <string name="always_on_enabled">روشن: Android به محض روشن شدن گوشی، VPN را راه‌اندازی می‌کند</string>
     <string name="traffic_notification">نمایش سرعت در اعلان</string>
-    <string name="traffic_notification_hint">هر ثانیه به‌روز می‌شود و کمی باتری مصرف می‌کند. پس از اتصال مجدد VPN اعمال می‌شود</string>
     <string name="hide_recents">پنهان کردن از برنامه‌های اخیر</string>
     <string name="disguise">تغییر ظاهر به ماشین‌حساب</string>
     <string name="disguise_hint">در صفحه اصلی با نام «ماشین‌حساب» نمایش داده می‌شود. در تنظیمات Android و اعلان VPN همچنان نام ducker دیده می‌شود. هنگام تغییر این گزینه ممکن است برنامه بسته شود</string>
@@ -406,14 +405,12 @@
     <string name="update_timeout">پاسخی دریافت نشد. دوباره به‌روزرسانی کنید.</string>
     <string name="stack_from_profile">مطابق پروفایل</string>
     <string name="add_tile">کاشی تنظیمات سریع</string>
-    <string name="add_tile_hint">روشن و خاموش کردن VPN از تنظیمات سریع</string>
     <string name="add_tile_added">کاشی به تنظیمات سریع اضافه شد</string>
     <string name="add_tile_already">این کاشی از قبل در تنظیمات سریع وجود دارد</string>
     <string name="add_tile_failed">سیستم نتوانست کاشی را اضافه کند</string>
     <string name="shortcut_connect">اتصال</string>
     <string name="shortcut_disconnect">قطع اتصال</string>
     <string name="background_title">کار در پس‌زمینه</string>
-    <string name="background_allowed">Android برنامه ducker را به خواب نمی‌برد، بنابراین VPN با صفحه خاموش هم به کار خود ادامه می‌دهد.</string>
     <string name="background_restricted">ممکن است VPN در پس‌زمینه قطع شود</string>
     <string name="background_allow">اجازه دادن</string>
     <string name="background_autostart">اجرای خودکار MIUI</string>

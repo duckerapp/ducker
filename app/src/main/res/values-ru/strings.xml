@@ -256,7 +256,6 @@
     <string name="always_on_hint">Включает VPN сразу при запуске телефона; автозапуск срабатывает позже — на слабых телефонах через минуту-две. В настройках VPN нажмите ⚙ у ducker и включите постоянный VPN.</string>
     <string name="always_on_enabled">Включён: Android включает VPN сразу при запуске телефона</string>
     <string name="traffic_notification">Скорость в уведомлении</string>
-    <string name="traffic_notification_hint">Обновляется каждую секунду, немного расходует батарею. Действует после переподключения VPN</string>
     <string name="hide_recents">Скрыть из недавних</string>
     <string name="disguise">Маскировка под калькулятор</string>
     <string name="disguise_hint">На рабочем столе — «Калькулятор». В настройках Android и в уведомлении VPN остаётся ducker. При переключении приложение может закрыться</string>
@@ -430,14 +429,12 @@
     <string name="update_timeout">Нет ответа. Попробуйте обновить ещё раз.</string>
     <string name="stack_from_profile">как в профиле</string>
     <string name="add_tile">Плитка в шторке</string>
-    <string name="add_tile_hint">Включать и выключать VPN из шторки, не открывая приложение</string>
     <string name="add_tile_added">Плитка добавлена в быстрые настройки</string>
     <string name="add_tile_already">Плитка уже есть в быстрых настройках</string>
     <string name="add_tile_failed">Система не смогла добавить плитку</string>
     <string name="shortcut_connect">Подключить</string>
     <string name="shortcut_disconnect">Отключить</string>
     <string name="background_title">Работа в фоне</string>
-    <string name="background_allowed">Android не усыпляет ducker: VPN держится и при выключенном экране.</string>
     <string name="background_restricted">VPN может отключаться в фоне</string>
     <string name="background_allow">Разрешить</string>
     <string name="background_autostart">Автозапуск MIUI</string>

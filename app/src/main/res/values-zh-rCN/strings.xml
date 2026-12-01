@@ -240,7 +240,6 @@
     <string name="always_on_hint">手机一开机就立即启动 VPN；而“自动启动”会稍晚一些（在较慢的手机上可能要等一两分钟）。请在系统 VPN 设置中点击 ducker 旁的 ⚙，开启“始终开启的 VPN”。</string>
     <string name="always_on_enabled">已开启：Android 会在手机开机时立即启动 VPN</string>
     <string name="traffic_notification">在通知中显示网速</string>
-    <string name="traffic_notification_hint">每秒刷新一次，会消耗少量电量。重新连接 VPN 后生效</string>
     <string name="hide_recents">在最近任务中隐藏</string>
     <string name="disguise">伪装成计算器</string>
     <string name="disguise_hint">在桌面上显示为“计算器”，但 Android 设置和 VPN 通知中仍显示为 ducker。切换此选项时应用可能会关闭</string>
@@ -403,14 +402,12 @@
     <string name="update_timeout">无响应，请重新尝试更新。</string>
     <string name="stack_from_profile">跟随配置文件</string>
     <string name="add_tile">快捷开关</string>
-    <string name="add_tile_hint">从下拉快捷设置中开关 VPN</string>
     <string name="add_tile_added">快捷开关已添加到快捷设置</string>
     <string name="add_tile_already">快捷设置中已有该快捷开关</string>
     <string name="add_tile_failed">系统无法添加快捷开关</string>
     <string name="shortcut_connect">连接</string>
     <string name="shortcut_disconnect">断开</string>
     <string name="background_title">后台运行</string>
-    <string name="background_allowed">Android 不会让 ducker 休眠，息屏后 VPN 也能保持运行。</string>
     <string name="background_restricted">VPN 可能在后台断开</string>
     <string name="background_allow">允许</string>
     <string name="background_autostart">MIUI 自启动</string>

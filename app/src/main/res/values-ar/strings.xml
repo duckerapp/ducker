@@ -240,7 +240,6 @@
     <string name="always_on_hint">يشغّل VPN فور بدء تشغيل الهاتف، بينما يتأخر «التشغيل التلقائي» قليلًا، وقد يستغرق دقيقة أو دقيقتين على الهواتف البطيئة. في إعدادات VPN، اضغط ⚙ بجانب ducker وفعّل «شبكة VPN قيد التشغيل دائمًا».</string>
     <string name="always_on_enabled">مفعّل: يشغّل Android اتصال VPN فور بدء تشغيل الهاتف</string>
     <string name="traffic_notification">السرعة في الإشعار</string>
-    <string name="traffic_notification_hint">تُحدّث كل ثانية وتستهلك قليلًا من البطارية. يسري التغيير بعد إعادة الاتصال بـ VPN</string>
     <string name="hide_recents">الإخفاء من التطبيقات الأخيرة</string>
     <string name="disguise">الظهور كآلة حاسبة</string>
     <string name="disguise_hint">يظهر باسم «الآلة الحاسبة» على الشاشة الرئيسية. يظل اسم ducker ظاهرًا في إعدادات Android وإشعار VPN. قد يُغلق التطبيق عند تغيير هذا الخيار</string>
@@ -413,14 +412,12 @@
     <string name="update_timeout">لا توجد استجابة. حاول التحديث مجددًا.</string>
     <string name="stack_from_profile">من ملف التعريف</string>
     <string name="add_tile">زر الإعدادات السريعة</string>
-    <string name="add_tile_hint">تشغيل VPN وقطعه من الإعدادات السريعة</string>
     <string name="add_tile_added">تمت إضافة الزر إلى الإعدادات السريعة</string>
     <string name="add_tile_already">الزر موجود بالفعل في الإعدادات السريعة</string>
     <string name="add_tile_failed">تعذّر على النظام إضافة الزر</string>
     <string name="shortcut_connect">اتصال</string>
     <string name="shortcut_disconnect">قطع الاتصال</string>
     <string name="background_title">العمل في الخلفية</string>
-    <string name="background_allowed">لن يضع Android تطبيق ducker في وضع السكون، لذا سيواصل VPN العمل عند إطفاء الشاشة.</string>
     <string name="background_restricted">قد ينقطع VPN في الخلفية</string>
     <string name="background_allow">سماح</string>
     <string name="background_autostart">التشغيل التلقائي في MIUI</string>
