@@ -235,6 +235,9 @@ class SubscriptionsViewModel : ViewModel() {
     private var updateSince = 0L
     private var errorSince = 0L
 
+    /** The «Нет ответа» deadline of the screen's own update; ends with it, so it can time out no later attempt. */
+    private var watchdog: Job? = null
+
     fun refresh(context: Context) {
         viewModelScope.launch {
             val order = withContext(Dispatchers.IO) { AppStore(context).profileOrder }
@@ -754,6 +757,7 @@ class SubscriptionsViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
+            watchdog?.cancel()
             updateSince = System.currentTimeMillis()
             _state.update { it.copy(updating = uuid, updateError = "", updateErrorFor = null, updateFailure = null) }
 
@@ -765,7 +769,7 @@ class SubscriptionsViewModel : ViewModel() {
             // Об окончании работы служба сообщает бродкастом, а он может и не прийти:
             // службу убили, приложение было свёрнуто. Без сторожа карточка осталась бы
             // в «Обновляю…» навсегда.
-            launch {
+            if (_state.value.updating == uuid) watchdog = launch {
                 delay(UPDATE_TIMEOUT)
 
                 if (_state.value.updating == uuid) {
@@ -794,6 +798,8 @@ class SubscriptionsViewModel : ViewModel() {
      * больше не правда.
      */
     fun reportUpdateFinished(context: Context, uuid: UUID?, reload: Boolean = true) {
+        if (_state.value.updating == uuid) watchdog?.cancel()
+
         _state.update {
             it.copy(
                 updating = if (it.updating == uuid) null else it.updating,
@@ -811,6 +817,7 @@ class SubscriptionsViewModel : ViewModel() {
      * так, будто кнопка «Обновить» ничего не делает (D-26).
      */
     fun reportUpdateFailed(context: Context, uuid: UUID?, reason: String?, reload: Boolean = true) {
+        if (_state.value.updating == uuid) watchdog?.cancel()
         errorSince = System.currentTimeMillis()
 
         // Причина приходит сырым текстом ядра или службы — словами её говорит `Failure` (D-227).
