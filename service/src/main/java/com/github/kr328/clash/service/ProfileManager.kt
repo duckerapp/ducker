@@ -134,7 +134,7 @@ class ProfileManager(private val context: Context) : IProfileManager,
             val imported = ImportedDao().queryByUUID(uuid)
                 ?: throw FileNotFoundException("profile $uuid not found")
 
-            cloneImportedFiles(uuid)
+            ProfileProcessor.draft(context, uuid, context.pendingDir.resolve(uuid.toString()))
 
             PendingDao().insert(
                 Pending(

@@ -39,6 +39,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object ProfileProcessor {
@@ -49,6 +50,30 @@ object ProfileProcessor {
      * load never opens the directory between its two renames (`replaceWithCopyOf`) or a config half replaced.
      */
     internal val publishLock = Mutex()
+
+    /**
+     * The config's revision each link-edit draft was copied from ([draft]). A copy's own time says nothing: the
+     * editor's save is a rename, which keeps the time the staged file was written, often before the copy.
+     */
+    private val drafted = ConcurrentHashMap<UUID, Revision>()
+
+    private data class Revision(val modified: Long, val length: Long)
+
+    private fun revisionOf(file: File) = Revision(file.lastModified(), file.length())
+
+    /** A link edit's draft of [uuid]: its directory copied to [target] under the lock the editor saves under. */
+    suspend fun draft(context: Context, uuid: UUID, target: File) {
+        withContext(NonCancellable) {
+            profileLock.withLock {
+                val source = context.importedDir.resolve(uuid.toString())
+                if (!source.exists()) throw FileNotFoundException("profile $uuid not found")
+
+                drafted[uuid] = revisionOf(importedConfig(context, uuid))
+                target.deleteRecursively()
+                source.copyRecursively(target)
+            }
+        }
+    }
     private val processLock = Mutex()
     private val prefetchLock = Mutex()
     private val prefetchScope = backgroundScope("ProfileProcessor")
@@ -108,8 +133,6 @@ object ProfileProcessor {
 
                     pending
                 }
-                // The draft is a copy of the config made at `patch`: an edit saved after it would be replaced unasked.
-                val cloned = context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").lastModified()
 
                 AgeKeys.apply()
 
@@ -120,7 +143,13 @@ object ProfileProcessor {
 
                 profileLock.withLock {
                     if (PendingDao().queryByUUID(snapshot.uuid) == snapshot) {
-                        if (importedConfig(context, uuid).lastModified() > cloned) throw IllegalStateException(Failure.EDITED)
+                        // The draft is a copy of the config made at `patch`: an edit saved after it would be replaced
+                        // unasked. None recorded (the service restarted in between) — as before.
+                        val from = drafted[uuid]
+                        if (from != null && revisionOf(importedConfig(context, uuid)) != from) {
+                            throw IllegalStateException(Failure.EDITED)
+                        }
+                        drafted.remove(uuid)
 
                         val shown = announcements(context, snapshot.uuid)
 
@@ -724,6 +753,7 @@ object ProfileProcessor {
         return withContext(NonCancellable) {
             profileLock.withLock {
                 PendingDao().remove(uuid)
+                drafted.remove(uuid)
 
                 val deleted = context.pendingDir.resolve(uuid.toString()).deleteRecursively()
 
