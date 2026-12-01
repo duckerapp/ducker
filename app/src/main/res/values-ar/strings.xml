@@ -502,6 +502,7 @@
     <string name="app_update_card_downloading">جارٍ تنزيل ducker %1$s — %2$d%%</string>
     <string name="app_update_card_installing">جارٍ تثبيت ducker %s…</string>
     <string name="app_update_title">إصدار جديد: %s</string>
+    <string name="app_update_sheet_title">يتوفر تحديث</string>
     <string name="app_update_whats_new">ما الجديد</string>
     <string name="app_update_size">حجم التنزيل: %s</string>
     <string name="app_update_size_vpn">حجم التنزيل: %s. VPN قيد التشغيل، لذا سيُنزل الملف عبره</string>

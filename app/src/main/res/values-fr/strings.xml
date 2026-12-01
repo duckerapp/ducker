@@ -494,6 +494,7 @@
     <string name="app_update_card_downloading">Téléchargement de ducker %1$s — %2$d %%</string>
     <string name="app_update_card_installing">Installation de ducker %s…</string>
     <string name="app_update_title">Nouvelle version %s</string>
+    <string name="app_update_sheet_title">Mise à jour disponible</string>
     <string name="app_update_whats_new">Nouveautés</string>
     <string name="app_update_size">Taille à télécharger : %s</string>
     <string name="app_update_size_vpn">Taille à télécharger : %s. Le VPN est actif, le fichier sera donc téléchargé via celui-ci</string>

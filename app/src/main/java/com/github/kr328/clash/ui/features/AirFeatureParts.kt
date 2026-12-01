@@ -118,17 +118,21 @@ internal fun StatusBadge(
     on: Boolean = false,
     /** A warning's or an error's hue ([airFieldNoticeColors]) in place of the gray, without the dot. */
     tint: AirFieldNoticeColors? = null,
+    /** Only the green dot on the gray badge: a state beside values, as the update sheet's «Через VPN». */
+    dot: Boolean = false,
+    /** The value in the text's own ink: the badge that names the thing, as the update sheet's version. */
+    strong: Boolean = false,
 ) {
     val air = LocalAirPalette.current
     val scheme = MaterialTheme.colorScheme
-    val ink = tint?.ink ?: if (on && air != null) air.positive else scheme.onSurfaceVariant
+    val ink = tint?.ink ?: if (on && air != null) air.positive else if (strong) scheme.onSurface else scheme.onSurfaceVariant
     val fill = tint?.fill ?: if (on && air != null) air.positive.copy(alpha = 0.12f) else scheme.surfaceContainerHigh
     Row(
         modifier.heightIn(min = 24.dp).background(fill, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        if (on) Box(Modifier.size(6.dp).background(ink, CircleShape))
+        if (on || dot) Box(Modifier.size(6.dp).background(if (dot && !on && air != null) air.positive else ink, CircleShape))
         Text(
             text,
             style = MaterialTheme.typography.labelMedium,

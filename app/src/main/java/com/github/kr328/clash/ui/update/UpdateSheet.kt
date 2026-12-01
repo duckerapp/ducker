@@ -34,6 +34,8 @@ import com.github.kr328.clash.ui.theme.LocalAirPalette
 import com.github.kr328.clash.ui.theme.airPalette
 import com.github.kr328.clash.ui.components.sheetSurface
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.layout.layout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -213,7 +215,8 @@ fun UpdateSheet(
 
 /**
  * The phone's update sheet in Air (every style draws it in Air, as [DuckerConfirmSheet] does): «×» in the title row
- * instead of «Не сейчас», the size and «Через VPN» as badges, «Что нового» scrolling inside its card with soft edges,
+ * instead of «Не сейчас», the version, the size and «Через VPN» as badges right under it, «Что нового» without a heading
+ * scrolling inside its card with soft edges,
  * Android's refusal as an alert card with its details folded, and one filling button. The download goes on when the
  * sheet is closed, as before.
  */
@@ -240,7 +243,7 @@ private fun AirUpdateSheet(
         CompositionLocalProvider(LocalAirPalette provides air) {
             DuckerFloatingSheet(
                 open = open,
-                title = stringResource(R.string.app_update_title, release.version),
+                title = stringResource(R.string.app_update_sheet_title),
                 busy = false,
                 onDismiss = onDismiss,
                 onClosed = onClosed,
@@ -262,10 +265,19 @@ private fun AirUpdateSheet(
                     }
                 },
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Right under the title: the «×»'s 48 dp target already leaves room above, so the sheet's gap is cut by 10 dp.
+                Row(
+                    Modifier.layout { measurable, constraints ->
+                        val badges = measurable.measure(constraints)
+                        val cut = 10.dp.roundToPx()
+                        layout(badges.width, badges.height - cut) { badges.place(0, -cut) }
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StatusBadge("v${release.version}", strong = true)
                     StatusBadge(formatBytes(release.apk.size))
                     // The file comes through the node, out of the subscription's traffic.
-                    if (vpn) StatusBadge(stringResource(R.string.app_update_via_vpn))
+                    if (vpn) StatusBadge(stringResource(R.string.app_update_via_vpn), dot = true)
                 }
 
                 AirNotes(release.notes)
@@ -308,12 +320,15 @@ private fun AirUpdateSheet(
                 // The gap to the button is the note's own, smaller than the sheet's: the note belongs to the button.
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Android closes the app to replace it and does not let it reopen itself.
+                    // One line in every language: the text shrinks rather than wraps.
                     Text(
                         text = stringResource(R.string.app_update_closes),
                         modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
                     )
                     SheetButton(
                         text = stringResource(
@@ -362,7 +377,6 @@ private fun AirNotes(notes: Map<String, String>) {
     val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = stringResource(R.string.app_update_whats_new), style = MaterialTheme.typography.titleSmall)
         Box(Modifier.fillMaxWidth().sheetSurface(RoundedCornerShape(20.dp))) {
             Column(
                 modifier = Modifier.heightIn(max = NOTES_HEIGHT)
