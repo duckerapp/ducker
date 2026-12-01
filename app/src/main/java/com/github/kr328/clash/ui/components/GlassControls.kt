@@ -102,16 +102,25 @@ internal fun DuckerSwitch(
  * Air's switch: it only shows [checked], as Material's did, and the row takes the taps. A white or grey thumb on a
  * borderless pill; on its way across the thumb stretches a little and settles with a slight spring.
  */
+/**
+ * A switch row's [onChange] with Air's tick. The tick goes with the tap, not with [AirSwitch]'s value: a value the app
+ * sets itself (re-read on return from the system's settings, a guarded switch put back) changes without a touch.
+ */
+@Composable
+internal fun switchTicked(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
+    val haptics = LocalHapticFeedback.current
+    val glass = LocalGlassBackdrop.current != null || LocalFrosted.current
+    if (glass || LocalAirPalette.current == null) return onChange
+    return {
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onChange(it)
+    }
+}
+
 @Composable
 private fun AirSwitch(checked: Boolean, air: AirPalette, modifier: Modifier, enabled: Boolean) {
     val colors = air.switches(LocalThemeDark.current)
-    val haptics = LocalHapticFeedback.current
     val position by animateFloatAsState(if (checked) 1f else 0f, AIR_SWITCH_SPRING, label = "switch")
-    val shown = remember { mutableStateOf(checked) }
-    LaunchedEffect(checked) {
-        if (shown.value != checked) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        shown.value = checked
-    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Canvas(modifier.size(AIR_TRACK_WIDTH, AIR_TRACK_HEIGHT).alpha(if (enabled) 1f else DISABLED_ALPHA)) {

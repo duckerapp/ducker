@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.apps
 
+import com.github.kr328.clash.ui.components.switchTicked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -240,7 +241,7 @@ private fun SystemRow(on: Boolean, last: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().featureCardPart(first = true, last = last)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+            .toggleable(value = on, role = Role.Switch, onValueChange = switchTicked { onClick() })
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

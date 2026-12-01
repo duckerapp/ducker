@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.logs
 
+import com.github.kr328.clash.ui.components.switchTicked
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.github.kr328.clash.ui.components.PaneIconButton
 import com.github.kr328.clash.ui.components.glassPanesOn
@@ -121,7 +122,7 @@ fun LogsScreen(
             modifier = Modifier.fillMaxWidth(),
             surfaceModifier = Modifier.clip(MaterialTheme.shapes.large).toggleable(
                 value = verbose, interactionSource = press, indication = paneIndication(),
-                role = Role.Switch, onValueChange = onVerbose,
+                role = Role.Switch, onValueChange = switchTicked(onVerbose),
             ),
             ownClick = true,
         ) {

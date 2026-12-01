@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.features
 
+import com.github.kr328.clash.ui.components.switchTicked
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.animation.AnimatedVisibility
@@ -210,7 +211,7 @@ private fun ToggleRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = switchTicked(onChange))
             .padding(horizontal = 16.dp, vertical = FeaturePadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

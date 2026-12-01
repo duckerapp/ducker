@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.features
 
+import com.github.kr328.clash.ui.components.switchTicked
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -203,7 +204,7 @@ internal fun SwitchCard(title: String, subtitle: String, checked: Boolean, enabl
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().featureCard()
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = switchTicked(onChange))
             .padding(horizontal = 16.dp, vertical = FeaturePadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.settings
 
+import com.github.kr328.clash.ui.components.switchTicked
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.github.kr328.clash.ui.theme.airTint
@@ -871,7 +872,7 @@ private fun HwidCard(hwid: String, sendHwid: Boolean, onSendHwid: (Boolean) -> U
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-                    .toggleable(value = sendHwid, interactionSource = hwidPress, indication = paneIndication(), role = Role.Switch, onValueChange = onSendHwid)
+                    .toggleable(value = sendHwid, interactionSource = hwidPress, indication = paneIndication(), role = Role.Switch, onValueChange = switchTicked(onSendHwid))
                     .glassPressOwnTouch(press),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1626,7 +1627,7 @@ private fun SwitchRow(
     Card(
         modifier = Modifier.fillMaxWidth(),
         surfaceModifier = Modifier.clip(MaterialTheme.shapes.large)
-            .toggleable(value = checked, interactionSource = press, indication = paneIndication(), role = Role.Switch, onValueChange = onChange),
+            .toggleable(value = checked, interactionSource = press, indication = paneIndication(), role = Role.Switch, onValueChange = switchTicked(onChange)),
         ownClick = true,
     ) {
         Row(
@@ -1975,7 +1976,7 @@ internal fun SettingsSwitchRow(
         title = title, subtitle = subtitle, icon = icon, compact = compact, reserveIcon = reserveIcon, subtitleColor = subtitleColor,
         // The switch dims itself; the text stays readable, as the switch says why nothing moves.
         modifier = Modifier.toggleable(value = checked, enabled = enabled, interactionSource = press,
-            indication = LocalIndication.current, role = Role.Switch, onValueChange = onChange),
+            indication = LocalIndication.current, role = Role.Switch, onValueChange = switchTicked(onChange)),
         trailing = { SettingsSwitch(checked, onChange, press, compact, enabled) },
     )
 }

@@ -1,5 +1,6 @@
 package com.github.kr328.clash.ui.features
 
+import com.github.kr328.clash.ui.components.switchTicked
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
@@ -102,7 +103,7 @@ fun ShareScreen(
                 modifier = Modifier.fillMaxWidth(),
                 surfaceModifier = Modifier.clip(MaterialTheme.shapes.large).toggleable(
                     value = state.on, enabled = usable, interactionSource = press, indication = paneIndication(),
-                    role = Role.Switch, onValueChange = onTurn,
+                    role = Role.Switch, onValueChange = switchTicked(onTurn),
                 ),
                 ownClick = true,
             ) {
