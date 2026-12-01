@@ -64,7 +64,8 @@ interface IClashManager {
     fun queryProxyGroup(name: String, proxySort: ProxySort): ProxyGroup
     fun queryProviders(): ProviderList
 
-    fun patchSelector(group: String, name: String): Boolean
+    /** Waits for a config load in flight: the pick is applied to and saved under the config it is made in. */
+    suspend fun patchSelector(group: String, name: String): Boolean
 
     /** Один замер узла для диагностики (D-57). Серию собирает интерфейс. */
     fun probeProxy(name: String): ProbeResult

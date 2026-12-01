@@ -3,6 +3,8 @@ package com.github.kr328.clash.service.clash
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.service.clash.module.Module
+import com.github.kr328.clash.service.clash.module.configLoadLock
+import com.github.kr328.clash.service.clash.module.coreProfile
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,7 +36,7 @@ fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): Cl
                     Log.d("ClashRuntime: initialize")
 
                     try {
-                        val reset = measureTime { Clash.reset() }.inWholeMilliseconds
+                        val reset = measureTime { resetCore() }.inWholeMilliseconds
                         Clash.clearOverride(Clash.OverrideSlot.Session)
 
                         val scope = object : ClashRuntimeScope {
@@ -66,7 +68,7 @@ fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): Cl
                             withTimeoutOrNull(MODULES_WAIT_MS) { modules.children.toList().joinAll() }
                                 ?: Log.w("ClashRuntime: modules still finishing after $MODULES_WAIT_MS ms")
 
-                            Clash.reset()
+                            resetCore()
                             Clash.clearOverride(Clash.OverrideSlot.Session)
 
                             Log.d("ClashRuntime: destroyed")
@@ -80,6 +82,12 @@ fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): Cl
             Clash.forceGc()
         }
     }
+}
+
+/** The core emptied, and with it the mark of the subscription it held: no pick is saved under that one after. */
+private suspend fun resetCore() = configLoadLock.withLock {
+    Clash.reset()
+    coreProfile = null
 }
 
 /**

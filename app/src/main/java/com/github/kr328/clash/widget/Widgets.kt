@@ -292,7 +292,7 @@ abstract class DuckerWidget(
      * Своя короткая привязка к службе: общая (`Remote.service`) держится, только пока
      * интерфейс на экране, а виджет работает и без него.
      */
-    private suspend fun <T> withClash(context: Context, block: (IClashManager) -> T): T {
+    private suspend fun <T> withClash(context: Context, block: suspend (IClashManager) -> T): T {
         val app = context.applicationContext
         val binder = CompletableDeferred<IBinder>()
         val connection = object : ServiceConnection {

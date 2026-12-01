@@ -215,23 +215,23 @@ class ClashManager(private val context: Context) : IClashManager,
         return Clash.queryOverride(slot)
     }
 
-    override fun patchSelector(group: String, name: String): Boolean {
+    override suspend fun patchSelector(group: String, name: String): Boolean {
         // A node of the main group picked by the person holds against «Мобильная сеть» until the network changes.
         if (group == MobileModule.mainGroup()) MobileModule.manual(context)
 
-        return Clash.patchSelector(group, name).also {
-            if (it) {
-                context.sendSelectorChanged()
+        // Under the load's lock: a load swapping the config and its subscription's mark between the pick and its
+        // saving put the pick under the other subscription.
+        val picked = configLoadLock.withLock {
+            Clash.patchSelector(group, name).also {
+                // A pick the core refused keeps the saved one, which the group still uses; a group gone from the
+                // config loses its record at the next load (ConfigurationModule).
+                if (it) coreProfile?.let { profile -> SelectionDao().setSelected(Selection(profile, group, name)) }
             }
-
-            // A pick the core refused keeps the saved one, which the group still uses; a group gone from the config
-            // loses its record at the next load (ConfigurationModule).
-            if (!it) return@also
-
-            val current = coreProfile ?: return@also
-
-            runBlocking { SelectionDao().setSelected(Selection(current, group, name)) }
         }
+
+        if (picked) context.sendSelectorChanged()
+
+        return picked
     }
 
     override fun patchOverride(slot: Clash.OverrideSlot, configuration: ConfigurationOverride) {

@@ -37,6 +37,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -454,9 +455,11 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
     }
 
     private suspend fun pick(group: String, node: String) {
-        if (!Clash.patchSelector(group, node)) return
-
-        coreProfile?.let { SelectionDao().setSelected(Selection(it, group, node)) }
+        // As a pick from the screen (ClashManager.patchSelector): applied and saved with the config's load held off.
+        val picked = configLoadLock.withLock {
+            Clash.patchSelector(group, node).also { if (it) coreProfile?.let { profile -> SelectionDao().setSelected(Selection(profile, group, node)) } }
+        }
+        if (!picked) return
 
         service.sendSelectorChanged()
     }
