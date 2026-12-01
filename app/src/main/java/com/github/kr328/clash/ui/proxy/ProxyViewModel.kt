@@ -494,6 +494,13 @@ class ProxyViewModel : ViewModel() {
                 }
 
                 if (i == 0 || !testedSince(group.name, since)) {
+                    // `testedSince` asks the service, and the screen may have gone meanwhile (F-736).
+                    if (!watched) {
+                        pending.drop(i).forEach { attempts[it.name] = (attempts[it.name] ?: 1) - 1 }
+
+                        break
+                    }
+
                     // The circle spins on the group whose delays are changing, not on the first one.
                     _state.update { it.copy(checking = group.name) }
 
