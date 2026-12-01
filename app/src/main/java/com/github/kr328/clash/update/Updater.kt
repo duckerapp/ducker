@@ -379,7 +379,10 @@ object Updater {
             // Человек сам отказался в системном окне — это не ошибка.
             PackageInstaller.STATUS_FAILURE_ABORTED -> _state.update { it.copy(installing = false) }
 
-            else -> fail(UpdateError.Install, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty())
+            // A late refusal of a release no longer offered would put its error on the new one.
+            else -> if (store.installing == _state.value.release?.code) {
+                fail(UpdateError.Install, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty())
+            }
         }
     }
 
@@ -390,9 +393,8 @@ object Updater {
      */
     fun systemInstall(): Intent? {
         val release = _state.value.release ?: return null
-        // The file is gone (Android may clear the cache): back to «Обновить», which downloads it again.
-        val file = file(release).takeIf { it.isFile }
-            ?: return null.also { _state.update { it.copy(error = null, errorDetail = "") } }
+        // The file is gone (Android may clear the cache): download it again, as «Обновить» does.
+        val file = file(release).takeIf { it.isFile } ?: return null.also { install() }
 
         store.installing = release.code
 
