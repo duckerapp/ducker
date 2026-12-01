@@ -87,4 +87,20 @@ class FilesTest {
         assertEquals("old", target.resolve("config.yaml").readText())
         assertFalse(imported.resolve("uuid.new").exists())
     }
+
+    @Test
+    fun `a read under the swap lock always finds the config`() {
+        dir(target, "old")
+        val source = dir(root.resolve("processing"), "new")
+        var missing = 0
+        val swaps = Thread { repeat(200) { target.replaceWithCopyOf(source) } }
+
+        swaps.start()
+        while (swaps.isAlive) {
+            if (!synchronized(directorySwap) { target.resolve("config.yaml").isFile }) missing++
+        }
+        swaps.join()
+
+        assertEquals(0, missing)
+    }
 }
