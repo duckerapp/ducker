@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import com.github.kr328.clash.common.Global
+import com.github.kr328.clash.common.log.Log
 
 class StatusProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
@@ -72,8 +73,10 @@ class StatusProvider : ContentProvider() {
             get() = Global.application.filesDir.resolve(CLASH_SERVICE_RUNNING_FILE).exists()
             set(value) {
                 Global.application.filesDir.resolve(CLASH_SERVICE_RUNNING_FILE).apply {
+                    // A full disk threw out of TunService.onCreate and took `:background` down; without the mark
+                    // only the start at boot is missed.
                     if (value)
-                        createNewFile()
+                        runCatching { createNewFile() }.onFailure { Log.w("Service running mark: $it") }
                     else
                         delete()
                 }
