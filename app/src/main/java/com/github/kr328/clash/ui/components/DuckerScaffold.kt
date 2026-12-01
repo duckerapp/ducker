@@ -290,8 +290,8 @@ fun DuckerScaffold(
                         // Открыта клавиатура — панель под ней, и отступ нужен только под клавиатуру.
                         bottom = maxOf(
                             insets.calculateBottomPadding(),
-                            bars.asPaddingValues().calculateBottomPadding() + reserved +
-                                if (compactAirDock) AirDockBottomGap + 8.dp else 0.dp,
+                            maxOf(bars.asPaddingValues().calculateBottomPadding(), if (compactAirDock) AirDockMinBottom else 0.dp) +
+                                reserved + if (compactAirDock) AirDockBottomGap + 8.dp else 0.dp,
                         ),
                     )
                 },
@@ -305,7 +305,8 @@ fun DuckerScaffold(
                 modifier = Modifier.align(if (rail) Alignment.CenterStart else Alignment.BottomCenter)
                     .then(
                         if (compactAirDock) {
-                            Modifier.navigationBarsPadding().padding(bottom = AirDockBottomGap)
+                            Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = AirDockMinBottom)))
+                                .padding(bottom = AirDockBottomGap)
                         } else {
                             Modifier.windowInsetsPadding(
                                 bars.only(
@@ -581,6 +582,12 @@ private fun FloatingDock(
 }
 
 private val AirDockBottomGap = 4.dp
+
+/**
+ * The dock's floor over the bottom edge. MIUI's gestures with the hint line hidden report no navigation bar at all, and
+ * the dock sat on the edge, in the home gesture's band.
+ */
+private val AirDockMinBottom = 16.dp
 private val AirDockIconSize = 24.dp
 private val AirDockIconReturnSpring = spring<Float>(dampingRatio = 0.58f, stiffness = 420f)
 
