@@ -36,6 +36,7 @@
     <string name="subscription_not_links">Bu bir abonelik bağlantısı veya sunucu listesi değil. Sağlayıcınızdan aldığınız bağlantıyı yapıştırın</string>
     <string name="subscription_no_servers">Abonelikte sunucu yok. Sağlayıcınıza bildirin</string>
     <string name="subscription_bad_config">Bağlantı abonelik dışında bir içerik döndürdü veya yapılandırmasında hata var. Bağlantıyı kontrol edin ya da sağlayıcınıza bildirin</string>
+    <string name="subscription_edited_during_update">Yapılandırma güncelleme sırasında düzenlendi, düzenlemeniz korundu. Değiştirmek için yeniden güncelleyin</string>
     <string name="subscription_limit_devices">Cihaz sınırına ulaşıldı</string>
     <string name="subscription_limit_hwid">Sağlayıcı cihaz kimliği istiyor</string>
     <string name="subscription_limit_other">Bu abonelik bu cihazda kullanılamıyor</string>

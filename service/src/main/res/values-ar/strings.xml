@@ -40,6 +40,7 @@
     <string name="subscription_not_links">هذا ليس رابط اشتراك ولا قائمة خوادم. الصق الرابط من مزوّد الخدمة</string>
     <string name="subscription_no_servers">لا يحتوي الاشتراك على خوادم. أبلغ مزوّد الخدمة</string>
     <string name="subscription_bad_config">أعاد الرابط محتوى غير الاشتراك، أو يوجد خطأ في ملف إعداداته. تحقق من الرابط أو أبلغ مزوّد الخدمة</string>
+    <string name="subscription_edited_during_update">عُدّل ملف الإعدادات أثناء التحديث، فبقي تعديلك. حدّث مرة أخرى لاستبداله</string>
     <string name="subscription_limit_devices">تم بلوغ الحد الأقصى للأجهزة</string>
     <string name="subscription_limit_hwid">مزوّد الخدمة يطلب معرّف الجهاز</string>
     <string name="subscription_limit_other">هذا الاشتراك غير متاح على هذا الجهاز</string>

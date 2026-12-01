@@ -48,6 +48,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         NoServers(R.string.subscription_no_servers, Fix.Support),
         BadConfig(R.string.subscription_bad_config, Fix.Support),
 
+        /** The config editor saved this subscription's file while its update downloaded: the update left it. */
+        EditedDuringUpdate(R.string.subscription_edited_during_update, Fix.Retry),
+
         LimitDevices(R.string.subscription_limit_devices, Fix.Support),
         LimitHwid(R.string.subscription_limit_hwid, Fix.Support),
         LimitOther(R.string.subscription_limit_other, Fix.Support),
@@ -94,6 +97,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         const val LOAD = "LOAD_FAILED: "
         const val RELOAD = "RELOAD_FAILED: "
         const val HWID = "HWID_BLOCKED: "
+
+        /** `ProfileProcessor.update` found the config saved by the editor after the update took its copy. */
+        const val EDITED = "Config edited during the update"
 
         private const val DOWNLOAD = "DOWNLOAD_FAILED: "
         private const val TOO_LARGE = "DOWNLOAD_TOO_LARGE: "
@@ -157,6 +163,7 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
                 text.startsWith(RELOAD) -> Failure(Kind.Reload, detail = text.removePrefix(RELOAD))
                 // The core's text for an age-armored config it could not decrypt (`config/config.go`, D-442).
                 text.startsWith("decrypt config error") -> Failure(Kind.Encrypted)
+                text == EDITED -> Failure(Kind.EditedDuringUpdate)
                 text == NO_PROFILE -> Failure(Kind.NoProfile)
                 text == VPN_REJECTED -> Failure(Kind.VpnRejected)
                 text == CRASHED -> Failure(Kind.Crashed)

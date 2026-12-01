@@ -44,6 +44,7 @@
     <string name="subscription_not_links">This is neither a subscription link nor a list of nodes. Paste the link from your provider</string>
     <string name="subscription_no_servers">The subscription has no nodes. Tell your provider</string>
     <string name="subscription_bad_config">The link returned something other than a subscription, or its config has an error. Check the link or tell your provider</string>
+    <string name="subscription_edited_during_update">The config was edited during the update, so your edit was kept. Update again to replace it</string>
     <string name="subscription_limit_devices">Device limit reached</string>
     <string name="subscription_limit_hwid">The provider requires a device ID</string>
     <string name="subscription_limit_other">This subscription isn’t available on this device</string>

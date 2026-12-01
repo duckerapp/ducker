@@ -37,6 +37,7 @@
     <string name="subscription_not_links">Ce n’est ni un lien d’abonnement ni une liste de serveurs. Collez le lien de votre fournisseur</string>
     <string name="subscription_no_servers">L’abonnement ne contient aucun serveur. Prévenez votre fournisseur</string>
     <string name="subscription_bad_config">Le lien a renvoyé autre chose qu’un abonnement, ou sa configuration contient une erreur. Vérifiez le lien ou prévenez votre fournisseur</string>
+    <string name="subscription_edited_during_update">La configuration a été modifiée pendant la mise à jour, votre modification est conservée. Mettez à jour à nouveau pour la remplacer</string>
     <string name="subscription_limit_devices">Limite d’appareils atteinte</string>
     <string name="subscription_limit_hwid">Le fournisseur exige un identifiant d’appareil</string>
     <string name="subscription_limit_other">Cet abonnement n’est pas disponible sur cet appareil</string>

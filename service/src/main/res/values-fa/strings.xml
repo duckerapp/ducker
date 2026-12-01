@@ -36,6 +36,7 @@
     <string name="subscription_not_links">این نه لینک اشتراک است و نه فهرست سرورها. لینک دریافتی از ارائه‌دهنده را جای‌گذاری کنید</string>
     <string name="subscription_no_servers">این اشتراک هیچ سروری ندارد. به ارائه‌دهنده خود اطلاع دهید</string>
     <string name="subscription_bad_config">لینک چیزی غیر از اشتراک برگرداند، یا کانفیگ آن خطا دارد. لینک را بررسی کنید یا به ارائه‌دهنده خود اطلاع دهید</string>
+    <string name="subscription_edited_during_update">کانفیگ هنگام به‌روزرسانی ویرایش شد و ویرایش شما حفظ شد. برای جایگزینی دوباره به‌روزرسانی کنید</string>
     <string name="subscription_limit_devices">ظرفیت دستگاه‌ها پر شده است</string>
     <string name="subscription_limit_hwid">ارائه‌دهنده به شناسه دستگاه نیاز دارد</string>
     <string name="subscription_limit_other">این اشتراک در این دستگاه در دسترس نیست</string>

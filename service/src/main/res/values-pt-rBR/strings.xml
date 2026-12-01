@@ -37,6 +37,7 @@
     <string name="subscription_not_links">Isso não é um link de assinatura nem uma lista de servidores. Cole o link do seu provedor</string>
     <string name="subscription_no_servers">A assinatura não contém servidores. Avise o provedor</string>
     <string name="subscription_bad_config">O link retornou algo que não é uma assinatura, ou a configuração contém um erro. Confira o link ou avise o provedor</string>
+    <string name="subscription_edited_during_update">A configuração foi editada durante a atualização, e sua edição foi mantida. Atualize de novo para substituí-la</string>
     <string name="subscription_limit_devices">Limite de dispositivos atingido</string>
     <string name="subscription_limit_hwid">O provedor exige um ID de dispositivo</string>
     <string name="subscription_limit_other">Esta assinatura não está disponível neste dispositivo</string>

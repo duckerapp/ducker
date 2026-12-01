@@ -37,6 +37,7 @@
     <string name="subscription_not_links">Esto no es un enlace de suscripción ni una lista de servidores. Pega el enlace de tu proveedor</string>
     <string name="subscription_no_servers">La suscripción no contiene servidores. Avisa al proveedor</string>
     <string name="subscription_bad_config">El enlace devolvió algo distinto de una suscripción o su configuración tiene un error. Revisa el enlace o avisa al proveedor</string>
+    <string name="subscription_edited_during_update">La configuración se editó durante la actualización y se conservó tu edición. Actualiza de nuevo para reemplazarla</string>
     <string name="subscription_limit_devices">Se alcanzó el límite de dispositivos</string>
     <string name="subscription_limit_hwid">El proveedor requiere un ID de dispositivo</string>
     <string name="subscription_limit_other">Esta suscripción no está disponible en este dispositivo</string>

@@ -35,6 +35,7 @@
     <string name="subscription_not_links">Đây không phải liên kết gói đăng ký hay danh sách máy chủ. Hãy dán liên kết từ nhà cung cấp</string>
     <string name="subscription_no_servers">Gói đăng ký không có máy chủ. Hãy báo cho nhà cung cấp</string>
     <string name="subscription_bad_config">Liên kết trả về nội dung không phải gói đăng ký hoặc cấu hình có lỗi. Kiểm tra liên kết hoặc báo cho nhà cung cấp</string>
+    <string name="subscription_edited_during_update">Cấu hình đã được sửa trong lúc cập nhật nên bản sửa của bạn được giữ lại. Cập nhật lại để thay thế</string>
     <string name="subscription_limit_devices">Đã đạt giới hạn thiết bị</string>
     <string name="subscription_limit_hwid">Nhà cung cấp yêu cầu ID thiết bị</string>
     <string name="subscription_limit_other">Không thể dùng gói đăng ký này trên thiết bị này</string>

@@ -166,6 +166,9 @@ object ProfileProcessor {
     suspend fun update(context: Context, uuid: UUID, callback: IFetchObserver?, switchTo: String? = null) {
         withContext(NonCancellable) {
             withProcessingLock(context) {
+                val config = context.importedDir.resolve(uuid.toString()).resolve("config.yaml")
+                var copied = 0L
+
                 val snapshot = profileLock.withLock {
                     val imported =
                         ImportedDao().queryByUUID(uuid) ?: throw IllegalArgumentException("profile $uuid not found")
@@ -173,6 +176,7 @@ object ProfileProcessor {
                     context.processingDir.deleteRecursively()
                     context.processingDir.mkdirs()
 
+                    copied = config.lastModified()
                     context.importedDir.resolve(imported.uuid.toString())
                         .copyRecursively(context.processingDir, overwrite = true)
 
@@ -210,6 +214,10 @@ object ProfileProcessor {
                 }
 
                 profileLock.withLock {
+                    // The config editor writes the file from the interface's process, past this lock: an edit saved
+                    // during the download would go unasked, where D-125 asks before an update. It stays instead.
+                    if (config.lastModified() != copied) throw IllegalStateException(Failure.EDITED)
+
                     val imported = ImportedDao().queryByUUID(snapshot.uuid)
                     if (imported != null) {
                         val shown = announcements(context, snapshot.uuid)

@@ -35,6 +35,7 @@
     <string name="subscription_not_links">Ini bukan tautan langganan maupun daftar server. Tempel tautan dari penyedia</string>
     <string name="subscription_no_servers">Langganan tidak berisi server. Beri tahu penyedia</string>
     <string name="subscription_bad_config">Tautan mengembalikan konten selain langganan atau konfigurasinya bermasalah. Periksa tautan atau beri tahu penyedia</string>
+    <string name="subscription_edited_during_update">Konfigurasi diedit saat pembaruan, jadi editan Anda dipertahankan. Perbarui lagi untuk menggantinya</string>
     <string name="subscription_limit_devices">Batas perangkat tercapai</string>
     <string name="subscription_limit_hwid">Penyedia memerlukan ID perangkat</string>
     <string name="subscription_limit_other">Langganan ini tidak tersedia di perangkat ini</string>

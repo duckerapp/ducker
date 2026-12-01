@@ -42,6 +42,7 @@
     <string name="subscription_not_links">Это не ссылка на подписку и не список узлов. Вставьте ссылку от провайдера</string>
     <string name="subscription_no_servers">В подписке нет ни одного узла. Сообщите провайдеру</string>
     <string name="subscription_bad_config">По ссылке пришла не подписка, или в её конфиге ошибка. Проверьте ссылку или сообщите провайдеру</string>
+    <string name="subscription_edited_during_update">Конфиг правили во время обновления, и правка осталась. Обновите ещё раз, чтобы заменить её</string>
     <string name="subscription_limit_devices">Достигнут лимит устройств</string>
     <string name="subscription_limit_hwid">Провайдер требует идентификатор устройства</string>
     <string name="subscription_limit_other">Подписка недоступна для этого устройства</string>
