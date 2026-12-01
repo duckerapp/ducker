@@ -146,6 +146,7 @@ class ShareModule(service: Service) : Module<Unit>(service) {
     /** «Новый пароль» (D-464): reopened on the same port, so whoever came in with the old one is let go. */
     suspend fun renew(): ShareState = lock.withLock {
         store.shareSecret = ""
+        service.noBackupFilesDir.resolve(SECRET_FILE).delete()
 
         open?.let(::start)
 
@@ -218,12 +219,23 @@ class ShareModule(service: Service) : Module<Unit>(service) {
             ?.firstOrNull { it.address.isPrivateV4() }
             ?.let { "${it.address.hostAddress}/${it.networkPrefixLength}" }
 
-    /** Made once and kept until «Новый пароль»: no 0, o, 1, l or i to misread on a TV. */
-    private fun secret(): String = store.shareSecret.ifEmpty {
-        val random = SecureRandom()
+    /**
+     * Made once and kept until «Новый пароль»: no 0, o, 1, l or i to misread on a TV. In `no_backup`, as the panel's
+     * secret (D-335): every shared preference goes into Android's backup. One kept there before moves out once.
+     */
+    private fun secret(): String {
+        val file = service.noBackupFilesDir.resolve(SECRET_FILE)
+        runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
-        String(CharArray(SECRET_LENGTH) { SECRET_LETTERS[random.nextInt(SECRET_LETTERS.length)] })
-            .also { store.shareSecret = it }
+        val secret = store.shareSecret.ifEmpty {
+            val random = SecureRandom()
+
+            String(CharArray(SECRET_LENGTH) { SECRET_LETTERS[random.nextInt(SECRET_LETTERS.length)] })
+        }
+        // A full disk keeps it in the preferences: a password new at every start locks the second device out.
+        store.shareSecret = if (runCatching { file.writeText(secret) }.isSuccess) "" else secret
+
+        return secret
     }
 
     companion object {
@@ -245,6 +257,7 @@ class ShareModule(service: Service) : Module<Unit>(service) {
 
         private const val SECRET_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
         private const val SECRET_LENGTH = 8
+        private const val SECRET_FILE = "share-secret"
 
         // TetheringManager's, a system API: the same strings since Android 2.2.
         private const val ACTION_TETHER_STATE_CHANGED = "android.net.conn.TETHER_STATE_CHANGED"

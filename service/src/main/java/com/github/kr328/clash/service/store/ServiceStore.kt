@@ -183,7 +183,7 @@ class ServiceStore(context: Context) {
         defaultValue = 0
     )
 
-    /** Its password on a Wi-Fi that is not the phone's own, made once (D-421). */
+    /** Its password on a Wi-Fi that is not the phone's own (D-421), from before it moved to `no_backup`; "" once moved. */
     var shareSecret by store.string(
         key = "share_secret",
         defaultValue = ""
