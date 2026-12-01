@@ -74,7 +74,7 @@ echo "Версия: $OLD_VERSION (код $OLD_CODE) → $VERSION (код $NEW_CO
 PROFILE=app/src/metaRelease/generated/baselineProfiles/baseline-prof.txt
 echo "Базовый профиль снят $(git log -1 --format=%cs -- "$PROFILE"), коммитов с правками приложения после него:" \
   "$(git rev-list --count "$(git log -1 --format=%H -- "$PROFILE")..HEAD" -- app/src/main)." \
-  "Пересобрать — ./scripts/baseline-profile.sh"
+  "Пересобрать — baselineprofile/generate.sh emulator-5556"
 echo
 
 VERSION_BACKUP=$(mktemp)

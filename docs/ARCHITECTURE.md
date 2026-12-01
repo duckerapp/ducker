@@ -62,7 +62,7 @@ receive ready-made state from view models and never call the service from layout
 | `:service` | `VpnService`, the core runtime, Room, profiles, Binder implementations. |
 | `:core` | JNI (`core/src/main/cpp`), the Go adapter `cfa` (`G`), the Kotlin facade (`K`), the core build (`core/src/foss/golang`). |
 | `:common` | Global context, intent constants, `Store`, utilities, `compat/`. |
-| `:baselineprofile` | The baseline profile generator (`StartupProfile.kt`). |
+| `:baselineprofile` | The startup and baseline profile generator (`AirProfiles.kt`, `generate.sh`). |
 | `:kaidl` | The generator of the Binder code for `S/remote/I*.kt`: a KSP processor that runs inside the build of `:service` and is not part of the APK (`kaidl/README.md`). |
 
 Outside Gradle: `site/` is the documentation site (MkDocs Material, see `site/README.md`),
@@ -201,6 +201,5 @@ commit and fails on a shallow clone.
   checksums.
 - `scripts/publish.sh` — uploads a built release to GitHub and the GitLab mirror and records it
   in `update.json`: first for the beta channel, then, with `--stable`, for everyone.
-- `scripts/baseline-profile.sh` — rebuilds the baseline profile on an emulator.
 - `scripts/check-linkage.py` — checks that the jars of one library still find every class and
   method they use in a newer version of another; `kaidl/README.md` says when it is needed.
