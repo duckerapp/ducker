@@ -2311,6 +2311,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     override fun onStart() {
         super.onStart()
 
+        proxyViewModel.hostStarted = true
+
         Remote.broadcasts.addObserver(this)
 
         // Человек мог вернуться из настроек Android, где включил блокировку без VPN:
@@ -2355,6 +2357,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     override fun onStop() {
         super.onStop()
+
+        proxyViewModel.hostStarted = false
 
         clearCardShadows()
 

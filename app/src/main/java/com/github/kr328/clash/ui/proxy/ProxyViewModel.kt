@@ -138,6 +138,13 @@ class ProxyViewModel : ViewModel() {
     var tabShown = false
     var sheetShown = false
 
+    /** Between the screen's onStart and onStop: [tabShown] is set only on recomposition and stays true in the background. */
+    var hostStarted = true
+
+    /** Someone sees the delays: automatic checks start only then, and stop starting groups once nobody does. */
+    private val watched: Boolean
+        get() = hostStarted && (tabShown || sheetShown)
+
     /**
      * The subscription and the hash of the text last written by [refresh]: an unchanged list is not
      * written again. A hash, not the text: 1 000 nodes in 30 groups are 2.7 MB of it (F-391).
@@ -407,8 +414,8 @@ class ProxyViewModel : ViewModel() {
         known: Map<String, Int>,
         canCheck: Boolean,
     ) {
-        // A check already running goes on to its end when the person leaves.
-        if (!tabShown && !sheetShown) return
+        // A group check already running goes on to its end when the person leaves; no further one starts.
+        if (!watched) return
 
         val now = System.currentTimeMillis()
 
@@ -465,7 +472,7 @@ class ProxyViewModel : ViewModel() {
                 delay(RETRY)
 
                 // Left during the pause: nothing was started yet, and the attempts stay for the next opening.
-                if (!tabShown && !sheetShown) {
+                if (!watched) {
                     pending.forEach { attempts[it.name] = (attempts[it.name] ?: 1) - 1 }
 
                     return@launch
@@ -478,7 +485,14 @@ class ProxyViewModel : ViewModel() {
             // the same 1 000 nodes were checked 30 times over, a quarter of an hour on the emulator (F-393).
             val since = System.currentTimeMillis()
 
-            pending.forEachIndexed { i, group ->
+            for ((i, group) in pending.withIndex()) {
+                // Left mid-round: the groups not started keep their attempts for the next opening.
+                if (!watched) {
+                    pending.drop(i).forEach { attempts[it.name] = (attempts[it.name] ?: 1) - 1 }
+
+                    break
+                }
+
                 if (i == 0 || !testedSince(group.name, since)) {
                     // The circle spins on the group whose delays are changing, not on the first one.
                     _state.update { it.copy(checking = group.name) }
