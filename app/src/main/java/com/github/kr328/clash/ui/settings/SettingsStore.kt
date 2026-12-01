@@ -31,9 +31,11 @@ class SettingsStore(context: Context) {
 
     /** Air's palette (D-634): [PALETTE_NEUTRAL] or one of the tinted ones. */
     var palette: String
-        // Sand became Mocha, then Chocolate (the owner, 30.11): a stored "sand" or "mocha" keeps its place.
+        // Sand became Mocha, then Chocolate (the owner, 30.11): a stored "sand" or "mocha" keeps its place. Any other
+        // name this version lacks (a newer build's, restored from a backup) is Neutral, which the screen can show.
         get() = prefs.getString(KEY_PALETTE, PALETTE_NEUTRAL)
-            .let { if (it == "sand" || it == "mocha") PALETTE_CHOCOLATE else it } ?: PALETTE_NEUTRAL
+            .let { if (it == "sand" || it == "mocha") PALETTE_CHOCOLATE else it }
+            ?.takeIf { it in PALETTES } ?: PALETTE_NEUTRAL
         set(value) = prefs.edit().putString(KEY_PALETTE, value).apply()
 
     /** Home's power button in the palette's hue (D-634); the petal behind it takes the hue always. */
