@@ -347,11 +347,11 @@ ducker updates itself: there is no need to download each new version by hand.
   1.0.0 cannot do that: download the APK from [Releases](https://github.com/duckerapp/ducker/releases)
   (`arm64-v8a`, or `armeabi-v7a` on older phones) and open it. It installs over the app, keeping
   your subscriptions and settings.
-- Download ahead: ⚙ Settings → "Download updates in advance". New versions then download over
+- Download ahead: ⚙ Settings → "Updates" → "Download in advance". New versions then download over
   Wi-Fi by themselves; the notification "ducker … is ready to install" opens the update, and
   Android asks to confirm the install. Until it is installed, the notification comes back every
   three days.
-- To check right now: ⚙ Settings → "Check for updates".
+- To check right now: ⚙ Settings → "Updates" → "Check for updates".
 - "Beta versions" in the same place enables early access to test releases.
 
 ducker installs only a file signed with the same key as the app already on your phone, and only
@@ -442,7 +442,7 @@ subscriptions. Keep backups private.
 
 ## Beta versions and returning to stable
 
-**Settings → Beta versions** is off by default. Off means stable releases only; on means
+**Settings → Updates → Beta versions** is off by default. Off means stable releases only; on means
 the newest compatible release from stable or beta. Both use the same app, signing key
 and version numbers. **Download updates in advance** is a separate preference and follows the
 selected channels.

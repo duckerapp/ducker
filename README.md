@@ -183,10 +183,10 @@ You install ducker by hand once; after that it updates itself.
 - **It checks by itself** twice a day and when you open it. A new version shows up on Home and in
   a notification, with what's new; one tap downloads and installs it, and the VPN comes back by
   itself.
-- **Download updates in advance** (Settings): new versions download over Wi-Fi by themselves, and
+- **Settings → Updates → Download in advance**: new versions download over Wi-Fi by themselves, and
   a notification says when one is ready; installing takes a tap and Android's confirmation. Off
   until you say yes.
-- **Beta versions** (Settings): early access to test releases. A beta that goes well
+- **Settings → Updates → Beta versions**: early access to test releases. A beta that goes well
   is then given to everyone as the very same file.
 - **Where from.** The list of versions comes from GitHub, or from the
   [GitLab mirror](https://gitlab.com/duckerx/ducker) or jsDelivr when GitHub does not answer. Before
