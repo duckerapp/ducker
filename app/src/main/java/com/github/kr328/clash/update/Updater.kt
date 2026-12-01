@@ -375,13 +375,16 @@ object Updater {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
 
         // A late answer about a release no longer offered, or withdrawn: its dialog or its error would land on the new
-        // one. Its «installing» is cleared unless the new one's own attempt runs. A fresh process reads the offer anew.
-        val offered = _state.value.release?.code ?: pick()?.code
-        if (offered != store.installing) {
+        // one. Its «installing» is cleared unless the new one's own attempt runs. A fresh process reads the offer anew
+        // and keeps it, or the screen's first load would read it as a change and drop the answer.
+        val offered = _state.value.release ?: pick()
+        if (offered?.code != store.installing) {
             if (installJob?.isActive != true) _state.update { it.copy(installing = false) }
 
             return
         }
+
+        _state.update { if (it.release == null) it.copy(release = offered) else it }
 
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> _state.update {
