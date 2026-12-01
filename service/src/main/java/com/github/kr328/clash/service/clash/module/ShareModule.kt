@@ -147,6 +147,7 @@ class ShareModule(service: Service) : Module<Unit>(service) {
     suspend fun renew(): ShareState = lock.withLock {
         store.shareSecret = ""
         service.noBackupFilesDir.resolve(SECRET_FILE).delete()
+        unsaved = null
 
         open?.let(::start)
 
@@ -219,21 +220,20 @@ class ShareModule(service: Service) : Module<Unit>(service) {
             ?.firstOrNull { it.address.isPrivateV4() }
             ?.let { "${it.address.hostAddress}/${it.networkPrefixLength}" }
 
-    /**
-     * Made once and kept until «Новый пароль»: no 0, o, 1, l or i to misread on a TV. In `no_backup`, as the panel's
-     * secret (D-335): every shared preference goes into Android's backup. One kept there before moves out once.
-     */
+    /** Made once and kept until «Новый пароль»: no 0, o, 1, l or i to misread on a TV. */
     private fun secret(): String {
-        val file = service.noBackupFilesDir.resolve(SECRET_FILE)
-        runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
+        moveSecret(service)
 
-        val secret = store.shareSecret.ifEmpty {
-            val random = SecureRandom()
+        stored(service)?.let { return it }
+        // Not moved (a full disk): the old place still holds it, and the second device keeps working.
+        store.shareSecret.takeIf { it.isNotEmpty() }?.let { return it }
+        unsaved?.let { return it }
 
-            String(CharArray(SECRET_LENGTH) { SECRET_LETTERS[random.nextInt(SECRET_LETTERS.length)] })
-        }
-        // A full disk keeps it in the preferences: a password new at every start locks the second device out.
-        store.shareSecret = if (runCatching { file.writeText(secret) }.isSuccess) "" else secret
+        val random = SecureRandom()
+        val secret = String(CharArray(SECRET_LENGTH) { SECRET_LETTERS[random.nextInt(SECRET_LETTERS.length)] })
+
+        // Not saved (a full disk): kept for this process, never in the preferences that go into backups.
+        if (!save(service, secret)) unsaved = secret
 
         return secret
     }
@@ -258,6 +258,33 @@ class ShareModule(service: Service) : Module<Unit>(service) {
         private const val SECRET_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
         private const val SECRET_LENGTH = 8
         private const val SECRET_FILE = "share-secret"
+
+        /** A password made while it could not be saved. */
+        @Volatile
+        private var unsaved: String? = null
+
+        private fun stored(context: Context): String? =
+            runCatching { context.noBackupFilesDir.resolve(SECRET_FILE).readText() }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+        /** Whole or not at all: a staged file renamed over it. */
+        private fun save(context: Context, secret: String): Boolean = runCatching {
+            val file = context.noBackupFilesDir.resolve(SECRET_FILE)
+            val staged = file.resolveSibling("$SECRET_FILE.new")
+            staged.writeText(secret)
+            check(staged.renameTo(file))
+        }.isSuccess
+
+        /**
+         * The password lives in `no_backup`, as the panel's secret (D-335): every shared preference goes into Android's
+         * backup. One an older version kept there moves out at the service process's start, sharing used or not; until
+         * a move succeeds it stays where it was, as before.
+         */
+        fun moveSecret(context: Context) {
+            val store = ServiceStore(context)
+            val legacy = store.shareSecret.ifEmpty { return }
+
+            if (stored(context) != null || save(context, legacy)) store.shareSecret = ""
+        }
 
         // TetheringManager's, a system API: the same strings since Android 2.2.
         private const val ACTION_TETHER_STATE_CHANGED = "android.net.conn.TETHER_STATE_CHANGED"

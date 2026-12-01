@@ -18,6 +18,7 @@ import com.github.kr328.clash.remote.Remote
 import com.github.kr328.clash.service.FlightRecorder
 import com.github.kr328.clash.service.CrashRecorder
 import com.github.kr328.clash.service.TunGuard.Companion.noticeTunnelLeftDown
+import com.github.kr328.clash.service.clash.module.ShareModule
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.recoverReplaced
 import com.github.kr328.clash.service.util.sendServiceRecreated
@@ -64,6 +65,8 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             // A subscription's directory cut off mid-replacement by a death is put back before anything
             // of this process reads it.
             importedDir.recoverReplaced()
+
+            ShareModule.moveSecret(this)
 
             // Базы распаковывает только тот процесс, которому они нужны, — здесь живёт
             // ядро (D-77). Интерфейсу они не нужны вовсе, а стоили ему первого кадра
