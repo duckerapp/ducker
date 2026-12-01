@@ -54,7 +54,8 @@ data class ConnectionRow(
  * groups do not list, by a name starting with DIRECT, as the built-in one and the panels' DIRECTv4 do.
  */
 internal fun isDirectNode(node: String, types: Map<String, String>): Boolean =
-    types[node]?.equals("Direct", ignoreCase = true) ?: node.startsWith("DIRECT", ignoreCase = true)
+    // A node read from the profile file has no type (""): it is judged by its name, as one the groups do not list.
+    types[node]?.takeIf { it.isNotEmpty() }?.equals("Direct", ignoreCase = true) ?: node.startsWith("DIRECT", ignoreCase = true)
 
 /** Air's filter by where a connection went. */
 enum class ConnectionVia { All, Vpn, Direct }

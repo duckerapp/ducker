@@ -45,4 +45,11 @@ class AirConnectionsTest {
         assertFalse(isDirectNode("Direct Moscow", types))
         assertFalse(isDirectNode("Frankfurt", emptyMap()))
     }
+
+    @Test
+    fun untypedNodeFromTheProfileFileIsByName() {
+        val types = mapOf("DIRECT" to "", "Frankfurt" to "")
+        assertTrue(isDirectNode("DIRECT", types))
+        assertFalse(isDirectNode("Frankfurt", types))
+    }
 }
