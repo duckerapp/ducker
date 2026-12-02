@@ -572,6 +572,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             }
 
             val descriptor: ParcelFileDescriptor?
+            suspendListenerRecovery()
             establishMs = measureTime { descriptor = establish() }.inWholeMilliseconds
 
             TunModule.TunDevice(

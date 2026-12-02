@@ -20,6 +20,7 @@ object Bridge {
     external fun nativeNotifyInstalledAppChanged(uidList: String)
     external fun nativeStartTun(fd: Int, stack: String, congestion: String, gateway: String, portal: String, dns: String, cb: TunInterface): Int
     external fun nativeProtectTun(cb: TunInterface)
+    external fun nativeSuspendTunListenerRecovery()
     external fun nativeStopTun()
     external fun nativeStartHttp(listenAt: String): String?
     external fun nativeStopHttp()

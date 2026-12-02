@@ -58,6 +58,13 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
         return address?.let(::parseInetSocketAddress)
     }
 
+    /** The platform can retire the old interface while establish is still in progress. */
+    fun suspendListenerRecovery() {
+        synchronized(lock) {
+            if (owner == current) Clash.suspendTunListenerRecovery()
+        }
+    }
+
     fun attach(device: TunDevice) {
         // Ядро не собрало туннель — служба останавливается с этой причиной, а не числится
         // включённой без туннеля (D-226). Подробности ядро пишет в журнал строкой «TUN:».

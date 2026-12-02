@@ -90,7 +90,7 @@ jobs:
             "$RUNNER_TEMP/dns_stub.go" > "$RUNNER_TEMP/overlay.json"
           go test -race -count=1 -overlay "$RUNNER_TEMP/overlay.json" -tags foss,with_gvisor,cmfa \
             cfa/native/app cfa/native/config cfa/native/convert cfa/native/delegate cfa/native/panicguard \
-            cfa/native/platform cfa/native/proxy cfa/native/tun cfa/native/tunnel
+            cfa/native/platform cfa/native/proxy cfa/native/tun cfa/native/tunnel cfa/native/tunrecovery
 
       # Release lint: NewApi for Android 8 (D-482) and the release variant's own checks. No APK is built (D-154).
       - name: Lint the release variant

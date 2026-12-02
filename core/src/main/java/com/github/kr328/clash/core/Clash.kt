@@ -102,6 +102,8 @@ object Clash {
         Bridge.nativeProtectTun(SafeTunInterface(markSocket, querySocketUid))
     }
 
+    fun suspendTunListenerRecovery() = Bridge.nativeSuspendTunListenerRecovery()
+
     fun stopTun() {
         Bridge.nativeStopTun()
     }

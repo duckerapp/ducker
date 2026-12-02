@@ -138,6 +138,11 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeProtectTun(JNIEnv *env, job
 }
 
 JNIEXPORT void JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeSuspendTunListenerRecovery(JNIEnv *env, jobject thiz) {
+    suspendTunListenerRecovery();
+}
+
+JNIEXPORT void JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeStopTun(JNIEnv *env, jobject thiz) {
     TRACE_METHOD();
 

@@ -44,3 +44,9 @@ func stopTun() {
 
 	closeTun()
 }
+
+//export suspendTunListenerRecovery
+func suspendTunListenerRecovery() {
+	defer panicguard.Recover("suspendTunListenerRecovery", failExport)
+	retireTunListenerRecovery()
+}

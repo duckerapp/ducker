@@ -32,13 +32,17 @@ func congestionController(value string) string {
 	return ""
 }
 
+func StackType(stack string) C.TUNStack {
+	if value, ok := C.StackTypeMapping[strings.ToLower(stack)]; ok {
+		return value
+	}
+	return C.TunSystem
+}
+
 func Start(fd int, stack, congestion, gateway, portal, dns string) (io.Closer, error) {
 	log.Debugln("TUN: fd = %d, stack = %s, congestion = %s, gateway = %s, portal = %s, dns = %s", fd, stack, congestion, gateway, portal, dns)
 
-	tunStack, ok := C.StackTypeMapping[strings.ToLower(stack)]
-	if !ok {
-		tunStack = C.TunSystem
-	}
+	tunStack := StackType(stack)
 
 	var prefix4 []netip.Prefix
 	var prefix6 []netip.Prefix

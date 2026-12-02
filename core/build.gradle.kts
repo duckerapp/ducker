@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.library")
     id("kotlinx-serialization")
@@ -30,6 +32,45 @@ val goModuleDir = file("src/foss/golang")
 val golangSource = file("src/main/golang/native")
 val goPackage = "cfa/native"
 val goTags = listOf("foss", "with_gvisor", "cmfa")
+
+val singTunPatch = file("sing-tun/system-listener.patch")
+val patchedGo = layout.buildDirectory.dir("intermediates/patched-sing-tun")
+val patchedGoMod = patchedGo.map { it.file("foss.mod") }
+
+val prepareSingTun by tasks.registering {
+    inputs.file(singTunPatch)
+    inputs.files(goModuleDir.resolve("go.mod"), goModuleDir.resolve("go.sum"))
+    outputs.dir(patchedGo)
+
+    doLast {
+        val go = file("toolchain/go.sh")
+        val moduleJson = providers.exec {
+            workingDir(goModuleDir)
+            commandLine(go, "mod", "download", "-json", "github.com/metacubex/sing-tun")
+        }.standardOutput.asText.get()
+        val module = JsonSlurper().parseText(moduleJson) as Map<*, *>
+        check(module["Version"] == "v0.4.29") { "Review the system listener patch for the new sing-tun pin" }
+
+        // Go refuses overlays within the module cache. Patch a private build copy instead.
+        val output = patchedGo.get().asFile
+        val patched = output.resolve("sing-tun")
+        File(module["Dir"] as String).copyRecursively(patched, overwrite = true)
+        providers.exec {
+            commandLine("patch", "-s", "-F", "0", "-i", singTunPatch, patched.resolve("stack_system.go"))
+        }.result.get().assertNormalExitValue()
+
+        val modfile = patchedGoMod.get().asFile
+        goModuleDir.resolve("go.mod").copyTo(modfile, overwrite = true)
+        goModuleDir.resolve("go.sum").copyTo(output.resolve("foss.sum"), overwrite = true)
+        // Go embeds replacement paths in the native library's build info.
+        val replacement = patched.relativeTo(goModuleDir).invariantSeparatorsPath
+        providers.exec {
+            workingDir(goModuleDir)
+            commandLine(go, "mod", "edit", "-modfile=${modfile.absolutePath}",
+                "-replace=github.com/metacubex/sing-tun=$replacement")
+        }.result.get().assertNormalExitValue()
+    }
+}
 
 /** The pinned, patched Go (D-330): its version and patches are files of this directory. */
 val goToolchain = file("toolchain")
@@ -112,6 +153,7 @@ androidComponents.onVariants { variant ->
             description = "Собирает libclash.so для $abi (${variant.name})"
 
             workingDir = goModuleDir
+            dependsOn(prepareSingTun)
 
             // Профильная оптимизация (D-79): файла нет — флаг не ставится.
             val pgoProfile = file("src/main/golang/native/default.pgo")
@@ -128,6 +170,7 @@ androidComponents.onVariants { variant ->
                     add("build")
                     add("-buildmode"); add("c-shared")
                     add("-trimpath")
+                    add("-modfile=${patchedGoMod.get().asFile.absolutePath}")
                     add("-o"); add(File(output, "libclash.so").absolutePath)
                     add("-tags"); add(tags.joinToString(","))
                     if (!project.hasProperty("pgo") && pgoProfile.isFile) {
@@ -160,6 +203,8 @@ androidComponents.onVariants { variant ->
             // Проверено: после добавления replace для utls сборка прошла за 5 секунд,
             // а `go version -m libclash.so` показывал прежнюю версию модуля.
             inputs.dir(golangSource)
+            inputs.file(singTunPatch)
+            inputs.dir(patchedGo)
             // Своя копия sing-mux (D-105) и подмодуль ядра — тоже исходники .so. Без них
             // правка только в мультиплексе не пересобирала ядро: 0.4.6–0.4.8 ушли без двух
             // строк журнала, добавленных после первой сборки (D-110).

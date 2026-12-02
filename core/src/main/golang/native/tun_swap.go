@@ -8,10 +8,13 @@ import (
 	"sync"
 	"unsafe"
 
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/log"
 	"golang.org/x/sync/semaphore"
 
 	"cfa/native/app"
 	"cfa/native/tun"
+	"cfa/native/tunrecovery"
 )
 
 // The JNI side of the tunnel, set in tun.go. This file has no cgo, so the swap below can be tested on a computer,
@@ -27,8 +30,9 @@ var rTunLock sync.Mutex
 var rTun *remoteTun
 
 type remoteTun struct {
-	closer   io.Closer
-	callback unsafe.Pointer
+	listenerRecovery *tunrecovery.Generation
+	closer           io.Closer
+	callback         unsafe.Pointer
 
 	closed bool
 	limit  *semaphore.Weighted
@@ -64,6 +68,7 @@ func (t *remoteTun) querySocketUid(protocol int, source, target string) (uid int
 // close leaves the callbacks in app set: a closed tunnel's answer «tun callback closed» fails a dial, while the
 // no-op of a stopped tunnel answers success without protecting, and a socket dialed then goes into the interface.
 func (t *remoteTun) close() {
+	t.listenerRecovery.Retire()
 	_ = t.limit.Acquire(context.TODO(), 4)
 	defer t.limit.Release(4)
 
@@ -122,6 +127,10 @@ func swapTun(fd int, stack, congestion, gateway, portal, dns string, callback un
 
 	app.ApplyTunContext(remote.markSocket, remote.querySocketUid)
 
+	if fd >= 0 && tun.StackType(stack) == C.TunSystem {
+		remote.listenerRecovery = tunrecovery.Register(fd, log.Warnln)
+		defer tunrecovery.Forget(fd)
+	}
 	closer, err := tunStart(fd, stack, congestion, gateway, portal, dns)
 	if err != nil {
 		return false
@@ -132,6 +141,7 @@ func swapTun(fd int, stack, congestion, gateway, portal, dns string, callback un
 
 	rTun = remote
 	handedOff = true
+	remote.listenerRecovery.Activate()
 
 	return true
 }
@@ -145,5 +155,13 @@ func closeTun() {
 		rTun = nil
 		app.ApplyTunContext(nil, nil)
 		app.SetTunRunning(false)
+	}
+}
+
+func retireTunListenerRecovery() {
+	rTunLock.Lock()
+	defer rTunLock.Unlock()
+	if rTun != nil {
+		rTun.listenerRecovery.Retire()
 	}
 }
