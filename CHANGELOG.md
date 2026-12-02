@@ -10,9 +10,14 @@ repository was closed; they are listed here for history. APK files are on the
 
 - **Xiaomi, Redmi, and POCO on 1.0.0.** If the in-app update does not install, download the APK from
   [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
-- **Fewer reminders about background work.** On phones such as the Mi 9T, opening the permission prompt from Home
-  pauses the reminder for seven days. Opening it a second time hides it. You can still check and change the
-  permission under Settings → Background work.
+- **Air has a new look on phones.** Home has a redesigned connection card and power button, and the dock moves
+  between tabs. Profiles, Proxies, Settings, Features, the welcome screen, and the update and alert panels
+  have been redesigned too.
+- **More reliable VPN on Android 8 and 9.** The VPN handles quick starts, stops, and network switches more reliably.
+- **More reliable VPN switching.** Fast profile switches, app filter changes, and Wi-Fi ↔ mobile transitions no longer stall connections or require a manual VPN restart. If Android temporarily refuses to rebuild the tunnel, the current working VPN stays up instead of dropping.
+- **Cleaner DNS handling.** After switching DNS modes, apps recover immediately instead of hanging on stale FakeIP addresses. When DNS is explicitly disabled in a config, ducker no longer intercepts queries and lets system DNS work normally.
+- **All nodes sheet fixed.** On phones with 3-button navigation, the node picker on Home no longer flashes over the system bar or blocks touches on the screen.
+- **Smarter background-warning banner.** The “VPN may disconnect in background” card no longer loops on every connect on firmware that ignores the system battery-optimization flag. After two attempts, it hides from Home while the real status stays available in Background work.
 - **TCP recovery after rapid profile switching.** If the active system VPN tunnel loses its TCP listener repeatedly,
   ducker keeps trying to restore it on the same port, with longer pauses between repeated attempts.
 
