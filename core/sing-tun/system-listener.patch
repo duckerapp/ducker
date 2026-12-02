@@ -1,14 +1,15 @@
 --- a/stack_system.go
 +++ b/stack_system.go
-@@ -1,6 +1,7 @@
- package tun
+@@ -8,6 +8,8 @@
+ 	"syscall"
+ 	"time"
  
- import (
 +	"cfa/native/tunrecovery"
- 	"context"
- 	"errors"
- 	"net"
-@@ -23,6 +24,7 @@
++
+ 	"github.com/metacubex/sing-tun/internal/gtcpip"
+ 	"github.com/metacubex/sing-tun/internal/gtcpip/checksum"
+ 	"github.com/metacubex/sing-tun/internal/gtcpip/header"
+@@ -23,6 +25,7 @@
  var ErrIncludeAllNetworks = E.New("`system` and `mixed` stack are not available when `includeAllNetworks` is enabled. See https://github.com/SagerNet/sing-tun/issues/25")
  
  type System struct {
@@ -16,7 +17,7 @@
  	ctx                  context.Context
  	tun                  Tun
  	tunName              string
-@@ -64,6 +66,7 @@
+@@ -64,6 +67,7 @@
  
  func NewSystem(options StackOptions) (Stack, error) {
  	stack := &System{
@@ -24,19 +25,72 @@
  		ctx:                  options.Context,
  		tun:                  options.Tun,
  		tunName:              options.TunOptions.Name,
-@@ -150,6 +153,7 @@
+@@ -119,6 +123,13 @@
+ }
+ 
+ func (s *System) start() error {
++	started := false
++	defer func() {
++		if !started {
++			_ = s.Close()
++		}
++	}()
++
+ 	_ = fixWindowsFirewall()
+ 	var listener net.ListenConfig
+ 	if s.bindInterface || s.enforceBind {
+@@ -150,10 +161,9 @@
  		if err != nil {
  			return err
  		}
 +		tcpListener = s.recovery.Wrap(s.ctx, tcpListener, listener, "tcp4")
  		s.tcpListener = tcpListener
  		s.tcpPort = M.SocksaddrFromNet(tcpListener.Addr()).Port
- 		s.tcpNat4 = NewNat(s.ctx, s.udpTimeout)
-@@ -170,6 +174,7 @@
+-		s.tcpNat4 = NewNat(s.ctx, s.udpTimeout)
+-		go s.acceptLoop(tcpListener, s.tcpNat4)
+ 	}
+ 	if s.inet6NextAddress.IsValid() {
+ 		address := net.JoinHostPort(s.inet6Address.String(), "0")
+@@ -170,12 +180,21 @@
  		if err != nil {
  			return err
  		}
 +		tcpListener = s.recovery.Wrap(s.ctx, tcpListener, listener, "tcp6")
  		s.tcpListener6 = tcpListener
  		s.tcpPort6 = M.SocksaddrFromNet(tcpListener.Addr()).Port
++	}
++	// A failed bind must leave neither an accept loop nor a NAT worker behind.
++	if s.tcpListener != nil {
++		s.tcpNat4 = NewNat(s.ctx, s.udpTimeout)
++		go s.acceptLoop(s.tcpListener, s.tcpNat4)
++	}
++	if s.tcpListener6 != nil {
  		s.tcpNat6 = NewNat(s.ctx, s.udpTimeout)
+-		go s.acceptLoop(tcpListener, s.tcpNat6)
++		go s.acceptLoop(s.tcpListener6, s.tcpNat6)
+ 	}
+ 	s.directNat = NewDirectRouteMapping(s.icmpTimeout)
++	started = true
+ 	return nil
+ }
+ 
+--- a/tun_linux.go
++++ b/tun_linux.go
+@@ -13,6 +13,8 @@
+ 	"syscall"
+ 	"unsafe"
+ 
++	"cfa/native/tunfd"
++
+ 	"github.com/metacubex/sing-tun/internal/gtcpip/checksum"
+ 	"github.com/metacubex/sing-tun/internal/gtcpip/header"
+ 	"github.com/metacubex/sing/common"
+@@ -69,7 +71,7 @@
+ 	} else {
+ 		nativeTun = &NativeTun{
+ 			tunFd:   options.FileDescriptor,
+-			tunFile: os.NewFile(uintptr(options.FileDescriptor), "tun"),
++			tunFile: tunfd.Adopt(options.FileDescriptor),
+ 			options: options,
+ 		}
+ 	}

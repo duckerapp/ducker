@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"sync"
 	"unsafe"
 
@@ -14,6 +15,7 @@ import (
 	"cfa/native/app"
 	"cfa/native/panicguard"
 	"cfa/native/tun"
+	"cfa/native/tunfd"
 	"cfa/native/tunrecovery"
 )
 
@@ -124,20 +126,35 @@ func swapTun(fd int, stack, congestion, gateway, portal, dns string, callback un
 
 	remote := &remoteTun{callback: callback, limit: semaphore.NewWeighted(4)}
 	handedOff := false
+	var descriptor *os.File
 	defer func() {
 		if !handedOff {
 			remote.close(nil)
-			tun.CloseIfOpen(fd)
+			if descriptor != nil {
+				_ = descriptor.Close()
+			}
 			// After the fd: until it closes, the interface is up and takes unprotected sockets.
 			app.ApplyTunContext(nil, nil)
 			app.SetTunRunning(false)
 		}
 	}()
 
+	var descriptorErr error
+	if fd >= 0 {
+		fd, descriptor, descriptorErr = tunfd.Register(fd)
+		if descriptor != nil {
+			defer tunfd.Forget(fd, descriptor)
+		}
+	}
+
 	app.ApplyTunContext(remote.markSocket, remote.querySocketUid)
 	if previous := rTun; previous != nil {
 		rTun = nil
 		previous.close(remote)
+	}
+	if descriptorErr != nil {
+		log.Errorln("TUN: register descriptor: %v", descriptorErr)
+		return false
 	}
 
 	if fd >= 0 && tun.StackType(stack) == C.TunSystem {

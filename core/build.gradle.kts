@@ -56,7 +56,7 @@ val prepareSingTun by tasks.registering {
         val patched = output.resolve("sing-tun")
         File(module["Dir"] as String).copyRecursively(patched, overwrite = true)
         providers.exec {
-            commandLine("patch", "-s", "-F", "0", "-i", singTunPatch, patched.resolve("stack_system.go"))
+            commandLine("patch", "-s", "-F", "0", "-p1", "-d", patched, "-i", singTunPatch)
         }.result.get().assertNormalExitValue()
 
         val modfile = patchedGoMod.get().asFile
