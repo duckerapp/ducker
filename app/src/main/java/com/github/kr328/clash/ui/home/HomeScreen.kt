@@ -565,7 +565,6 @@ private fun HomeRegular(
     // карточки видно только отсюда.
     var picking by remember { mutableStateOf(false) }
     var pickerMounted by remember { mutableStateOf(false) }
-    var pickerClosed by remember { mutableStateOf(false) }
     var pendingPick by remember { mutableStateOf<Pair<String, String>?>(null) }
     val tv = LocalTv.current
     // Display-size changes alter the logical window height; text keeps the system's own scale. A TV is
@@ -583,22 +582,11 @@ private fun HomeRegular(
         if (!shown) picking = false
     }
 
-    // The first open built the sheet's window and content in its first frame, 87 ms on the phone against 27 ms for
-    // the kept one (F-718): build it hidden once Home has settled, and the first open is a kept one's (D-625).
-    LaunchedEffect(shown, tv) {
-        if (tv || !shown || pickerMounted) return@LaunchedEffect
-        delay(PICKER_PREWARM_MS)
-        pickerClosed = true
-        pickerMounted = true
-    }
-
     // Before the effect below asks for the nodes: it is launched after this one.
     LaunchedEffect(picking) { onPickerShown(picking) }
 
     LaunchedEffect(picking, tv) {
         if (!tv && picking) {
-            pickerMounted = true
-            pickerClosed = false
             // Loaded content can open first; refreshing the sibling tab must not interrupt the sheet. Not at the
             // slide's last frame either: the refresh's frame (26–29 ms on the phone, F-718) landed as it arrived.
             if (nodesLoaded) delay(PICKER_REFRESH_MS)
@@ -747,7 +735,10 @@ private fun HomeRegular(
                     onOpenProxies = onOpenProxies,
                     picker = picker,
                     picking = picking,
-                    onPicking = { picking = it },
+                    onPicking = { open ->
+                        if (open && !tv) pickerMounted = true
+                        picking = open
+                    },
                     onOpenPicker = onOpenPicker,
                     onPickNode = onPickNode,
                     onPreviewNode = onPreviewNode,
@@ -776,52 +767,33 @@ private fun HomeRegular(
     } }
 
     if (!tv && pickerMounted) {
-        // Hidden, the kept sheet takes no new input (D-521): the proxy tab's checks and Home's updates would recompose
-        // it for no one. Its callbacks read the current values through states, so they stay the same objects.
-        val live = picking || !pickerClosed
-        val heldState = remember { Held(pickerState) }
-        val heldGroup = remember { Held<String?>(null) }
-        if (live) {
-            heldState.value = pickerState
-            heldGroup.value = picker?.group ?: state.groups.firstOrNull()?.name
-        }
-        val firstGroup by rememberUpdatedState(state.groups.firstOrNull()?.name)
-        val previewNode by rememberUpdatedState(onPreviewNode)
-        val pickNode by rememberUpdatedState(onPickNode)
-        val sortNodes by rememberUpdatedState(onSortNodes)
-        val checkNodes by rememberUpdatedState(onCheckNodes)
-        val favoriteNode by rememberUpdatedState(onFavoriteNode)
-
         NodePickerSheet(
             open = picking,
-            state = heldState.value,
-            onSort = { sortNodes(it) },
-            onCheck = { checkNodes(it) },
-            onFavorite = { favoriteNode(it) },
-            initialGroup = heldGroup.value,
-            onPick = { group, name ->
+            state = pickerState,
+            onSort = onSortNodes,
+            onCheck = onCheckNodes,
+            onFavorite = onFavoriteNode,
+            initialGroup = picker?.group ?: state.groups.firstOrNull()?.name,
+            onPick = pick@{ group, name ->
+                if (!picking) return@pick
                 // A service-specific group must not replace the main connection's node label.
-                if (group == firstGroup) previewNode(name)
+                if (group == state.groups.firstOrNull()?.name) onPreviewNode(name)
                 // A pick closes the sheet and is applied once it has gone: applying rebuilds the proxy
                 // tab and would cost the closing frames (D-91), as with the old panel (D-116).
                 pendingPick = group to name
                 picking = false
             },
             onDismiss = { picking = false },
-            // The sheet stays composed with its window hidden, so the next open needs no new window (D-521).
             onClosed = {
-                pickerClosed = true
+                pickerMounted = false
                 pendingPick?.let { (group, name) ->
                     pendingPick = null
-                    pickNode(group, name)
+                    onPickNode(group, name)
                 }
             },
         )
     }
 }
-
-/** A value composition keeps without observing it: the hidden node sheet's last input (D-521). */
-private class Held<T>(var value: T)
 
 /**
  * Заглушка на время, пока служба не ответила (D-77).
@@ -2645,7 +2617,6 @@ private const val SOON_MS = 3 * DAY_MS
 /** Быстрая смена узла раскрывается и сворачивается (D-116). */
 private const val PICKER_OPEN_MS = 380
 private const val PICKER_CLOSE_MS = 300
-private const val PICKER_PREWARM_MS = 1200L
 private const val PICKER_REFRESH_MS = 450L
 
 /** Смена названия узла в плашке: старое гаснет, потом проявляется новое (D-116). */

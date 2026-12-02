@@ -152,10 +152,7 @@ internal fun AirNodePickerSheet(
         }
     }
     LaunchedEffect(group?.name, query) { grid.requestScrollToItem(0) }
-    // Kept composed while closed: the dock steps away from its opening to the end of its exit, as under other sheets.
-    var leaving by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { if (open) leaving = true }
-    FloatingSheetShown(open || leaving)
+    FloatingSheetShown(true)
     LaunchedEffect(sortFeedbackTick) {
         if (sortFeedbackTick != 0) {
             delay(1600)
@@ -168,18 +165,10 @@ internal fun AirNodePickerSheet(
         title = null,
         busy = false,
         onDismiss = onDismiss,
-        onClosed = {
-            leaving = false
-            isSearchOpen = false
-            query = ""
-            showSortFeedback = false
-            grid.requestScrollToItem(0)
-            onClosed()
-        },
+        onClosed = onClosed,
         scrollable = false,
         compact = true,
         maxHeightFraction = 0.78f,
-        keep = true,
         floating = true,
         floatingShadow = true,
     ) {

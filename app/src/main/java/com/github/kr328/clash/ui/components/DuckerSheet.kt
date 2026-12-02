@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.derivedStateOf
 import android.os.Build
-import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -64,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -79,7 +79,6 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
@@ -97,6 +96,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -211,11 +211,6 @@ internal fun DuckerSheet(
     heightFraction: Float? = null,
     /** Let a floating sheet wrap its content up to this fraction of the full window. */
     maxHeightFraction: Float? = null,
-    /**
-     * Keep the window and its composition between opens (D-521); the caller keeps the sheet composed. A closed sheet
-     * hides its window: creating it and composing the body made each open's first frame long (F-513).
-     */
-    keep: Boolean = false,
     titleAction: (@Composable () -> Unit)? = null,
     /**
      * The glass style: the screen under the sheet ([SheetGlass.screen]), which the sheet then shows through itself
@@ -229,12 +224,20 @@ internal fun DuckerSheet(
     titleStyle: TextStyle? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // A fullscreen Dialog owns input even when its sheet and scrim draw nothing.
+    var windowMounted by remember { mutableStateOf(open) }
+    val closed by rememberUpdatedState(onClosed)
+    if (!open && !windowMounted) {
+        LaunchedEffect(Unit) { closed() }
+        return
+    }
+    if (open && !windowMounted) SideEffect { windowMounted = true }
+
     // Пока подписка загружается, панель не закрывается ни свайпом, ни «назад», ни касанием
     // мимо: иначе человек не узнает, чем кончилось.
     val working by rememberUpdatedState(busy)
     val shown by rememberUpdatedState(open)
     val dismiss by rememberUpdatedState(onDismiss)
-    val closed by rememberUpdatedState(onClosed)
     val ask by rememberUpdatedState(onAsk)
     val tv = LocalTv.current
     val air = LocalAirPalette.current
@@ -253,7 +256,7 @@ internal fun DuckerSheet(
 
     /** Жест закрытия: занята — нельзя, есть что бросить — спросить, иначе закрыть. Закрылась ли. */
     fun close(): Boolean {
-        if (working) return false
+        if (!shown || working) return false
 
         ask?.let {
             it()
@@ -327,10 +330,6 @@ internal fun DuckerSheet(
         // измерена, панель стоит за нижним краем.
         var height by remember { mutableFloatStateOf(0f) }
         var offset by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-        // A kept sheet built closed (Home's node sheet, built ahead, D-625) hides its window before its first frame:
-        // hidden only by the effect below, the window drew a frame or two and its top showed over the dock as the app
-        // started (the owner, 30.11). The first open shows it to be measured, as for any kept window not laid out yet.
-        if (keep && !open && height == 0f) SideEffect { window?.decorView?.visibility = View.GONE }
         var motion by remember { mutableStateOf<Job?>(null) }
         var exitVelocity by remember { mutableStateOf<Float?>(null) }
         val gestureDensity by rememberUpdatedState(LocalDensity.current.density)
@@ -339,16 +338,18 @@ internal fun DuckerSheet(
         }
         var expansionMotion by remember { mutableStateOf<Job?>(null) }
 
-        fun move(to: Float, spec: FiniteAnimationSpec<Float>, then: () -> Unit = {}) {
-            motion?.cancel()
+        suspend fun animateOffset(to: Float, spec: FiniteAnimationSpec<Float>) {
             val startHeight = height
-            motion = scope.launch {
-                animate(offset.coerceAtMost(startHeight), to, animationSpec = spec) { value, _ ->
-                    // Stay on the same path if the IME changes the height during entry or exit.
-                    offset = if (floating && startHeight > 0f) value / startHeight * height else value
-                }
-                then()
+            animate(offset.coerceAtMost(startHeight), to, animationSpec = spec) { value, _ ->
+                // Stay on the same path if the IME changes the height during entry or exit.
+                offset = if (floating && startHeight > 0f) value / startHeight * height else value
             }
+        }
+
+        fun move(to: Float, spec: FiniteAnimationSpec<Float>) {
+            if (!shown) return
+            motion?.cancel()
+            motion = scope.launch { animateOffset(to, spec) }
         }
 
         // A leaving sheet follows neither a finger nor a scroll: Compose's scroll to the focused field reaches it as
@@ -430,6 +431,7 @@ internal fun DuckerSheet(
             val peak = minOf(height * BACK_SINK, BACK_SINK_MAX.value * gestureDensity)
             try {
                 events.collect { event ->
+                    if (!shown) return@collect
                     val p = event.progress
                     val target = peak * (1f - (1f - p) * (1f - p))
                     motion?.cancel()
@@ -496,8 +498,6 @@ internal fun DuckerSheet(
             lift.animateTo(target, tween(LIFT_MS, easing = FastOutSlowInEasing))
         }
 
-        val focus = LocalFocusManager.current
-
         // The glass style: the screen under the sheet blurs as it comes out.
         val glass = !floating && !tv && LocalGlassStyle.current.enabled
         val rim = glassRim(MaterialTheme.colorScheme.background)
@@ -508,44 +508,37 @@ internal fun DuckerSheet(
         val sheetGlass = if (glass) LocalSheetGlass.current else null
         val glassOwner = remember { Any() }
 
-        // A hidden window draws nothing and takes no touch, key, focus or accessibility: the fullscreen
-        // transparent window must never stay visible over the app once the sheet has gone.
-        fun finish() {
-            glassVisible = false
-            sheetGlass?.want(glassOwner, false)
-            if (keep) {
-                focus.clearFocus(force = true)
-                window?.decorView?.visibility = View.GONE
-            }
-            closed()
-        }
-
         // Выезд и отъезд — от того места, где панель сейчас: закрытие жестом продолжается
         // с того места, где палец её отпустил.
-        LaunchedEffect(open, height > 0f) {
-            when {
-                // A kept window hidden before its first layout is never measured again: show it so it can be.
-                height == 0f -> if (!open) finish() else if (keep) window?.decorView?.visibility = View.VISIBLE
-                open -> {
-                    glassVisible = true
-                    if (keep) window?.decorView?.visibility = View.VISIBLE
-                    exitVelocity = null
-                    nested = sheetGlass?.othersOpen(glassOwner) == true
-                    if (glass && backdrop != null && !nested && sheetGlass != null) {
-                        sheetGlass.want(glassOwner, true)
-                        // Drawn live for each pane, the screen cost every frame of the slide; a few frames' wait at most.
-                        withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { sheetGlass.ready }.first { it } }
-                    }
-                    move(0f, tween(ENTER_MS, easing = FastOutSlowInEasing))
+        LaunchedEffect(open) {
+            if (open) {
+                snapshotFlow { height }.first { it > 0f }
+                glassVisible = true
+                exitVelocity = null
+                nested = sheetGlass?.othersOpen(glassOwner) == true
+                if (glass && backdrop != null && !nested && sheetGlass != null) {
+                    sheetGlass.want(glassOwner, true)
+                    // Drawn live for each pane, the screen cost every frame of the slide; a few frames' wait at most.
+                    withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { sheetGlass.ready }.first { it } }
                 }
-                else -> {
+                move(0f, tween(ENTER_MS, easing = FastOutSlowInEasing))
+            } else {
+                // Closing belongs to the visibility effect. Touch and Back can interrupt only open motion.
+                try {
+                    motion?.cancelAndJoin()
                     expansionMotion?.cancel()
                     // A leaving sheet no longer counts as one under a new sheet (an editor giving way to its addresses).
                     sheetGlass?.want(glassOwner, false)
-                    val spec = exitVelocity?.let { sheetReleaseSpec(height - offset.coerceAtMost(height), it, EXIT_MS) }
-                        ?: tween(EXIT_MS, easing = if (floating) FastOutSlowInEasing else FastOutLinearInEasing)
-                    exitVelocity = null
-                    move(height, spec) { finish() }
+                    if (offset < height) {
+                        val spec = exitVelocity?.let { sheetReleaseSpec(height - offset, it, EXIT_MS) }
+                            ?: tween(EXIT_MS, easing = if (floating) FastOutSlowInEasing else FastOutLinearInEasing)
+                        animateOffset(height, spec)
+                    }
+                } finally {
+                    if (!shown) {
+                        glassVisible = false
+                        windowMounted = false
+                    }
                 }
             }
         }
@@ -608,7 +601,7 @@ internal fun DuckerSheet(
                     // Over a blurred screen a light dim, or none, is enough.
                     drawRect(Color.Black, alpha = (if (glass) glassScrim else SCRIM) * shown)
                 }
-                .pointerInput(Unit) { detectTapGestures { close() } },
+                .then(if (open) Modifier.pointerInput(Unit) { detectTapGestures { close() } } else Modifier),
         )
 
         // A glass sheet over the screen is a pane of the pane glass, and so is everything on it (F-552); its panes are
@@ -628,7 +621,7 @@ internal fun DuckerSheet(
                     .then(
                         when {
                             floating -> Modifier.padding(top = 8.dp).imePadding().then(
-                                if (expansion == null) Modifier.navigationBarsPadding()
+                                if (expansion == null) Modifier.navigationBarsPadding().clipToBounds()
                                 else Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
                             )
                             tv -> Modifier.padding(top = TV_TOP)

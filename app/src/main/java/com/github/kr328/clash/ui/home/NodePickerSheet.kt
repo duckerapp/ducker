@@ -132,13 +132,8 @@ internal fun NodePickerSheet(
         title = stringResource(R.string.all_nodes),
         titleAction = { ProxySortToggle(state.sort, onSort) },
         busy = false, onDismiss = onDismiss,
-        // The kept sheet opens as a new one did: no search, list at its start.
-        onClosed = {
-            query = ""
-            list.requestScrollToItem(0)
-            onClosed()
-        },
-        scrollable = false, compact = true, keep = true,
+        onClosed = onClosed,
+        scrollable = false, compact = true,
         heightFraction = if (shortWindow) 1f else 0.80f,
     ) {
         PickerList(
