@@ -93,6 +93,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -509,18 +510,16 @@ fun ProxyScreen(
                                     } else Modifier,
                                 ),
                         ) {
-                            if (showMode) {
-                                if (air != null) {
-                                    Box(Modifier.clip(CircleShape).background(air.scheme.surfaceContainer)) {
-                                        GlobalChip(state.mode, onMode)
-                                    }
-                                } else {
-                                    GlobalChip(state.mode, onMode)
-                                }
-                            }
                             if (air != null) {
-                                AirProxySortButton(state.sort, enabled = searchable, onSort = onSort)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (showMode) GlobalChip(state.mode, onMode)
+                                    AirProxySortButton(state.sort, enabled = searchable, onSort = onSort)
+                                }
                             } else {
+                                if (showMode) GlobalChip(state.mode, onMode)
                                 ProxySortToggle(state.sort, onSort)
                             }
                         }
@@ -838,11 +837,6 @@ private fun Modifier.airGroupPanels(
 private const val SEARCH_KEY = "search"
 private const val SEARCH_MS = 180
 
-/**
- * Global/Rules в шапке (D-136, D-143): всегда залит и показывает текущий режим. Нажатие
- * переключает режим, надпись сменяется плавно — без заливки «выключено» было непонятно, что
- * сейчас включено.
- */
 @Composable
 private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Unit) {
     val global = mode == TunnelState.Mode.Global
@@ -870,17 +864,15 @@ private fun GlobalChip(mode: TunnelState.Mode?, onMode: (TunnelState.Mode) -> Un
     }
 
     if (air != null) {
-        // The bare word, as the sort icon beside it: the round icon button squeezed «Rules» into an oval (the owner,
-        // 01.12: «убери круг»). A press still lights a pill as wide as the word.
         val interaction = remember { MutableInteractionSource() }
         Box(
-            Modifier.height(48.dp)
+            Modifier.height(48.dp).widthIn(min = 48.dp)
                 .clickable(interaction, indication = null, enabled = mode != null, role = Role.Button, onClick = toggle),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 Modifier.height(32.dp).clip(CircleShape)
-                    .indication(interaction, LocalIndication.current).padding(horizontal = 12.dp),
+                    .indication(interaction, LocalIndication.current).padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) { label() }
         }
@@ -998,9 +990,7 @@ private fun GroupHeader(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     val title = MaterialTheme.typography.titleMedium
 
-                    // A name on two lines with the style's leading (1.5) read as two separate lines; tighter here,
-                    // while one line keeps its old height and place. The old line is the font size times the style's
-                    // ratio, as text lays it out: under a larger font `lineHeight.toDp()` scales 24 sp less than 16.
+                    // Keep the title row at the typography's original line height under font scaling.
                     val line = with(LocalDensity.current) {
                         (title.fontSize.toPx() * title.lineHeight.value / title.fontSize.value).toDp()
                     }
@@ -1011,8 +1001,9 @@ private fun GroupHeader(
                         style = title.copy(lineHeight = 1.25.em),
                         // Air: a touch firmer than Medium (the owner, 30.11).
                         fontWeight = if (air != null) FontWeight(550) else FontWeight.Medium,
-                        maxLines = if (softControl) 2 else Int.MAX_VALUE,
-                        overflow = if (softControl) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         group.now.isolated(),
@@ -1041,8 +1032,6 @@ private fun GroupHeader(
                         onCheck = onHealthCheck,
                     )
                 } else {
-                    // The check and the arrow closer, 8 dp between their glass circles: the name took two lines. Air's too (the owner,
-                    // 23.11).
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Замер — кружком рядом со стрелкой, а не кнопкой во всю ширину (D-120): та
                         // занимала строку в каждой раскрытой группе. Замерять нечем, пока ядро не работает.
