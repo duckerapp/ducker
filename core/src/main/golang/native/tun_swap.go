@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cfa/native/panicguard"
 	"context"
 	"errors"
 	"io"
@@ -13,6 +12,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"cfa/native/app"
+	"cfa/native/panicguard"
 	"cfa/native/tun"
 	"cfa/native/tunrecovery"
 )
@@ -34,20 +34,35 @@ type remoteTun struct {
 	closer           io.Closer
 	callback         unsafe.Pointer
 
-	closed bool
-	limit  *semaphore.Weighted
+	closed      bool
+	replacement *remoteTun
+	limit       *semaphore.Weighted
+}
+
+// A caller that picked an outgoing callback can follow a handover, but only until this VPN stops.
+// The returned callback holds one permit so JNI can use it while a swap waits to release it.
+func (t *remoteTun) acquireCallback() *remoteTun {
+	for t != nil {
+		_ = t.limit.Acquire(context.Background(), 1)
+		if !t.closed {
+			return t
+		}
+		replacement := t.replacement
+		t.limit.Release(1)
+		t = replacement
+	}
+	return nil
 }
 
 func (t *remoteTun) markSocket(fd int) (err error) {
 	defer panicguard.Recover("markSocket", func(failure error) { err = failure })
-	_ = t.limit.Acquire(context.Background(), 1)
-	defer t.limit.Release(1)
-
-	if t.closed {
+	callback := t.acquireCallback()
+	if callback == nil {
 		return errors.New("tun callback closed")
 	}
+	defer callback.limit.Release(1)
 
-	if !bridgeMarkSocket(t.callback, fd) {
+	if !bridgeMarkSocket(callback.callback, fd) {
 		return errors.New("socket protection failed")
 	}
 	return nil
@@ -55,33 +70,32 @@ func (t *remoteTun) markSocket(fd int) (err error) {
 
 func (t *remoteTun) querySocketUid(protocol int, source, target string) (uid int) {
 	defer panicguard.Recover("querySocketUid", func(error) { uid = -1 })
-	_ = t.limit.Acquire(context.Background(), 1)
-	defer t.limit.Release(1)
-
-	if t.closed {
+	callback := t.acquireCallback()
+	if callback == nil {
 		return -1
 	}
+	defer callback.limit.Release(1)
 
-	return bridgeQuerySocketUid(t.callback, protocol, source, target)
+	return bridgeQuerySocketUid(callback.callback, protocol, source, target)
 }
 
-// close leaves the callbacks in app set: a closed tunnel's answer «tun callback closed» fails a dial, while the
-// no-op of a stopped tunnel answers success without protecting, and a socket dialed then goes into the interface.
-func (t *remoteTun) close() {
+// close drains JNI calls before releasing their reference. Queued callers can use a replacement
+// during stack cleanup, or fail closed during stop while Android may still route into the TUN.
+func (t *remoteTun) close(replacement *remoteTun) {
 	t.listenerRecovery.Retire()
-	_ = t.limit.Acquire(context.TODO(), 4)
-	defer t.limit.Release(4)
-
+	_ = t.limit.Acquire(context.Background(), 4)
 	if t.closed {
+		t.limit.Release(4)
 		return
 	}
+	t.replacement = replacement
 	t.closed = true
+	t.limit.Release(4)
 	defer bridgeRelease(t.callback)
 
 	if t.closer != nil {
 		_ = t.closer.Close()
 	}
-
 }
 
 // protectEarly hands the core the VPN service's protect callback before its first establish(): the interface is up
@@ -112,7 +126,7 @@ func swapTun(fd int, stack, congestion, gateway, portal, dns string, callback un
 	handedOff := false
 	defer func() {
 		if !handedOff {
-			remote.close()
+			remote.close(nil)
 			tun.CloseIfOpen(fd)
 			// After the fd: until it closes, the interface is up and takes unprotected sockets.
 			app.ApplyTunContext(nil, nil)
@@ -120,12 +134,11 @@ func swapTun(fd int, stack, congestion, gateway, portal, dns string, callback un
 		}
 	}()
 
-	if rTun != nil {
-		rTun.close()
-		rTun = nil
-	}
-
 	app.ApplyTunContext(remote.markSocket, remote.querySocketUid)
+	if previous := rTun; previous != nil {
+		rTun = nil
+		previous.close(remote)
+	}
 
 	if fd >= 0 && tun.StackType(stack) == C.TunSystem {
 		remote.listenerRecovery = tunrecovery.Register(fd, log.Warnln)
@@ -151,7 +164,7 @@ func closeTun() {
 	defer rTunLock.Unlock()
 
 	if rTun != nil {
-		rTun.close()
+		rTun.close(nil)
 		rTun = nil
 		app.ApplyTunContext(nil, nil)
 		app.SetTunRunning(false)

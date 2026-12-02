@@ -3,12 +3,116 @@ package main
 import (
 	"errors"
 	"io"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 	"unsafe"
 
 	"cfa/native/app"
 )
+
+type testTunCloser func() error
+
+func (fn testTunCloser) Close() error { return fn() }
+
+func TestTunSwapKeepsProtectionWhilePreviousStackCloses(t *testing.T) {
+	first, second := unsafe.Pointer(new(int)), unsafe.Pointer(new(int))
+	var released atomic.Int32
+	bridgeRelease = func(unsafe.Pointer) { released.Add(1) }
+	bridgeMarkSocket = func(callback unsafe.Pointer, fd int) bool {
+		return callback == second && fd != 42
+	}
+	bridgeQuerySocketUid = func(callback unsafe.Pointer, _ int, _, _ string) int {
+		if callback == second {
+			return 123
+		}
+		return -1
+	}
+
+	closeStarted, finishClose := make(chan struct{}), make(chan struct{})
+	var finishCloseOnce sync.Once
+	unblockClose := func() { finishCloseOnce.Do(func() { close(finishClose) }) }
+	tunStart = func(fd int, _, _, _, _, _ string) (io.Closer, error) {
+		switch fd {
+		case -1:
+			return testTunCloser(func() error {
+				close(closeStarted)
+				<-finishClose
+				return nil
+			}), nil
+		case -2:
+			return io.NopCloser(nil), nil
+		default:
+			return nil, errors.New("no tun")
+		}
+	}
+
+	if !swapTun(-1, "system", "", "", "", "", first) {
+		t.Fatal("baseline start failed")
+	}
+	previous := rTun
+	swapped := make(chan bool, 1)
+	go func() { swapped <- swapTun(-2, "system", "", "", "", "", second) }()
+	defer closeTun()
+	defer unblockClose()
+
+	select {
+	case <-closeStarted:
+	case <-time.After(3 * time.Second):
+		t.Fatal("handover did not start closing the previous stack")
+	}
+	checked := make(chan error, 1)
+	go func() {
+		if err := app.MarkSocket(1); err != nil {
+			checked <- err
+			return
+		}
+		if err := previous.markSocket(1); err != nil {
+			checked <- err
+			return
+		}
+		if uid := previous.querySocketUid(6, "", ""); uid != 123 {
+			checked <- errors.New("retained UID callback did not use the replacement")
+			return
+		}
+		checked <- previous.markSocket(42)
+	}()
+	select {
+	case err := <-checked:
+		if err == nil || err.Error() != "socket protection failed" {
+			t.Fatalf("expected the replacement's protection error, got %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("protection waited for the previous stack to close")
+	}
+	unblockClose()
+	if !<-swapped {
+		t.Fatal("replacement failed")
+	}
+	if released.Load() != 1 {
+		t.Fatal("previous callback must be released once")
+	}
+
+	if swapTun(-3, "system", "", "", "", "", unsafe.Pointer(new(int))) {
+		t.Fatal("expected attach failure")
+	}
+	if err := previous.markSocket(1); err == nil || err.Error() != "tun callback closed" {
+		t.Fatalf("retained callback after failed attach = %v", err)
+	}
+	if app.TunRunning() || app.MarkSocket(1) != nil || released.Load() != 3 {
+		t.Fatal("failed attach must release callbacks and return to the stopped state")
+	}
+
+	protectEarly(second)
+	if err := previous.markSocket(1); err == nil {
+		t.Fatal("retained callback reached a later VPN session")
+	}
+	closeTun()
+	if released.Load() != 4 {
+		t.Fatal("stop must release the early callback once")
+	}
+}
 
 // Run on a computer file by file, from core/src/foss/golang, with app/dns.go replaced by a stub through -overlay:
 // go test -race -tags foss,with_gvisor,cmfa ../../main/golang/native/tun_swap.go ../../main/golang/native/tun_swap_test.go
