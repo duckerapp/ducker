@@ -1,29 +1,35 @@
 package tunrecovery
 
-import "sync"
+import (
+	"sync"
+	"sync/atomic"
+)
 
-type phase uint8
+type phase string
 
 const (
-	pending phase = iota
-	active
-	paused
-	retired
+	pending phase = "pending"
+	active  phase = "active"
+	paused  phase = "paused"
+	retired phase = "retired"
 )
 
 // generations associates an incoming fd with its generation while sing-tun constructs the stack.
 var generations sync.Map
+var generationIDs atomic.Uint64
 
 type Generation struct {
 	mu      sync.Mutex
+	id      uint64
 	phase   phase
-	ready   chan struct{}
-	stopped chan struct{}
+	changed chan struct{}
 	log     func(string, ...any)
 }
 
 func Register(fd int, log func(string, ...any)) *Generation {
-	generation := &Generation{ready: make(chan struct{}), stopped: make(chan struct{}), log: log}
+	generation := &Generation{
+		id: generationIDs.Add(1), phase: pending, changed: make(chan struct{}), log: log,
+	}
 	generations.Store(fd, generation)
 	return generation
 }
@@ -45,8 +51,7 @@ func (g *Generation) Activate() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.phase == pending || g.phase == paused {
-		g.phase = active
-		close(g.ready)
+		g.setPhase(active)
 	}
 }
 
@@ -58,8 +63,7 @@ func (g *Generation) Pause() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.phase == active {
-		g.phase = paused
-		g.ready = make(chan struct{})
+		g.setPhase(paused)
 	}
 }
 
@@ -69,18 +73,14 @@ func (g *Generation) Retire() {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	switch g.phase {
-	case retired:
-		return
-	case pending, paused:
-		close(g.ready)
+	if g.phase != retired {
+		g.setPhase(retired)
 	}
-	g.phase = retired
-	close(g.stopped)
 }
 
-func (g *Generation) report(format string, args ...any) {
-	if g.log != nil {
-		g.log("[APP] TUN TCP listener "+format, args...)
-	}
+// setPhase wakes listeners so they can reassess a wait without resetting its deadline.
+func (g *Generation) setPhase(next phase) {
+	g.phase = next
+	close(g.changed)
+	g.changed = make(chan struct{})
 }
