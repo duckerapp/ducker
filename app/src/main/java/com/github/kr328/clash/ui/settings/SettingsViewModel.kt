@@ -48,8 +48,11 @@ class SettingsViewModel : ViewModel() {
      * Только флаг работы в фоне: человек возвращается из системного окна или настроек
      * батареи, и карточка должна показать новое состояние сразу (D-106).
      */
-    fun refreshBackground(context: Context) {
-        _state.update { it.copy(backgroundAllowed = context.backgroundAllowed(), autostart = context.miuiAutostart()) }
+    fun refreshBackground(context: Context): Boolean {
+        val allowed = context.backgroundAllowed()
+        val autostart = context.miuiAutostart()
+        _state.update { it.copy(backgroundAllowed = allowed, autostart = autostart) }
+        return allowed
     }
 
     /** A screen lock is set in Android's settings: read again when the person comes back from there. */

@@ -130,16 +130,20 @@ fun Shortcut?.labelWith(autostart: Boolean?): Int = when {
  * performance», в котором человек терялся. Свои пункты оболочки — следующим шагом.
  */
 @SuppressLint("BatteryLife")
-fun Context.requestBackgroundWork() {
+fun Context.requestBackgroundWork(launchRequest: (Intent) -> Unit = { startActivity(it) }): Boolean {
     val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
 
-    runCatching {
-        startActivity(Intent(ask).setPackage(SYSTEM_SETTINGS))
+    val launchedRequest = runCatching {
+        launchRequest(Intent(ask).setPackage(SYSTEM_SETTINGS))
     }.recoverCatching {
-        startActivity(ask)
-    }.recoverCatching {
+        launchRequest(ask)
+    }.isSuccess
+
+    if (!launchedRequest) runCatching {
         startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
+
+    return launchedRequest
 }
 
 /**

@@ -27,6 +27,12 @@ class TipsStore(context: Context) {
         defaultValue = false,
     )
 
+    /** Completed Home requests after which Android still reported a restriction. */
+    var backgroundRequestAttempts: Int by store.int(
+        key = "background_request_attempts",
+        defaultValue = 0,
+    )
+
     /**
      * Подсказку про оболочку телефона на главной уже открывали (D-107). Ключ новый, не
      * `transsion_hint_seen` из D-106: подсказка теперь для многих оболочек и с другим текстом.

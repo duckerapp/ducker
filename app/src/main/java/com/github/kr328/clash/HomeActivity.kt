@@ -281,10 +281,17 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     private val tips by lazy { TipsStore(this) }
 
+    private val backgroundRequestAttempts by lazy { mutableIntStateOf(tips.backgroundRequestAttempts) }
+    private var backgroundRequestLaunching = false
+    // Keep the sheet mounted until its closing animation completes.
+    private var backgroundOpen by mutableStateOf(false)
+    private var backgroundShown by mutableStateOf(false)
+    private var backgroundStep by mutableStateOf(BackgroundStep.Allow)
+
     /** The language the shortcuts were published in: a new one does not recreate the screen (D-508). */
     private var shortcutLocales: LocaleList? = null
 
-    /** Возвраты на экран — по ним панель «работа в фоне» узнаёт ответ системного окна. */
+    /** Returns to the foreground, including from transparent system windows. */
     private val resumes = mutableIntStateOf(0)
 
     /** Returns of the app to the foreground: «Прокси» reads the core again by them (D-299). */
@@ -366,6 +373,20 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
             // В разрешении отказали — кнопку надо отпустить, иначе она останется
             // не нажимаемой до истечения таймаута.
             viewModel.cancelToggling()
+        }
+    }
+
+    private val backgroundPermission = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        backgroundRequestLaunching = false
+        // The Settings action does not document a result code for the user's choice.
+        val allowed = refreshBackgroundAccess(requestFinished = true)
+
+        if (allowed && Vendor.current != null && !tips.backgroundHintSeen) {
+            openBackground(BackgroundStep.Vendor)
+        } else {
+            backgroundOpen = false
         }
     }
 
@@ -713,21 +734,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     }
                 }
 
-                // Работа в фоне (D-109). Панель живёт в композиции и после закрытия, пока
-                // уезжает вниз, — как панели подписок.
-                var backgroundOpen by remember { mutableStateOf(false) }
-                var backgroundShown by remember { mutableStateOf(false) }
-                var backgroundStep by remember { mutableStateOf(BackgroundStep.Allow) }
-                // Ушли в системное окно — по возвращении решаем, что дальше.
-                var awaitingSystem by remember { mutableStateOf(false) }
                 var shellSeen by remember { mutableStateOf(tips.backgroundHintSeen) }
                 var snoozedUntil by remember { mutableLongStateOf(tips.backgroundSnoozedUntil) }
 
-                val openBackground = { step: BackgroundStep ->
-                    backgroundStep = step
-                    backgroundOpen = true
-                    backgroundShown = true
-                }
                 val markShellSeen = {
                     tips.backgroundHintSeen = true
                     shellSeen = true
@@ -748,24 +757,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     }
                 }
 
-                // Вернулись из системного окна: разрешили — на телефоне с «убийцей» фона
-                // показываем шаги его оболочки, иначе закрываем; отказали — закрываем, и
-                // остаётся карточка на главной.
-                LaunchedEffect(resumes.intValue) {
-                    if (!awaitingSystem) return@LaunchedEffect
-                    awaitingSystem = false
-
-                    if (backgroundAllowed() && Vendor.current != null && !shellSeen) {
-                        backgroundStep = BackgroundStep.Vendor
-                    } else {
-                        backgroundOpen = false
-                    }
-                }
-
                 val backgroundNotice = when {
                     tv -> null
 
                     !settingsState.backgroundAllowed && tips.backgroundAsked &&
+                        backgroundRequestAttempts.intValue < BACKGROUND_REQUEST_LIMIT &&
                         System.currentTimeMillis() >= snoozedUntil -> BackgroundNotice.Restricted(
                         onAllow = { openBackground(BackgroundStep.Allow) },
                         onLater = {
@@ -2127,10 +2123,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         step = backgroundStep,
                         vendor = Vendor.current,
                         autostart = settingsState.autostart,
-                        onAllow = {
-                            awaitingSystem = true
-                            requestBackgroundWork()
-                        },
+                        onAllow = ::launchBackgroundRequest,
                         onOpen = {
                             markShellSeen()
                             openVendor(it)
@@ -2344,9 +2337,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     override fun onResume() {
         super.onResume()
 
-        // Человек мог вернуться из окна «работа в фоне» или настроек батареи (D-106).
-        // Именно onResume: окно системы прозрачное, и после него onStart не зовётся.
-        settingsViewModel.refreshBackground(this)
+        // A Settings activity in another task can return without a result.
+        backgroundRequestLaunching = false
+        refreshBackgroundAccess()
         settingsViewModel.refreshAlwaysOn()
         settingsViewModel.refreshLock(this)
         resumes.intValue++
@@ -2528,6 +2521,39 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
      */
     private fun askVpn(request: Intent) {
         if (tips.vpnExplained) vpnPermission.launch(request) else vpnRequest.value = request
+    }
+
+    private fun openBackground(step: BackgroundStep) {
+        backgroundStep = step
+        backgroundOpen = true
+        backgroundShown = true
+    }
+
+    private fun launchBackgroundRequest() {
+        if (backgroundRequestLaunching) return
+
+        backgroundRequestLaunching = true
+        if (!requestBackgroundWork { backgroundPermission.launch(it) }) {
+            backgroundRequestLaunching = false
+            backgroundOpen = false
+        }
+    }
+
+    private fun refreshBackgroundAccess(requestFinished: Boolean = false): Boolean {
+        val allowed = settingsViewModel.refreshBackground(this)
+        val previous = backgroundRequestAttempts.intValue
+        val attempts = when {
+            allowed -> 0
+            requestFinished -> (previous + 1).coerceAtMost(BACKGROUND_REQUEST_LIMIT)
+            else -> previous
+        }
+
+        if (attempts != previous) {
+            tips.backgroundRequestAttempts = attempts
+            backgroundRequestAttempts.intValue = attempts
+        }
+
+        return allowed
     }
 
     /**
@@ -2729,6 +2755,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
         /** Окно «работа в фоне» — после волны, а не поверх неё (D-106). */
         const val BACKGROUND_ASK_DELAY = 1500L
+        const val BACKGROUND_REQUEST_LIMIT = 2
 
         /** «Не сейчас» на карточке прячет её на неделю (D-109). */
         const val BACKGROUND_SNOOZE = 7L * 24 * 60 * 60 * 1000
