@@ -6,6 +6,16 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.1.3 — 2026-12-02
+
+- **Xiaomi, Redmi, and POCO on 1.0.0.** If the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+- **Fewer reminders about background work.** On phones such as the Mi 9T, opening the permission prompt from Home
+  pauses the reminder for seven days. Opening it a second time hides it. You can still check and change the
+  permission under Settings → Background work.
+- **TCP recovery after rapid profile switching.** If the active system VPN tunnel loses its TCP listener repeatedly,
+  ducker keeps trying to restore it on the same port, with longer pauses between repeated attempts.
+
 ## 1.1.2 — 2026-12-02
 
 - **More reliable VPN switching.** Fast profile switches, app filter changes, and Wi-Fi ↔ mobile transitions no longer stall connections or require a manual VPN restart. If Android temporarily refuses to rebuild the tunnel, the current working VPN stays up instead of dropping.
