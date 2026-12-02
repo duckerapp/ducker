@@ -32,12 +32,9 @@ var (
 
 // SetUserRules заменяет правила для следующих загрузок. Пустая строка — правил нет.
 func SetUserRules(data string) error {
-	var rules []UserRule
-
-	if strings.TrimSpace(data) != "" {
-		if err := json.Unmarshal([]byte(data), &rules); err != nil {
-			return err
-		}
+	rules, err := decodeUserRules(data)
+	if err != nil {
+		return err
 	}
 
 	userRulesLock.Lock()
@@ -45,6 +42,15 @@ func SetUserRules(data string) error {
 	userRulesLock.Unlock()
 
 	return nil
+}
+
+func decodeUserRules(data string) ([]UserRule, error) {
+	var rules []UserRule
+	if strings.TrimSpace(data) == "" {
+		return rules, nil
+	}
+	err := json.Unmarshal([]byte(data), &rules)
+	return rules, err
 }
 
 func currentUserRules() []UserRule {
@@ -57,7 +63,10 @@ func currentUserRules() []UserRule {
 // patchUserRules ставит правила человека перед правилами провайдера: правила mihomo
 // проверяются сверху вниз, и первое совпадение решает.
 func patchUserRules(cfg *config.RawConfig, _ string) error {
-	rules := currentUserRules()
+	return applyUserRules(cfg, currentUserRules())
+}
+
+func applyUserRules(cfg *config.RawConfig, rules []UserRule) error {
 	if len(rules) == 0 {
 		return nil
 	}

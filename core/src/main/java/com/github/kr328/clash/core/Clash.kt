@@ -104,7 +104,7 @@ object Clash {
         Bridge.nativeProtectTun(SafeTunInterface(markSocket, querySocketUid))
     }
 
-    fun suspendTunListenerRecovery() = Bridge.nativeSuspendTunListenerRecovery()
+    fun pauseTunListenerRecovery(paused: Boolean) = Bridge.nativePauseTunListenerRecovery(paused)
 
     fun stopTun() {
         Bridge.nativeStopTun()
@@ -302,6 +302,23 @@ object Clash {
     fun load(path: File): CompletableDeferred<Unit> {
         return CompletableDeferred<Unit>().apply {
             Bridge.nativeLoad(this, path.absolutePath)
+        }
+    }
+
+    /** Parses on the caller's IO thread and keeps the candidate alive through [use]. */
+    fun withPreparedLoad(
+        path: File,
+        sessionOverride: ConfigurationOverride,
+        userRules: String,
+        use: (apply: () -> Unit) -> Unit,
+    ) {
+        val session = ConfigurationOverrideJson.encodeToString(ConfigurationOverride.serializer(), sessionOverride)
+        val handle = Bridge.nativePrepareLoad(path.absolutePath, session, userRules)
+        check(handle != 0L) { "Could not prepare configuration" }
+        try {
+            use { Bridge.nativeApplyPreparedLoad(handle) }
+        } finally {
+            Bridge.nativeDiscardPreparedLoad(handle)
         }
     }
 

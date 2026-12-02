@@ -19,6 +19,7 @@ import (
 
 	"github.com/metacubex/bbolt"
 	"github.com/metacubex/mihomo/common/yaml"
+	"github.com/metacubex/mihomo/component/fakeip"
 	"github.com/metacubex/mihomo/component/profile/cachefile"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
@@ -45,6 +46,10 @@ func logDns(cfg *config.RawConfig) {
 }
 
 func UnmarshalAndPatch(profilePath string) (*config.RawConfig, error) {
+	return unmarshalAndPatch(profilePath, ReadOverride(OverrideSlotSession), currentUserRules())
+}
+
+func unmarshalAndPatch(profilePath, session string, rules []UserRule) (*config.RawConfig, error) {
 	configPath := P.Join(profilePath, "config.yaml")
 
 	configData, err := os.ReadFile(configPath)
@@ -57,7 +62,7 @@ func UnmarshalAndPatch(profilePath string) (*config.RawConfig, error) {
 		return nil, err
 	}
 
-	if err := process(rawConfig, profilePath); err != nil {
+	if err := process(rawConfig, profilePath, session, rules); err != nil {
 		return nil, err
 	}
 
@@ -258,19 +263,15 @@ var parseLock sync.Mutex
 
 var errReset = errors.New("a reset came during the load, the config is not applied")
 
-// applyUnlessReset applies cfg unless a reset came after generation was read.
-func applyUnlessReset(cfg *config.Config, generation uint64) bool {
+func applyUnlessReset(generation uint64, apply func() error) error {
 	applyLock.Lock()
 	defer applyLock.Unlock()
 
 	if resets.Load() != generation {
-		return false
+		return errReset
 	}
 
-	// like hub.Parse()
-	hub.ApplyConfig(cfg)
-
-	return true
+	return apply()
 }
 
 func Load(path string) error {
@@ -297,10 +298,13 @@ func Load(path string) error {
 		return err
 	}
 
-	if !applyUnlessReset(cfg, generation) {
+	if err := applyUnlessReset(generation, func() error {
+		hub.ApplyConfig(cfg)
+		return nil
+	}); err != nil {
 		log.Warnln("Load %s: %s", path, errReset.Error())
 
-		return errReset
+		return err
 	}
 
 	app.ApplySubtitlePattern(rawCfg.ClashForAndroid.UiSubtitlePattern)
@@ -308,6 +312,59 @@ func Load(path string) error {
 	runtime.GC()
 
 	return nil
+}
+
+// PreparedLoad holds the parsed candidate while Android decides whether it can replace the TUN.
+// The candidate's fake-IP pools use memory until it is committed.
+type PreparedLoad struct {
+	generation uint64
+	raw        *config.RawConfig
+	config     *config.Config
+}
+
+func PrepareLoad(path, session, rules string) (*PreparedLoad, error) {
+	generation := resets.Load()
+	decodedRules, err := decodeUserRules(rules)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := unmarshalAndPatch(path, session, decodedRules)
+	if err != nil {
+		return nil, err
+	}
+	persist := raw.Profile.StoreFakeIP
+	cfg, err := validate(raw)
+	if err != nil {
+		return nil, err
+	}
+	raw.Profile.StoreFakeIP = persist
+	return &PreparedLoad{generation: generation, raw: raw, config: cfg}, nil
+}
+
+func (p *PreparedLoad) Apply() error {
+	parseLock.Lock()
+	defer parseLock.Unlock()
+
+	return applyUnlessReset(p.generation, func() error {
+		logDns(p.raw)
+		keepFakeIP(p.raw)
+		if p.raw.Profile.StoreFakeIP {
+			// The prefixes have already passed fakeip.New during parsing.
+			for _, pool := range []**fakeip.Pool{&p.config.DNS.FakeIPPool, &p.config.DNS.FakeIPPool6} {
+				if *pool != nil {
+					persistent, err := fakeip.New(fakeip.Options{IPNet: (*pool).IPNet(), Persistence: true})
+					if err != nil {
+						return err
+					}
+					*pool = persistent
+				}
+			}
+			p.config.Profile.StoreFakeIP = true
+		}
+		hub.ApplyConfig(p.config)
+		app.ApplySubtitlePattern(p.raw.ClashForAndroid.UiSubtitlePattern)
+		return nil
+	})
 }
 
 func LoadDefault() {

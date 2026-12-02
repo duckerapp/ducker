@@ -79,6 +79,34 @@ func TestSecondRecoveryWaitsAndCanBeRetired(t *testing.T) {
 	}
 }
 
+func TestPausedHandoverResumesRecoveryOnRejection(t *testing.T) {
+	l, initial, events := testListener(t, "tcp4")
+	l.generation.Pause()
+	stopListening(t, initial)
+	accepted := acceptResult(l)
+	select {
+	case <-events.recovered:
+		t.Fatal("listener replaced before Android decided the handover")
+	case err := <-accepted:
+		t.Fatalf("accept loop exited while handover was pending: %v", err)
+	case <-time.After(retryDelay):
+	}
+
+	l.generation.Activate()
+	awaitEvent(t, events.recovered)
+	if currentListener(l).Addr().String() != initial.Addr().String() {
+		t.Fatal("listener recovered on a different port")
+	}
+	client, err := net.DialTimeout("tcp4", l.Addr().String(), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := awaitEvent(t, accepted); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRecoverySkipsLiveOrReusedSocket(t *testing.T) {
 	for _, scenario := range []string{"listening", "different cookie"} {
 		t.Run(scenario, func(t *testing.T) {

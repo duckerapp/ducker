@@ -12,6 +12,15 @@ func CloseAllConnections() {
 	})
 }
 
+func CloseTunConnections() {
+	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+		if c.Info().Metadata.Type == C.TUN {
+			_ = c.Close()
+		}
+		return true
+	})
+}
+
 // CloseConnections closes the ones of these ids still open: «Сбросить» on a narrowed «Подключения».
 func CloseConnections(ids []string) {
 	for _, id := range ids {

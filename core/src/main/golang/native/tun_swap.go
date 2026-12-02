@@ -16,6 +16,7 @@ import (
 	"cfa/native/panicguard"
 	"cfa/native/tun"
 	"cfa/native/tunfd"
+	"cfa/native/tunnel"
 	"cfa/native/tunrecovery"
 )
 
@@ -97,6 +98,8 @@ func (t *remoteTun) close(replacement *remoteTun) {
 
 	if t.closer != nil {
 		_ = t.closer.Close()
+		// The old stack has stopped accepting packets and the next stack has not started yet.
+		tunnel.CloseTunConnections()
 	}
 }
 
@@ -188,10 +191,14 @@ func closeTun() {
 	}
 }
 
-func retireTunListenerRecovery() {
+func setTunListenerRecoveryPaused(paused bool) {
 	rTunLock.Lock()
 	defer rTunLock.Unlock()
 	if rTun != nil {
-		rTun.listenerRecovery.Retire()
+		if paused {
+			rTun.listenerRecovery.Pause()
+		} else {
+			rTun.listenerRecovery.Activate()
+		}
 	}
 }

@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.util.parseInetSocketAddress
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
@@ -14,7 +15,9 @@ import java.net.InetSocketAddress
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicLong
 
-class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
+class TunModule(private val vpn: VpnService, private val stopping: () -> Boolean) : Module<Unit>(vpn) {
+    class TunnelUnavailable(message: String, cause: Exception? = null) : IllegalStateException(message, cause)
+
     data class TunDevice(
         var stack: String,
         val congestion: String,
@@ -59,9 +62,15 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
     }
 
     /** The platform can retire the old interface while establish is still in progress. */
-    fun suspendListenerRecovery() {
+    fun pauseListenerRecovery(paused: Boolean) {
         synchronized(lock) {
-            if (owner == current) Clash.suspendTunListenerRecovery()
+            if (owner == current) Clash.pauseTunListenerRecovery(paused)
+        }
+    }
+
+    fun stopHttp() {
+        synchronized(lock) {
+            if (owner == current) Clash.stopHttp()
         }
     }
 
@@ -69,6 +78,7 @@ class TunModule(private val vpn: VpnService) : Module<Unit>(vpn) {
         // Ядро не собрало туннель — служба останавливается с этой причиной, а не числится
         // включённой без туннеля (D-226). Подробности ядро пишет в журнал строкой «TUN:».
         val started = synchronized(lock) {
+            if (stopping()) throw CancellationException()
             current = owner
             Clash.startTun(
                 descriptor = descriptor,

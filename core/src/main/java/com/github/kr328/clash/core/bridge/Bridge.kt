@@ -21,7 +21,7 @@ object Bridge {
     external fun nativeNotifyInstalledAppChanged(uidList: String)
     external fun nativeStartTun(descriptor: ParcelFileDescriptor, stack: String, congestion: String, gateway: String, portal: String, dns: String, cb: TunInterface): Int
     external fun nativeProtectTun(cb: TunInterface)
-    external fun nativeSuspendTunListenerRecovery()
+    external fun nativePauseTunListenerRecovery(paused: Boolean)
     external fun nativeStopTun()
     external fun nativeStartHttp(listenAt: String): String?
     external fun nativeStopHttp()
@@ -57,6 +57,9 @@ object Bridge {
     )
 
     external fun nativeLoad(completable: CompletableDeferred<Unit>, path: String)
+    external fun nativePrepareLoad(path: String, sessionOverride: String, userRules: String): Long
+    external fun nativeApplyPreparedLoad(handle: Long)
+    external fun nativeDiscardPreparedLoad(handle: Long)
     external fun nativeQueryProviders(): String
     external fun nativeUpdateProvider(
         completable: CompletableDeferred<Unit>,

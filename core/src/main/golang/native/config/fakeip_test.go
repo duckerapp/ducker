@@ -86,6 +86,36 @@ func load(t *testing.T, profile string) {
 	}
 }
 
+func TestPreparedLoadPreservesLiveFakeIPUntilApply(t *testing.T) {
+	active := newFakeIPProfile(t)
+	load(t, active)
+	host := "prepared-load.test"
+	address := fakeIPOf(t, host)
+	current := resolver.DefaultHostMapper
+
+	candidate := writeProfile(t, fakeIPRange("198.19.0.1/16"))
+	if _, err := PrepareLoad(candidate, "{}", ""); err != nil {
+		t.Fatal(err)
+	}
+	if resolver.DefaultHostMapper != current || fakeIPOf(t, host) != address {
+		t.Fatal("preparing another fake-IP range changed the active config")
+	}
+	if mapped, ok := cachefile.Cache().FakeIpStore().GetByIP(address); !ok || mapped != host {
+		t.Fatal("preparing another range removed the live persistent mapping")
+	}
+
+	prepared, err := PrepareLoad(active, "{}", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := prepared.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	if resolver.DefaultHostMapper == current || fakeIPOf(t, host) != address {
+		t.Fatal("committing the candidate failed to keep a compatible mapping")
+	}
+}
+
 // restart stops the core and loads the profile again, as a stop and a start of the tunnel do;
 // a stop writes nothing to the table, just as a killed service does not.
 func restart(t *testing.T, profile string) {

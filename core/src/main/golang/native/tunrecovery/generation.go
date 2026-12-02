@@ -7,6 +7,7 @@ type phase uint8
 const (
 	pending phase = iota
 	active
+	paused
 	retired
 )
 
@@ -43,9 +44,22 @@ func (g *Generation) Activate() {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.phase == pending {
+	if g.phase == pending || g.phase == paused {
 		g.phase = active
 		close(g.ready)
+	}
+}
+
+// Pause blocks any new rebind while Android decides whether to replace the TUN.
+func (g *Generation) Pause() {
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.phase == active {
+		g.phase = paused
+		g.ready = make(chan struct{})
 	}
 }
 
@@ -58,7 +72,7 @@ func (g *Generation) Retire() {
 	switch g.phase {
 	case retired:
 		return
-	case pending:
+	case pending, paused:
 		close(g.ready)
 	}
 	g.phase = retired

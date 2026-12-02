@@ -5,6 +5,7 @@ import android.app.Service
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.core.model.ConfigurationOverride
 import com.github.kr328.clash.service.ProfileProcessor
 import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.service.keepGlobalOffDirect
@@ -19,6 +20,8 @@ import com.github.kr328.clash.service.util.sendProfileLoaded
 import com.github.kr328.clash.service.util.sendProfileUpdateFailed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,7 +44,10 @@ internal val configLoadLock = Mutex()
 @Volatile
 internal var coreProfile: UUID? = null
 
-class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadException>(service) {
+class ConfigurationModule(
+    service: Service,
+    private val applyConfig: (UUID, apply: () -> Unit) -> Unit,
+) : Module<ConfigurationModule.LoadException>(service) {
     data class LoadException(val message: String)
 
     private val store = ServiceStore(service)
@@ -103,39 +109,38 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                 // конфиге — в подписках не встречались; понадобятся — такими же полями оверрайда.
                 val port = if (provider.localProxyOff) 0 else null
 
-                // `ducker-share: off` keeps «Раздача по Wi-Fi» closed, and closes it when such a subscription comes;
-                // `ducker-local-proxy: off` no longer does (D-471).
-                ShareModule.providerClosed = provider.shareOff
+                fun ConfigurationOverride.forProfile() = copy(
+                    mixedPort = port,
+                    httpPort = port,
+                    socksPort = port,
+                    redirectPort = port,
+                    tproxyPort = port,
+                    listeners = if (provider.localProxyOff) emptyList() else null,
+                    allowLan = null,
+                    dns = dns.copy(listen = if (provider.localProxyOff) "" else null),
+                    mode = if (switched) null else mode,
+                )
 
                 configLoadLock.withLock {
                     // Замер узлов при выключенном туннеле глушит порты и DNS сессионным
                     // оверрайдом (D-63). Туннелю они нужны, поэтому снимаем — и только эти
                     // поля: в том же слоте живёт оверрайд веб-панели.
-                    Clash.queryOverride(Clash.OverrideSlot.Session).let { override ->
-                        override.mixedPort = port
-                        override.httpPort = port
-                        override.socksPort = port
-                        override.redirectPort = port
-                        override.tproxyPort = port
-                        override.listeners = if (provider.localProxyOff) emptyList() else null
-                        override.allowLan = null
-                        // The header closes the config's DNS server too (D-462): "" leaves it without an address.
-                        override.dns.listen = if (provider.localProxyOff) "" else null
-                        if (switched) override.mode = null
-
-                        Clash.patchOverride(Clash.OverrideSlot.Session, override)
-                    }
-
                     AgeKeys.apply()
-                    Clash.setUserRules(UserRulesStore(service).raw(active.uuid))
+                    val rules = UserRulesStore(service).raw(active.uuid)
+                    val override = Clash.queryOverride(Clash.OverrideSlot.Session).forProfile()
+                    val context = currentCoroutineContext()
 
                     try {
                         // One revision of the directory: not between an update's two renames (D-643 2.5).
                         ProfileProcessor.publishLock.withLock {
-                            Clash.load(service.importedDir.resolve(active.uuid.toString())).await()
+                            val path = service.importedDir.resolve(active.uuid.toString())
+                            Clash.withPreparedLoad(path, override, rules) { apply ->
+                                context.ensureActive()
+                                applyConfig(current, apply)
+                            }
                         }
                     } catch (e: Exception) {
-                        if (e is CancellationException) throw e
+                        if (e is CancellationException || e is TunModule.TunnelUnavailable) throw e
 
                         // Первая загрузка не удалась — ядру не с чем работать, служба остановится.
                         // Метка — чтобы главная назвала причиной конфиг, а не туннель (D-227).
@@ -151,6 +156,10 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
 
                         continue
                     }
+
+                    Clash.patchOverride(Clash.OverrideSlot.Session, Clash.queryOverride(Clash.OverrideSlot.Session).forProfile())
+                    Clash.setUserRules(rules)
+                    ShareModule.providerClosed = provider.shareOff
 
                     // Marked only once in the core: after a failed load the core keeps the previous
                     // subscription, and the next good load of this one is still a switch (D-461).
@@ -188,6 +197,8 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                 service.sendProfileLoaded(current)
 
                 Log.d("Profile ${active.name} loaded")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 return enqueueEvent(LoadException(e.message ?: "Unknown"))
             }

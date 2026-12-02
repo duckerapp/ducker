@@ -157,8 +157,9 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeProtectTun(JNIEnv *env, job
 }
 
 JNIEXPORT void JNICALL
-Java_com_github_kr328_clash_core_bridge_Bridge_nativeSuspendTunListenerRecovery(JNIEnv *env, jobject thiz) {
-    suspendTunListenerRecovery();
+Java_com_github_kr328_clash_core_bridge_Bridge_nativePauseTunListenerRecovery(JNIEnv *env, jobject thiz,
+                                                                            jboolean paused) {
+    pauseTunListenerRecovery(paused);
 }
 
 JNIEXPORT void JNICALL
@@ -415,6 +416,28 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeLoad(JNIEnv *env, jobject t
     scoped_string _path = get_string(path);
 
     load(_completable, _path);
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativePrepareLoad(JNIEnv *env, jobject thiz,
+                                                               jstring path, jstring session, jstring rules) {
+    scoped_string _path = get_string(path);
+    if (_path == NULL) return 0;
+    scoped_string _session = get_string(session);
+    if (_session == NULL) return 0;
+    scoped_string _rules = get_string(rules);
+    if (_rules == NULL) return 0;
+    return (jlong) prepareLoad(_path, _session, _rules);
+}
+
+JNIEXPORT void JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeApplyPreparedLoad(JNIEnv *env, jobject thiz, jlong handle) {
+    applyPreparedLoad((uint64_t) handle);
+}
+
+JNIEXPORT void JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeDiscardPreparedLoad(JNIEnv *env, jobject thiz, jlong handle) {
+    discardPreparedLoad((uint64_t) handle);
 }
 
 JNIEXPORT void JNICALL

@@ -17,36 +17,23 @@ import (
 )
 
 var processors = []processor{
-	patchExternalController, // must before patchOverride, so we only apply ExternalController in Override settings
-	patchOverride,
 	patchGeneral,
 	patchProfile,
 	patchDns,
 	patchTun,
 	patchListeners,
 	patchProviders,
-	patchUserRules, // ducker: свои правила человека — перед правилами провайдера (D-123)
-	validConfig,
 }
 
 type processor func(cfg *config.RawConfig, profileDir string) error
 
-func patchOverride(cfg *config.RawConfig, _ string) error {
+func patchOverride(cfg *config.RawConfig, session string) {
 	if err := json.NewDecoder(strings.NewReader(ReadOverride(OverrideSlotPersist))).Decode(cfg); err != nil {
 		log.Warnln("Apply persist override: %s", err.Error())
 	}
-	if err := json.NewDecoder(strings.NewReader(ReadOverride(OverrideSlotSession))).Decode(cfg); err != nil {
+	if err := json.NewDecoder(strings.NewReader(session)).Decode(cfg); err != nil {
 		log.Warnln("Apply session override: %s", err.Error())
 	}
-
-	return nil
-}
-
-func patchExternalController(cfg *config.RawConfig, _ string) error {
-	cfg.ExternalController = ""
-	cfg.ExternalControllerTLS = ""
-
-	return nil
 }
 
 func patchGeneral(cfg *config.RawConfig, _ string) error {
@@ -145,12 +132,19 @@ func validConfig(cfg *config.RawConfig, _ string) error {
 	return nil
 }
 
-func process(cfg *config.RawConfig, profileDir string) error {
+func process(cfg *config.RawConfig, profileDir, session string, rules []UserRule) error {
+	// Only the overrides can set the external controller.
+	cfg.ExternalController = ""
+	cfg.ExternalControllerTLS = ""
+	patchOverride(cfg, session)
 	for _, p := range processors {
 		if err := p(cfg, profileDir); err != nil {
 			return err
 		}
 	}
 
-	return nil
+	if err := applyUserRules(cfg, rules); err != nil {
+		return err
+	}
+	return validConfig(cfg, profileDir)
 }

@@ -80,23 +80,16 @@ func (l *listener) Accept() (net.Conn, error) {
 }
 
 func (l *listener) restore(stale net.Listener) bool {
-	generation := l.generation
-	select {
-	case <-generation.ready:
-	case <-l.ctx.Done():
-		return false
-	}
-
 	for {
 		l.mu.Lock()
 		attempts := l.attempts
 		l.mu.Unlock()
 		if attempts >= maxReplacements {
-			generation.report("%s: recovery limit reached", l.family)
+			l.generation.report("%s: recovery limit reached", l.family)
 			return false
 		}
 		if attempts > 0 {
-			generation.report("%s: waiting to retry listener recovery", l.family)
+			l.generation.report("%s: waiting to retry listener recovery", l.family)
 			if !l.waitRetry() {
 				return false
 			}
@@ -126,6 +119,16 @@ func (l *listener) waitRetry() bool {
 func (l *listener) replace(stale net.Listener) (reopened, retry bool) {
 	generation := l.generation
 	generation.mu.Lock()
+	for generation.phase == pending || generation.phase == paused {
+		ready := generation.ready
+		generation.mu.Unlock()
+		select {
+		case <-ready:
+		case <-l.ctx.Done():
+			return false, false
+		}
+		generation.mu.Lock()
+	}
 	defer generation.mu.Unlock()
 	if generation.phase != active || l.ctx.Err() != nil {
 		return false, false

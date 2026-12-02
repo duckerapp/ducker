@@ -6,6 +6,7 @@ import "C"
 import (
 	"cfa/native/panicguard"
 	"runtime"
+	"runtime/cgo"
 	"unsafe"
 
 	"cfa/native/config"
@@ -66,6 +67,32 @@ func load(completable unsafe.Pointer, path C.c_string) {
 		return config.Load(p)
 	})
 	handedOff = true
+}
+
+//export prepareLoad
+func prepareLoad(path, session, rules C.c_string) C.uint64_t {
+	defer panicguard.Recover("prepareLoad", failExport)
+	prepared, err := config.PrepareLoad(C.GoString(path), C.GoString(session), C.GoString(rules))
+	if err != nil {
+		C.raise_exception(C.CString(err.Error()))
+		return 0
+	}
+	return C.uint64_t(cgo.NewHandle(prepared))
+}
+
+//export applyPreparedLoad
+func applyPreparedLoad(handle C.uint64_t) {
+	defer panicguard.Recover("applyPreparedLoad", failExport)
+	prepared := cgo.Handle(handle).Value().(*config.PreparedLoad)
+	if err := prepared.Apply(); err != nil {
+		C.raise_exception(C.CString(err.Error()))
+	}
+}
+
+//export discardPreparedLoad
+func discardPreparedLoad(handle C.uint64_t) {
+	defer panicguard.Recover("discardPreparedLoad", failExport)
+	cgo.Handle(handle).Delete()
 }
 
 //export readOverride

@@ -36,6 +36,8 @@ import com.github.kr328.clash.service.util.sendClashStopped
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.selects.select
+import java.net.InetSocketAddress
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.measureTime
 
@@ -54,10 +56,12 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     private val alwaysOn: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isAlwaysOn
 
-    /** The subscription's `tun` values the interface was built with; [openLock] guards both. */
-    private var builtWith: ProfileNetwork? = null
-    /** What the person changed of that subscription's config apps (D-473), as the interface was built with it. */
-    private var builtChanges = PackageFilter.Changes()
+    private data class TunPolicy(val profile: ProfileNetwork, val changes: PackageFilter.Changes)
+
+    /** The policy and proxy installed on the current interface. Guarded by [openLock]. */
+    private var builtPolicy: TunPolicy? = null
+    private var loadedPolicy: TunPolicy? = null
+    private var httpAddress: InetSocketAddress? = null
     private val openLock = Any()
 
     /** This instance's [TunModule.owner], for the stop in [onDestroy]. */
@@ -73,7 +77,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
      * last time: the same names are a seamless handover that keeps the old ranges, so the new app stayed on the wrong
      * side (F-445). Naming these once more makes the list differ.
      */
-    private val installedLate = ArrayList<String>()
+    private var installedLate = emptyList<String>()
 
     /**
      * Set once this instance is asked off or its runtime ends. Android keeps a VPN service bound until its interface is
@@ -82,6 +86,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
      */
     @Volatile
     private var stopping = false
+    @Volatile
+    private var revoked = false
     private var restartWanted = false
 
     /** [stopping] came from a stop sent before [onCreate]: the start that created this instance is not a new one. */
@@ -107,18 +113,19 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         }
     }
 
+    private val network by lazy { NetworkObserveModule(self) }
+
     private val runtime = clashRuntime {
         val store = ServiceStore(self)
 
         // До первой загрузки конфига: истёкший «Подробный журнал» в неё уже не попадёт (D-224).
         runCatching { VerboseLog.check(self) }
 
-        val tun = install(TunModule(self))
+        val tun = install(TunModule(self) { stopping })
         tunOwner = tun.owner
         // Before the config starts loading: a socket its downloads open before this stays unprotected, and once the
         // interface is up its packets go into the tunnel (D-431). Every stop releases it: TunModule's finally, onDestroy.
         tun.protectEarly()
-        val config = install(ConfigurationModule(self))
 
         // Первая проверка групп с автовыбором идёт при загрузке конфига, а конфиг и туннель
         // встают одновременно: кто первым — дело случая. Проверка до туннеля или в первые
@@ -132,13 +139,10 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             if (rechecked.compareAndSet(false, true)) Clash.healthCheckAuto()
         }
 
-        config.onLoaded = {
-            if (tunOpened.get()) {
-                recheck()
-                tun.rebuildIfChanged()
-            }
-        }
-        val network = install(NetworkObserveModule(self))
+        val config = install(ConfigurationModule(self) { uuid, apply -> tun.applyConfig(uuid, apply) }.apply {
+            onLoaded = { if (tunOpened.get()) recheck() }
+        })
+        install(network)
         val lockdown = install(LockdownModule(self))
 
         if (store.dynamicNotification)
@@ -156,7 +160,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             // Asked off by now: the interface is not built at all. A stop during the build takes it down at the loop.
             if (stopping) return@clashRuntime
 
-            synchronized(openLock) { tun.open(resetMs = resetMs) }
+            synchronized(openLock) { tun.open(resetMs = resetMs, policy = loadedPolicy) }
 
             // After the first build: it has every app installed before it, only a later install matters (D-454).
             val installs = install(AppInstallModule(self))
@@ -166,11 +170,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             // В самописец: «постоянный VPN» и блокировка без VPN меняют маршруты (F-110).
             Log.i("Tunnel up: always-on=$alwaysOn, lockdown=$lockdownOn")
 
-            // The config loaded before the interface was up: its load called no rebuild, and the interface may have
-            // read the subscription's `tun` values of the revision before (F-736). A rebuild only if they differ.
             if (config.ready) {
                 recheck()
-                tun.rebuildIfChanged()
             }
 
             while (isActive) {
@@ -187,22 +188,18 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                     // The event is read on every version, or nothing drains the module's queue. It is the best network
                     // left: the one an event was about could be the network just lost. None — the system's default.
                     network.onEvent {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) setUnderlyingNetworks(it?.let { n -> arrayOf(n) })
+                        network.applyUnderlyingNetwork(self)
 
                         false
                     }
                     // Блокировку включили или выключили — пересобираем туннель на месте:
                     // ядро само подменит старый интерфейс новым.
                     lockdown.onEvent {
-                        val now = lockdownOn
-
-                        if (now != lockdownApplied) {
-                            synchronized(openLock) { tun.open(now) }
-
-                            // Главная и плитка перечитают состояние, в том числе
-                            // предупреждение о приложениях без сети.
-                            sendClashStarted()
+                        val rebuilt = synchronized(openLock) {
+                            val now = lockdownOn
+                            now != lockdownApplied && tun.open(now, policy = builtPolicy)
                         }
+                        if (rebuilt && !stopping) sendClashStarted()
 
                         false
                     }
@@ -214,8 +211,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                         val rebuilt = synchronized(openLock) {
                             val named = installed.namedBy(
                                 PackageFilter.decide(
-                                    store.accessControlMode, store.accessControlPackages, builtWith ?: ProfileNetwork(),
-                                    builtChanges,
+                                    store.accessControlMode, store.accessControlPackages, builtPolicy?.profile ?: ProfileNetwork(),
+                                    builtPolicy?.changes ?: PackageFilter.Changes(),
                                 )
                             )
 
@@ -235,16 +232,12 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                                 else -> {
                                     Log.i("An app the filter names was installed: rebuilding the interface")
 
-                                    installedLate += named
-
-                                    tun.open(now)
-
-                                    true
+                                    tun.open(now, policy = builtPolicy, lateInstalls = installedLate + named)
                                 }
                             }
                         }
 
-                        if (rebuilt) sendClashStarted()
+                        if (rebuilt && !stopping) sendClashStarted()
 
                         false
                     }
@@ -252,6 +245,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
 
                 if (quit) break
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("Create clash runtime: ${e.message}", e)
 
@@ -316,7 +311,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         // itself sets [stopping] on its own thread: a start just before that joins this instance and hears its stop
         // with the reason, which is right — starting again would only fail the same way.
         if (stopping) {
-            if (stoppedBeforeStart) stoppedBeforeStart = false else restartWanted = true
+            if (stoppedBeforeStart) stoppedBeforeStart = false else restartWanted = !revoked
 
             stopSelf()
         } else {
@@ -326,7 +321,15 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         return super.onStartCommand(intent, flags, startId)
     }
 
+    override fun onRevoke() {
+        revoked = true
+        stopping = true
+        stops.trySend(Unit)
+        super.onRevoke()
+    }
+
     override fun onDestroy() {
+        stopping = true
         // Not registered when onCreate found another instance running.
         runCatching { unregisterReceiver(stopReceiver) }
 
@@ -359,7 +362,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         Log.i("TunService destroyed: ${reason ?: "successfully"}")
 
         // Allowed from the background: the prepared VPN app may start its service (F-113).
-        if (restartWanted) {
+        if (restartWanted && !revoked) {
             Log.i("Started while going down: starting again")
 
             startForegroundServiceCompat(TunService::class.intent)
@@ -387,9 +390,9 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
      * Returns what the system took of the list.
      */
     private fun applyPackageFilter(
-        builder: Builder, store: ServiceStore, profile: ProfileNetwork, changes: PackageFilter.Changes,
+        builder: Builder, store: ServiceStore, policy: TunPolicy, lateInstalls: List<String>,
     ): Filtered {
-        val decision = PackageFilter.decide(store.accessControlMode, store.accessControlPackages, profile, changes)
+        val decision = PackageFilter.decide(store.accessControlMode, store.accessControlPackages, policy.profile, policy.changes)
 
         val allowed = decision.allowed
 
@@ -397,7 +400,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             val asked = allowed + packageName
             val accepted = asked.count { runCatching { builder.addAllowedApplication(it) }.isSuccess }
 
-            installedLate.forEach { if (it in asked) runCatching { builder.addAllowedApplication(it) } }
+            lateInstalls.forEach { if (it in asked) runCatching { builder.addAllowedApplication(it) } }
 
             return Filtered(accepted, asked.size, outside = true)
         }
@@ -408,7 +411,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val asked = decision.denied - packageName
         val accepted = asked.count { runCatching { builder.addDisallowedApplication(it) }.isSuccess }
 
-        installedLate.forEach { if (it in asked) runCatching { builder.addDisallowedApplication(it) } }
+        lateInstalls.forEach { if (it in asked) runCatching { builder.addDisallowedApplication(it) } }
 
         return Filtered(accepted, asked.size, outside = accepted > 0)
     }
@@ -416,187 +419,243 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     /** How many of the [asked] names the system [accepted]; [outside] — some app is left past the tunnel. */
     private class Filtered(val accepted: Int, val asked: Int, val outside: Boolean)
 
-    /**
-     * The interface takes the subscription's `tun` values — app lists, excluded routes, stack, DNS (F-69) — and a
-     * load of another subscription, picked by the person or by «Мобильная сеть», kept the first one's. Rebuilt in
-     * place as for the lockdown switch; called before the load is announced, so what waits for it runs on the new one.
-     * The core closes the old interface before it starts on the new one (`startTun`), so a rebuild that fails leaves
-     * no tunnel: its exception goes out of `onLoaded` to ConfigurationModule, which stops the service with the reason.
-     */
-    private fun TunModule.rebuildIfChanged() {
-        synchronized(openLock) {
-            val active = ServiceStore(self).activeProfile ?: return
-            val now = synchronized(directorySwap) { Clash.queryProfileNetwork(self.importedDir.resolve(active.toString()).absolutePath) }
-
-            // The person's changes follow their rules, and a provider's lock that came or went (D-473).
-            if (now.tunValues() == builtWith && ConfigAppsStore(self).changes(active) == builtChanges) return
-
-            Log.i("Another subscription's tun values: rebuilding the interface")
-
-            open(lockdownApplied)
+    private fun TunModule.applyConfig(uuid: UUID, apply: () -> Unit) {
+        val rebuilt = synchronized(openLock) {
+            if (stopping) throw CancellationException()
+            val requested = readTunPolicy(uuid)
+            val rebuild = builtPolicy != null && requested != builtPolicy
+            if (rebuild) {
+                Log.i("Subscription TUN policy changed: rebuilding the interface")
+                val applied = try {
+                    open(lockdownApplied, policy = requested, applyConfig = apply)
+                } catch (e: TunModule.TunnelUnavailable) {
+                    throw e
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
+                }
+                check(applied) { "VPN interface update rejected by Android" }
+            } else {
+                apply()
+            }
+            if (stopping) throw CancellationException()
+            loadedPolicy = requested
+            rebuild
         }
+        if (rebuilt && !stopping) sendClashStarted()
+    }
 
-        // Home and the tile read the state again, the warning about apps without network included.
-        sendClashStarted()
+    private fun readTunPolicy(uuid: UUID?): TunPolicy = synchronized(directorySwap) {
+        if (uuid == null) {
+            TunPolicy(ProfileNetwork().tunValues(), PackageFilter.Changes())
+        } else {
+            val profile = Clash.queryProfileNetwork(self.importedDir.resolve(uuid.toString()).absolutePath)
+            TunPolicy(profile.tunValues(), ConfigAppsStore(self).changes(uuid))
+        }
     }
 
     /** [resetMs] — the core's reset before a connect; null for a rebuild of a running tunnel. */
-    private fun TunModule.open(lockdown: Boolean = false, resetMs: Long? = null) {
+    private fun TunModule.open(
+        lockdown: Boolean = false,
+        resetMs: Long? = null,
+        policy: TunPolicy? = null,
+        lateInstalls: List<String> = installedLate,
+        applyConfig: () -> Unit = {},
+    ): Boolean {
+        if (stopping) throw CancellationException()
         val started = SystemClock.elapsedRealtime()
         val store = ServiceStore(self)
 
         // Раздел `tun:` профиля ядро на Android не применяет — интерфейс создаём мы,
         // поэтому списки пакетов и признак отключённого DNS читаем сами (F-69).
-        val profile: ProfileNetwork
+        val requested: TunPolicy
         val profileMs = measureTime {
-            profile = store.activeProfile
-                ?.let { synchronized(directorySwap) { Clash.queryProfileNetwork(self.importedDir.resolve(it.toString()).absolutePath) } }
-                ?: ProfileNetwork()
+            requested = policy ?: readTunPolicy(store.activeProfile)
         }.inWholeMilliseconds
+        val profile = requested.profile
+        val replacing = builtPolicy != null
 
         // В режиме «Блокировать соединения без VPN» система режет всё, что идёт мимо
         // туннеля (F-110): исключённые из маршрутов адреса — и домашняя сеть в первую
         // очередь — стали бы недоступны. Поэтому в этом режиме маршрутов не вырезаем,
         // а локальные адреса ядро само отправит напрямую: правило для них в шаблоне
         // есть, а сокеты ядра блокировка не трогает.
-        lockdownApplied = lockdown
-        builtWith = profile.tunValues()
-        builtChanges = store.activeProfile?.let { ConfigAppsStore(self).changes(it) } ?: PackageFilter.Changes()
-
         val filtered: Filtered
         val filterMs: Long
         val establishMs: Long
+        var candidateHttp: InetSocketAddress? = null
 
-        val descriptor = with(Builder()) {
-            // Interface address
-            addAddress(TUN_GATEWAY, TUN_SUBNET_PREFIX)
-            if (store.allowIpv6) {
-                addAddress(TUN_GATEWAY6, TUN_SUBNET_PREFIX6)
-            }
-
-            // Route
-            // Исключения собираем из двух источников: приватные сети (настройка
-            // приложения) и `tun.route-exclude-address` из профиля (D-56). Встроенный
-            // список приложения задан уже как маршруты-дополнения, поэтому обратно в
-            // исключения его переводит та же арифметика.
-            val excludedV4 = if (lockdown) emptyList() else buildList {
-                if (store.bypassPrivateNetwork) {
-                    addAll(
-                        Cidr.complementV4(
-                            resources.getStringArray(R.array.bypass_private_route).toList()
-                        ).map { "${it.address}/${it.prefix}" }
-                    )
+        var recoveryPaused = false
+        val descriptor = try {
+            with(Builder()) {
+                // Interface address
+                addAddress(TUN_GATEWAY, TUN_SUBNET_PREFIX)
+                if (store.allowIpv6) {
+                    addAddress(TUN_GATEWAY6, TUN_SUBNET_PREFIX6)
                 }
 
-                addAll(profile.routeExcludeAddress)
-            }
-
-            if (excludedV4.isNotEmpty()) {
-                Cidr.complementV4(excludedV4).forEach { addRoute(it.address, it.prefix) }
-
-                if (store.allowIpv6) {
+                // Route
+                // Исключения собираем из двух источников: приватные сети (настройка
+                // приложения) и `tun.route-exclude-address` из профиля (D-56). Встроенный
+                // список приложения задан уже как маршруты-дополнения, поэтому обратно в
+                // исключения его переводит та же арифметика.
+                val excludedV4 = if (lockdown) emptyList() else buildList {
                     if (store.bypassPrivateNetwork) {
-                        resources.getStringArray(R.array.bypass_private_route6)
-                            .map(::parseCIDR)
-                            .forEach { addRoute(it.ip, it.prefix) }
-                    } else {
+                        addAll(
+                            Cidr.complementV4(
+                                resources.getStringArray(R.array.bypass_private_route).toList()
+                            ).map { "${it.address}/${it.prefix}" }
+                        )
+                    }
+
+                    addAll(profile.routeExcludeAddress)
+                }
+
+                if (excludedV4.isNotEmpty()) {
+                    Cidr.complementV4(excludedV4).forEach { addRoute(it.address, it.prefix) }
+
+                    if (store.allowIpv6) {
+                        if (store.bypassPrivateNetwork) {
+                            resources.getStringArray(R.array.bypass_private_route6)
+                                .map(::parseCIDR)
+                                .forEach { addRoute(it.ip, it.prefix) }
+                        } else {
+                            addRoute(NET_ANY6, 0)
+                        }
+                    }
+
+                    // Route of virtual DNS
+                    addRoute(TUN_DNS, 32)
+                    if (store.allowIpv6) {
+                        addRoute(TUN_DNS6, 128)
+                    }
+                } else {
+                    addRoute(NET_ANY, 0)
+                    if (store.allowIpv6) {
                         addRoute(NET_ANY6, 0)
                     }
                 }
 
-                // Route of virtual DNS
-                addRoute(TUN_DNS, 32)
-                if (store.allowIpv6) {
-                    addRoute(TUN_DNS6, 128)
+                // Access Control
+                filterMs = measureTime { filtered = applyPackageFilter(this, store, requested, lateInstalls) }.inWholeMilliseconds
+
+                // Blocking
+                setBlocking(false)
+
+                // Mtu
+                setMtu(TUN_MTU)
+
+                // Session Name
+                // Это имя система показывает в своём уведомлении «VPN включён»,
+                // поэтому здесь название приложения, а не ядра.
+                setSession("ducker")
+
+                // Virtual Dns Server
+                // Если профиль отключил DNS ядра, перехватывать запросы нельзя: обслуживать
+                // их будет некому. Пусть приложения спрашивают системный DNS через туннель.
+                if (!profile.dnsDisabled) {
+                    addDnsServer(TUN_DNS)
+                    if (store.allowIpv6) {
+                        addDnsServer(TUN_DNS6)
+                    }
                 }
-            } else {
-                addRoute(NET_ANY, 0)
-                if (store.allowIpv6) {
-                    addRoute(NET_ANY6, 0)
-                }
-            }
 
-            // Access Control
-            filterMs = measureTime { filtered = applyPackageFilter(this, store, profile, builtChanges) }.inWholeMilliseconds
-            store.lockdownOffline = filtered.outside && lockdown
-
-            // Blocking
-            setBlocking(false)
-
-            // Mtu
-            setMtu(TUN_MTU)
-
-            // Session Name
-            // Это имя система показывает в своём уведомлении «VPN включён»,
-            // поэтому здесь название приложения, а не ядра.
-            setSession("ducker")
-
-            // Virtual Dns Server
-            // Если профиль отключил DNS ядра, перехватывать запросы нельзя: обслуживать
-            // их будет некому. Пусть приложения спрашивают системный DNS через туннель.
-            if (!profile.dnsDisabled) {
-                addDnsServer(TUN_DNS)
-                if (store.allowIpv6) {
-                    addDnsServer(TUN_DNS6)
-                }
-            }
-
-            // Open MainActivity
-            setConfigureIntent(
-                PendingIntent.getActivity(
-                    self,
-                    R.id.nf_vpn_status,
-                    Intent().setComponent(Components.MAIN_ACTIVITY),
-                    pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
-                )
-            )
-
-            // Metered
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false)
-
-            // System Proxy: a VPN can set one from Android 10.
-            if (store.systemProxy && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                listenHttp()?.let {
-                    setHttpProxy(
-                        ProxyInfo.buildDirectProxy(
-                            it.address.hostAddress,
-                            it.port,
-                            HTTP_PROXY_BLACK_LIST + if (store.bypassPrivateNetwork) HTTP_PROXY_LOCAL_LIST else emptyList()
-                        )
+                // Open MainActivity
+                setConfigureIntent(
+                    PendingIntent.getActivity(
+                        self,
+                        R.id.nf_vpn_status,
+                        Intent().setComponent(Components.MAIN_ACTIVITY),
+                        pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
                     )
+                )
+
+                // Metered
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false)
+
+                // System Proxy: a VPN can set one from Android 10.
+                if (store.systemProxy && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    candidateHttp = httpAddress ?: listenHttp()
+                    candidateHttp?.let {
+                        setHttpProxy(
+                            ProxyInfo.buildDirectProxy(
+                                it.address.hostAddress,
+                                it.port,
+                                HTTP_PROXY_BLACK_LIST + if (store.bypassPrivateNetwork) HTTP_PROXY_LOCAL_LIST else emptyList()
+                            )
+                        )
+                    }
                 }
-            }
 
-            if (store.allowBypass) {
-                allowBypass()
-            }
+                if (store.allowBypass) {
+                    allowBypass()
+                }
 
-            val descriptor: ParcelFileDescriptor?
-            suspendListenerRecovery()
-            establishMs = measureTime { descriptor = establish() }.inWholeMilliseconds
-            descriptor ?: throw NullPointerException(Failure.VPN_REJECTED)
+                if (stopping) throw CancellationException()
+                pauseListenerRecovery(true)
+                recoveryPaused = true
+                val descriptor: ParcelFileDescriptor?
+                establishMs = measureTime { descriptor = establish() }.inWholeMilliseconds
+                descriptor
+            }
+        } catch (e: RuntimeException) {
+            if (stopping || !replacing || e is CancellationException ||
+                (e !is IllegalArgumentException && e !is IllegalStateException)
+            ) throw e
+
+            if (httpAddress == null && candidateHttp != null) stopHttp()
+            if (recoveryPaused) pauseListenerRecovery(false)
+            Log.w("VPN rebuild rejected by Android (${e.javaClass.simpleName})")
+            return false
+        }
+        if (descriptor == null) {
+            revoked = true
+            stopping = true
+            throw TunModule.TunnelUnavailable(Failure.VPN_REJECTED)
         }
 
-        val coreMs = descriptor.use {
-            val device = TunModule.TunDevice(
-                // Пока человек не выбрал стек, решает `tun.stack` провайдера (D-56);
-                // выбрал — его выбор главнее, иначе настройка была бы декоративной (D-86).
-                stack = store.tunStackMode.ifEmpty { profile.stack },
-                // Действует только на стеке mips; значение провайдера идёт как есть (D-235).
-                congestion = profile.congestionController,
-                gateway = "$TUN_GATEWAY/$TUN_SUBNET_PREFIX" + if (store.allowIpv6) ",$TUN_GATEWAY6/$TUN_SUBNET_PREFIX6" else "",
-                portal = TUN_PORTAL + if (store.allowIpv6) ",$TUN_PORTAL6" else "",
-                // Перехват DNS имеет смысл, только если запросы есть кому обслуживать.
-                // При `dns.enable: false` в профиле резолвера у ядра нет, и перехваченные
-                // запросы просто умирали бы: имена перестали бы разрешаться совсем.
-                // Пустая строка означает «не перехватывать» (native/tun/tun.go:45).
-                dns = when {
-                    profile.dnsDisabled -> ""
-                    store.dnsHijacking -> NET_ANY
-                    else -> TUN_DNS + if (store.allowIpv6) ",$TUN_DNS6" else ""
-                },
-            )
-            measureTime { attach(it, device) }.inWholeMilliseconds
+        val coreMs = try {
+            descriptor.use {
+                val device = TunModule.TunDevice(
+                    // Пока человек не выбрал стек, решает `tun.stack` провайдера (D-56);
+                    // выбрал — его выбор главнее, иначе настройка была бы декоративной (D-86).
+                    stack = store.tunStackMode.ifEmpty { profile.stack },
+                    // Действует только на стеке mips; значение провайдера идёт как есть (D-235).
+                    congestion = profile.congestionController,
+                    gateway = "$TUN_GATEWAY/$TUN_SUBNET_PREFIX" + if (store.allowIpv6) ",$TUN_GATEWAY6/$TUN_SUBNET_PREFIX6" else "",
+                    portal = TUN_PORTAL + if (store.allowIpv6) ",$TUN_PORTAL6" else "",
+                    // Перехват DNS имеет смысл, только если запросы есть кому обслуживать.
+                    // При `dns.enable: false` в профиле резолвера у ядра нет, и перехваченные
+                    // запросы просто умирали бы: имена перестали бы разрешаться совсем.
+                    // Пустая строка означает «не перехватывать» (native/tun/tun.go:45).
+                    dns = when {
+                        profile.dnsDisabled -> ""
+                        store.dnsHijacking -> NET_ANY
+                        else -> TUN_DNS + if (store.allowIpv6) ",$TUN_DNS6" else ""
+                    },
+                )
+                val duration = measureTime { attach(it, device) }.inWholeMilliseconds
+                if (stopping) throw CancellationException()
+                applyConfig()
+                if (stopping) throw CancellationException()
+                duration
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
+        }
+
+        if (httpAddress != null && candidateHttp == null) stopHttp()
+        httpAddress = candidateHttp
+        lockdownApplied = lockdown
+        builtPolicy = requested
+        installedLate = lateInstalls
+        store.lockdownOffline = filtered.outside && lockdown
+        if (replacing) {
+            network.applyUnderlyingNetwork(self)
+            network.reapplyDns()
         }
 
         // Where a connect's time goes (D-454). The total of a connect counts from the service's creation, so what the
@@ -612,7 +671,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         // Про блокировку система отвечает только тому, у кого туннель уже поднят: до
         // establish() ответ всегда «нет». Поэтому поднимаемся как обычно и, если режим
         // не совпал, сразу пересобираемся — ядро подменит интерфейс на месте.
-        if (lockdownOn != lockdown) open(!lockdown)
+        if (!stopping && lockdownOn != lockdown) open(!lockdown, policy = requested)
+        return true
     }
 
     companion object {

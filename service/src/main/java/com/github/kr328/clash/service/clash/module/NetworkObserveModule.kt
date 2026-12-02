@@ -44,7 +44,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
 
     private val networkInfos = ConcurrentHashMap<Network, NetworkInfo>()
 
-    @Volatile
+    private val reconcileLock = Any()
     private var curDnsList = emptyList<String>()
 
     /**
@@ -195,11 +195,24 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         Clash.closeAllConnections()
     }
 
-    private fun notifyDnsChange() {
+    fun applyUnderlyingNetwork(vpn: VpnService) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            synchronized(reconcileLock) {
+                vpn.setUnderlyingNetworks(bestNetwork?.let { arrayOf(it) })
+            }
+        }
+    }
+
+    fun reapplyDns() = synchronized(reconcileLock) {
+        Clash.notifyDnsChanged(curDnsList)
+    }
+
+    private fun notifyDnsChange() = synchronized(reconcileLock) {
         val dnsList = (networkInfos.asSequence().minByOrNull { networkToInt(it) }?.value?.dnsList
             ?: emptyList()).map { x -> x.asSocketAddressText(53) }
         val prevDnsList = curDnsList
-        if (dnsList.isNotEmpty() && prevDnsList != dnsList) {
+        // A newly available network may still be waiting for its link properties.
+        if (prevDnsList != dnsList && (dnsList.isNotEmpty() || networkInfos.isEmpty())) {
             Log.i("notifyDnsChange $prevDnsList -> $dnsList")
             curDnsList = dnsList
             Clash.notifyDnsChanged(dnsList)
@@ -252,7 +265,10 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
                 unregister()
 
                 Log.i("NetworkObserve dns = []")
-                Clash.notifyDnsChanged(emptyList())
+                synchronized(reconcileLock) {
+                    curDnsList = emptyList()
+                    Clash.notifyDnsChanged(curDnsList)
+                }
             }
         }
     }
