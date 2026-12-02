@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/metacubex/bbolt"
@@ -91,13 +92,13 @@ func TestPreparedLoadPreservesLiveFakeIPUntilApply(t *testing.T) {
 	load(t, active)
 	host := "prepared-load.test"
 	address := fakeIPOf(t, host)
-	current := resolver.DefaultHostMapper
+	current := resolver.DefaultHostMapper.Load()
 
 	candidate := writeProfile(t, fakeIPRange("198.19.0.1/16"))
 	if _, err := PrepareLoad(candidate, "{}", ""); err != nil {
 		t.Fatal(err)
 	}
-	if resolver.DefaultHostMapper != current || fakeIPOf(t, host) != address {
+	if resolver.DefaultHostMapper.Load() != current || fakeIPOf(t, host) != address {
 		t.Fatal("preparing another fake-IP range changed the active config")
 	}
 	if mapped, ok := cachefile.Cache().FakeIpStore().GetByIP(address); !ok || mapped != host {
@@ -111,8 +112,67 @@ func TestPreparedLoadPreservesLiveFakeIPUntilApply(t *testing.T) {
 	if err := prepared.Apply(); err != nil {
 		t.Fatal(err)
 	}
-	if resolver.DefaultHostMapper == current || fakeIPOf(t, host) != address {
+	if resolver.DefaultHostMapper.Load() == current || fakeIPOf(t, host) != address {
 		t.Fatal("committing the candidate failed to keep a compatible mapping")
+	}
+}
+
+func TestFakeIPClassificationFollowsAppliedDNS(t *testing.T) {
+	t.Setenv("SKIP_SYSTEM_IPV6_CHECK", "true")
+	active := newProfile(t, "  ipv6: true\n"+fakeIPRange("198.18.221.1/24")+
+		"  fake-ip-range6: fd00:221::1/64\n")
+	load(t, active)
+	t.Cleanup(LoadDefault)
+	const host = "transition.test"
+	old4, old6 := fakeIPOf(t, host), fakeIP6Of(t, host)
+	for _, ip := range []netip.Addr{old4, old6} {
+		if !resolver.WasFakeIP(ip) || resolver.IsStaleFakeIP(ip) {
+			t.Fatalf("new fake DNS answer %s was not usable", ip)
+		}
+	}
+
+	apply := func(profile string) {
+		t.Helper()
+		candidate, err := PrepareLoad(profile, "{}", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := candidate.Apply(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(active)
+	if fakeIPOf(t, host) != old4 || fakeIP6Of(t, host) != old6 {
+		t.Fatal("compatible reload replaced existing mappings")
+	}
+
+	changed := writeProfile(t, "  ipv6: true\n"+fakeIPRange("198.18.222.1/24")+
+		"  fake-ip-range6: fd00:222::1/64\n")
+	apply(changed)
+	for _, ip := range []netip.Addr{old4, old6} {
+		if !resolver.IsStaleFakeIP(ip) || resolver.IsStaleFakeIP(ip.Next()) {
+			t.Fatalf("changed range did not distinguish issued address %s from its unused neighbor", ip)
+		}
+	}
+	new4, new6 := fakeIPOf(t, host), fakeIP6Of(t, host)
+	if new4 == old4 || new6 == old6 || resolver.IsStaleFakeIP(new4) || resolver.IsStaleFakeIP(new6) {
+		t.Fatalf("replacement DNS answers are not usable: %s %s", new4, new6)
+	}
+
+	apply(writeProfile(t, "  enhanced-mode: redir-host\n"))
+	for _, ip := range []netip.Addr{old4, old6, new4, new6} {
+		if !resolver.IsStaleFakeIP(ip) {
+			t.Fatalf("redir-host admitted old DNS answer %s", ip)
+		}
+	}
+	off := t.TempDir()
+	offConfig := strings.Replace(fmt.Sprintf(fakeIPProfile, ""), "enable: true", "enable: false", 1)
+	if err := os.WriteFile(filepath.Join(off, "config.yaml"), []byte(offConfig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	apply(off)
+	if resolver.DefaultHostMapper.Load() != nil || !resolver.IsStaleFakeIP(new4) || !resolver.IsStaleFakeIP(new6) {
+		t.Fatal("explicit DNS-off left old FakeIP destinations usable")
 	}
 }
 

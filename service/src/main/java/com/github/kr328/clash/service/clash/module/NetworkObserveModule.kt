@@ -36,7 +36,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
 
     private data class NetworkInfo(
         @Volatile var losingMs: Long = 0,
-        @Volatile var dnsList: List<InetAddress> = emptyList(),
+        @Volatile var dnsList: List<InetAddress>? = null,
         @Volatile var validated: Boolean? = null,
     ) {
         fun isAvailable(): Boolean = losingMs < System.currentTimeMillis()
@@ -208,11 +208,12 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     }
 
     private fun notifyDnsChange() = synchronized(reconcileLock) {
-        val dnsList = (networkInfos.asSequence().minByOrNull { networkToInt(it) }?.value?.dnsList
-            ?: emptyList()).map { x -> x.asSocketAddressText(53) }
-        val prevDnsList = curDnsList
+        val selected = networkInfos.asSequence().minByOrNull { networkToInt(it) }
         // A newly available network may still be waiting for its link properties.
-        if (prevDnsList != dnsList && (dnsList.isNotEmpty() || networkInfos.isEmpty())) {
+        val servers = if (selected == null) emptyList() else selected.value.dnsList ?: return@synchronized
+        val dnsList = servers.map { it.asSocketAddressText(53) }
+        val prevDnsList = curDnsList
+        if (prevDnsList != dnsList) {
             Log.i("notifyDnsChange $prevDnsList -> $dnsList")
             curDnsList = dnsList
             Clash.notifyDnsChanged(dnsList)

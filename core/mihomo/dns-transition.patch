@@ -1,0 +1,349 @@
+--- a/component/fakeip/pool.go
++++ b/component/fakeip/pool.go
+@@ -46,13 +46,17 @@
+ 
+ 	// RFC4343: DNS Case Insensitive, we SHOULD return result with all cases.
+ 	host = strings.ToLower(host)
+-	if ip, exist := p.store.GetByHost(host); exist {
+-		return ip
+-	}
+-
+-	ip := p.get(host)
+-	p.store.PutByHost(host, ip)
++	ip, exist := p.store.GetByHost(host)
++	// The persistent store is shared per family, including across pool changes.
++	if !exist || !p.contains(ip) {
++		ip = p.get(host)
++		p.store.PutByHost(host, ip)
++	}
+ 	return ip
++}
++
++func (p *Pool) contains(ip netip.Addr) bool {
++	return ip.BitLen() == p.first.BitLen() && !ip.Less(p.first) && ip.Less(p.last)
+ }
+ 
+ // LookBack return host with the fake ip
+@@ -60,6 +64,9 @@
+ 	p.mux.Lock()
+ 	defer p.mux.Unlock()
+ 
++	if !p.contains(ip) {
++		return "", false
++	}
+ 	return p.store.GetByIP(ip)
+ }
+ 
+--- a/component/resolver/enhancer.go
++++ b/component/resolver/enhancer.go
+@@ -1,8 +1,48 @@
+ package resolver
+ 
+-import "net/netip"
++import (
++	"net/netip"
+ 
+-var DefaultHostMapper Enhancer
++	"github.com/metacubex/mihomo/common/atomic"
++	"github.com/metacubex/mihomo/common/lru"
++)
++
++var DefaultHostMapper atomic.TypedValue[Enhancer]
++
++const recentFakeIPLimit = 32768
++
++// A DNS query on a retired resolver may still finish. Remember the address
++// even then, and leave the rest of the retired pool available for real IPs.
++var recentFakeIPs = [2]*lru.LruCache[netip.Addr, struct{}]{
++	lru.New(lru.WithSize[netip.Addr, struct{}](recentFakeIPLimit)),
++	lru.New(lru.WithSize[netip.Addr, struct{}](recentFakeIPLimit)),
++}
++
++func fakeIPFamily(ip netip.Addr) *lru.LruCache[netip.Addr, struct{}] {
++	if ip.Is4() {
++		return recentFakeIPs[0]
++	}
++	return recentFakeIPs[1]
++}
++
++func RecordFakeIP(ip netip.Addr) {
++	ip = ip.Unmap()
++	fakeIPFamily(ip).Set(ip, struct{}{})
++}
++
++func WasFakeIP(ip netip.Addr) bool {
++	ip = ip.Unmap()
++	return ip.IsValid() && fakeIPFamily(ip).Exist(ip)
++}
++
++func IsStaleFakeIP(ip netip.Addr) bool {
++	ip = ip.Unmap()
++	if !WasFakeIP(ip) {
++		return false
++	}
++	mapper := DefaultHostMapper.Load()
++	return mapper == nil || !mapper.IsFakeIP(ip) || !mapper.IsExistFakeIP(ip)
++}
+ 
+ type Enhancer interface {
+ 	FakeIPEnabled() bool
+@@ -17,7 +57,7 @@
+ }
+ 
+ func FakeIPEnabled() bool {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.FakeIPEnabled()
+ 	}
+ 
+@@ -25,7 +65,7 @@
+ }
+ 
+ func MappingEnabled() bool {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.MappingEnabled()
+ 	}
+ 
+@@ -33,7 +73,7 @@
+ }
+ 
+ func IsFakeIP(ip netip.Addr) bool {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.IsFakeIP(ip)
+ 	}
+ 
+@@ -41,7 +81,7 @@
+ }
+ 
+ func IsFakeBroadcastIP(ip netip.Addr) bool {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.IsFakeBroadcastIP(ip)
+ 	}
+ 
+@@ -49,7 +89,7 @@
+ }
+ 
+ func IsExistFakeIP(ip netip.Addr) bool {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.IsExistFakeIP(ip)
+ 	}
+ 
+@@ -57,13 +97,13 @@
+ }
+ 
+ func InsertHostByIP(ip netip.Addr, host string) {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		mapper.InsertHostByIP(ip, host)
+ 	}
+ }
+ 
+ func FindHostByIP(ip netip.Addr) (string, bool) {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.FindHostByIP(ip)
+ 	}
+ 
+@@ -71,14 +111,14 @@
+ }
+ 
+ func FlushFakeIP() error {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		return mapper.FlushFakeIP()
+ 	}
+ 	return nil
+ }
+ 
+ func StoreFakePoolState() {
+-	if mapper := DefaultHostMapper; mapper != nil {
++	if mapper := DefaultHostMapper.Load(); mapper != nil {
+ 		mapper.StoreFakePoolState()
+ 	}
+ }
+--- a/dns/middleware.go
++++ b/dns/middleware.go
+@@ -163,6 +163,7 @@
+ 					return handleMsgWithEmptyAnswer(r), nil
+ 				}
+ 				ip := fakePool.Lookup(host)
++				resolver.RecordFakeIP(ip)
+ 				rr = &D.A{
+ 					Hdr: D.RR_Header{Name: q.Name, Rrtype: D.TypeA, Class: D.ClassINET, Ttl: dnsDefaultTTL},
+ 					A:   ip.AsSlice(),
+@@ -172,6 +173,7 @@
+ 					return handleMsgWithEmptyAnswer(r), nil
+ 				}
+ 				ip := fakePool6.Lookup(host)
++				resolver.RecordFakeIP(ip)
+ 				rr = &D.AAAA{
+ 					Hdr:  D.RR_Header{Name: q.Name, Rrtype: D.TypeAAAA, Class: D.ClassINET, Ttl: dnsDefaultTTL},
+ 					AAAA: ip.AsSlice(),
+--- a/hub/executor/executor.go
++++ b/hub/executor/executor.go
+@@ -238,7 +238,7 @@
+ func updateDNS(c *config.DNS, generalIPv6 bool) {
+ 	if !c.Enable {
+ 		resolver.DefaultResolver = nil
+-		resolver.DefaultHostMapper = nil
++		resolver.DefaultHostMapper.Store(nil)
+ 		resolver.DefaultService = nil
+ 		resolver.ProxyServerHostResolver = nil
+ 		resolver.DirectHostResolver = nil
+@@ -275,14 +275,14 @@
+ 	})
+ 
+ 	// reuse cache of old host mapper
+-	if old := resolver.DefaultHostMapper; old != nil {
++	if old := resolver.DefaultHostMapper.Load(); old != nil {
+ 		m.PatchFrom(old.(*dns.ResolverEnhancer))
+ 	}
+ 
+ 	s := dns.NewService(r, m)
+ 
+ 	resolver.DefaultResolver = r
+-	resolver.DefaultHostMapper = m
++	resolver.DefaultHostMapper.Store(m)
+ 	resolver.DefaultService = s
+ 	resolver.UseSystemHosts = c.UseSystemHosts
+ 
+--- a/tunnel/tunnel.go
++++ b/tunnel/tunnel.go
+@@ -282,18 +282,25 @@
+ 	}
+ }
+ 
+-func needLookupIP(metadata *C.Metadata) bool {
+-	return resolver.MappingEnabled() && metadata.Host == "" && metadata.DstIP.IsValid()
+-}
++var errStaleFakeIP = errors.New("stale fake DNS address")
+ 
+ func preHandleMetadata(metadata *C.Metadata) error {
+-	// preprocess enhanced-mode metadata
+-	if needLookupIP(metadata) {
+-		host, exist := resolver.FindHostByIP(metadata.DstIP)
++	// Use one mapper throughout this check, even when DNS is reconfigured mid-flow.
++	mapper := resolver.DefaultHostMapper.Load()
++	ip := metadata.DstIP
++	knownFakeIP := resolver.WasFakeIP(ip)
++	if knownFakeIP && (mapper == nil || !mapper.IsFakeIP(ip)) {
++		return errStaleFakeIP
++	}
++	if mapper != nil && mapper.MappingEnabled() && metadata.Host == "" && ip.IsValid() {
++		host, exist := mapper.FindHostByIP(ip)
++		if knownFakeIP && !exist {
++			return errStaleFakeIP
++		}
+ 		if exist {
+ 			metadata.Host = host
+ 			metadata.DNSMode = C.DNSMapping
+-			if resolver.IsFakeIP(metadata.DstIP) {
++			if mapper.IsFakeIP(ip) {
+ 				// only clear dstIP if it is confirmed to be a fake IP
+ 				metadata.DstIP = netip.Addr{}
+ 				metadata.DNSMode = C.DNSFakeIP
+@@ -303,7 +310,7 @@
+ 			} else if node != nil && node.IsDomain {
+ 				metadata.Host = node.Domain
+ 			}
+-		} else if resolver.IsFakeIP(metadata.DstIP) {
++		} else if mapper.IsFakeIP(ip) {
+ 			return fmt.Errorf("fake DNS record %s missing", metadata.DstIP)
+ 		}
+ 	} else if node, ok := resolver.DefaultHosts.Search(metadata.Host, true); ok {
+@@ -455,7 +462,9 @@
+ 				return nil, nil, err
+ 			}
+ 
+-			_ = preHandleMetadata(metadata) // error was pre-checked
++			if err := preHandleMetadata(metadata); err != nil {
++				return nil, nil, err
++			}
+ 
+ 			proxy, rule, err := resolveMetadata(metadata)
+ 			if err != nil {
+@@ -518,6 +527,9 @@
+ 
+ 	preHandleFailed := false
+ 	if err := preHandleMetadata(metadata); err != nil {
++		if errors.Is(err, errStaleFakeIP) {
++			return
++		}
+ 		log.Debugln("[Metadata PreHandle] error: %s", err)
+ 		preHandleFailed = true
+ 	}
+--- a/listener/sing_tun/server.go
++++ b/listener/sing_tun/server.go
+@@ -281,30 +281,31 @@
+ 	}
+ 
+ 	var dnsAdds []netip.AddrPort
+-
+-	for _, d := range options.DNSHijack {
+-		if _, after, ok := strings.Cut(d, "://"); ok {
+-			d = after
+-		}
+-		d = strings.Replace(d, "any", "0.0.0.0", 1)
+-		addrPort, err := netip.ParseAddrPort(d)
+-		if err != nil {
+-			return nil, fmt.Errorf("parse dns-hijack url error: %w", err)
+-		}
+-
+-		dnsAdds = append(dnsAdds, addrPort)
+-	}
+-
+ 	var dnsServerIp []string
+-	for _, a := range options.Inet4Address {
+-		addrPort := netip.AddrPortFrom(a.Addr().Next(), 53)
+-		dnsServerIp = append(dnsServerIp, a.Addr().Next().String())
+-		dnsAdds = append(dnsAdds, addrPort)
+-	}
+-	for _, a := range options.Inet6Address {
+-		addrPort := netip.AddrPortFrom(a.Addr().Next(), 53)
+-		dnsServerIp = append(dnsServerIp, a.Addr().Next().String())
+-		dnsAdds = append(dnsAdds, addrPort)
++	if options.DNSMode != tun.DNSModeDisabled {
++		for _, d := range options.DNSHijack {
++			if _, after, ok := strings.Cut(d, "://"); ok {
++				d = after
++			}
++			d = strings.Replace(d, "any", "0.0.0.0", 1)
++			addrPort, err := netip.ParseAddrPort(d)
++			if err != nil {
++				return nil, fmt.Errorf("parse dns-hijack url error: %w", err)
++			}
++
++			dnsAdds = append(dnsAdds, addrPort)
++		}
++
++		for _, a := range options.Inet4Address {
++			addrPort := netip.AddrPortFrom(a.Addr().Next(), 53)
++			dnsServerIp = append(dnsServerIp, a.Addr().Next().String())
++			dnsAdds = append(dnsAdds, addrPort)
++		}
++		for _, a := range options.Inet6Address {
++			addrPort := netip.AddrPortFrom(a.Addr().Next(), 53)
++			dnsServerIp = append(dnsServerIp, a.Addr().Next().String())
++			dnsAdds = append(dnsAdds, addrPort)
++		}
+ 	}
+ 
+ 	h, err := sing.NewListenerHandler(sing.ListenerConfig{
+--- a/listener/sing_tun/dns.go
++++ b/listener/sing_tun/dns.go
+@@ -17,6 +17,11 @@
+ 	M "github.com/metacubex/sing/common/metadata"
+ 	"github.com/metacubex/sing/common/network"
+ )
++
++// RejectDestination lets the stack return a transport error while it still has the original packet.
++func (h *ListenerHandler) RejectDestination(ip netip.Addr) bool {
++	return resolver.IsStaleFakeIP(ip)
++}
+ 
+ func (h *ListenerHandler) ShouldHijackDns(targetAddr netip.AddrPort) bool {
+ 	for _, addrPort := range h.DnsAddrPorts {

@@ -1,3 +1,4 @@
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
 plugins {
@@ -34,11 +35,25 @@ val goPackage = "cfa/native"
 val goTags = listOf("foss", "with_gvisor", "cmfa")
 
 val singTunPatch = file("sing-tun/system-listener.patch")
+val singTunDnsPatch = file("sing-tun/stale-fakeip.patch")
+val mihomoDnsPatch = file("mihomo/dns-transition.patch")
+val mihomo = goModuleDir.resolve("clash")
+val mihomoDnsFiles = listOf(
+    "component/fakeip/pool.go",
+    "component/resolver/enhancer.go",
+    "dns/middleware.go",
+    "hub/executor/executor.go",
+    "listener/sing_tun/dns.go",
+    "listener/sing_tun/server.go",
+    "tunnel/tunnel.go",
+)
 val patchedGo = layout.buildDirectory.dir("intermediates/patched-sing-tun")
 val patchedGoMod = patchedGo.map { it.file("foss.mod") }
+val patchedMihomoOverlay = patchedGo.map { it.file("mihomo-overlay.json") }
 
 val prepareSingTun by tasks.registering {
-    inputs.file(singTunPatch)
+    inputs.files(singTunPatch, singTunDnsPatch, mihomoDnsPatch)
+    inputs.files(mihomoDnsFiles.map(mihomo::resolve))
     inputs.files(goModuleDir.resolve("go.mod"), goModuleDir.resolve("go.sum"))
     outputs.dir(patchedGo)
 
@@ -55,9 +70,23 @@ val prepareSingTun by tasks.registering {
         val output = patchedGo.get().asFile
         val patched = output.resolve("sing-tun")
         File(module["Dir"] as String).copyRecursively(patched, overwrite = true)
+        for (changes in listOf(singTunPatch, singTunDnsPatch)) {
+            providers.exec {
+                commandLine("patch", "--batch", "--forward", "-s", "-F", "0", "-p1", "-d", patched, "-i", changes)
+            }.result.get().assertNormalExitValue()
+        }
+
+        val overlaySources = output.resolve("mihomo")
+        val replacements = mihomoDnsFiles.associate { path ->
+            val original = mihomo.resolve(path)
+            val replacement = overlaySources.resolve(path)
+            original.copyTo(replacement, overwrite = true)
+            original.absolutePath to replacement.absolutePath
+        }
         providers.exec {
-            commandLine("patch", "-s", "-F", "0", "-p1", "-d", patched, "-i", singTunPatch)
+            commandLine("patch", "--batch", "--forward", "-s", "-F", "0", "-p1", "-d", overlaySources, "-i", mihomoDnsPatch)
         }.result.get().assertNormalExitValue()
+        patchedMihomoOverlay.get().asFile.writeText(JsonOutput.toJson(mapOf("Replace" to replacements)))
 
         val modfile = patchedGoMod.get().asFile
         goModuleDir.resolve("go.mod").copyTo(modfile, overwrite = true)
@@ -171,6 +200,7 @@ androidComponents.onVariants { variant ->
                     add("-buildmode"); add("c-shared")
                     add("-trimpath")
                     add("-modfile=${patchedGoMod.get().asFile.absolutePath}")
+                    add("-overlay=${patchedMihomoOverlay.get().asFile.absolutePath}")
                     add("-o"); add(File(output, "libclash.so").absolutePath)
                     add("-tags"); add(tags.joinToString(","))
                     if (!project.hasProperty("pgo") && pgoProfile.isFile) {

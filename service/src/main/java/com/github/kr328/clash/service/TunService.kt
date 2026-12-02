@@ -525,10 +525,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                         }
                     }
 
-                    // Route of virtual DNS
-                    addRoute(TUN_DNS, 32)
-                    if (store.allowIpv6) {
-                        addRoute(TUN_DNS6, 128)
+                    if (!profile.dnsDisabled) {
+                        addRoute(TUN_DNS, 32)
+                        if (store.allowIpv6) {
+                            addRoute(TUN_DNS6, 128)
+                        }
                     }
                 } else {
                     addRoute(NET_ANY, 0)
@@ -628,7 +629,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                     // Перехват DNS имеет смысл, только если запросы есть кому обслуживать.
                     // При `dns.enable: false` в профиле резолвера у ядра нет, и перехваченные
                     // запросы просто умирали бы: имена перестали бы разрешаться совсем.
-                    // Пустая строка означает «не перехватывать» (native/tun/tun.go:45).
+                    // The native listener disables the virtual portal when the hijack list is empty.
                     dns = when {
                         profile.dnsDisabled -> ""
                         store.dnsHijacking -> NET_ANY

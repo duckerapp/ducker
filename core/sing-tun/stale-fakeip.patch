@@ -1,0 +1,129 @@
+--- a/stack.go
++++ b/stack.go
+@@ -16,6 +16,12 @@
+ 	ErrDrop  = E.New("drop by rule")
+ 	ErrReset = E.New("reset by rule")
+ )
++
++// A handler may reject a destination before the stack accepts a flow.
++func rejectDestination(handler Handler, addr netip.Addr) bool {
++	rejecter, ok := handler.(interface{ RejectDestination(netip.Addr) bool })
++	return ok && rejecter.RejectDestination(addr)
++}
+ 
+ type Stack interface {
+ 	Start() error
+--- a/stack_system.go
++++ b/stack_system.go
+@@ -439,6 +439,10 @@
+ 			}
+ 		}
+ 		if !loopback {
++			if tcpHdr.Flags()&(header.TCPFlagSyn|header.TCPFlagAck|header.TCPFlagRst) == header.TCPFlagSyn &&
++				rejectDestination(s.handler, destination.Addr()) {
++				return false, s.resetIPv4TCP(ipHdr, tcpHdr)
++			}
+ 			natPort, err := s.tcpNat4.Lookup(source, destination)
+ 			if err != nil {
+ 				return false, s.resetIPv4TCP(ipHdr, tcpHdr)
+@@ -524,6 +528,10 @@
+ 			}
+ 		}
+ 		if !loopback {
++			if tcpHdr.Flags()&(header.TCPFlagSyn|header.TCPFlagAck|header.TCPFlagRst) == header.TCPFlagSyn &&
++				rejectDestination(s.handler, destination.Addr()) {
++				return false, s.resetIPv6TCP(ipHdr, tcpHdr)
++			}
+ 			natPort, err := s.tcpNat6.Lookup(source, destination)
+ 			if err != nil {
+ 				return false, s.resetIPv6TCP(ipHdr, tcpHdr)
+@@ -668,6 +676,9 @@
+ 	if !destination.Addr().IsGlobalUnicast() {
+ 		return nil
+ 	}
++	if rejectDestination(s.handler, destination.Addr()) {
++		return s.rejectIPv4WithICMP(ipHdr, header.ICMPv4PortUnreachable)
++	}
+ 	data := buf.As(udpHdr.Payload())
+ 	if data.Len() == 0 {
+ 		return nil
+@@ -696,6 +707,9 @@
+ 	destination := netip.AddrPortFrom(ipHdr.DestinationAddr(), udpHdr.DestinationPort())
+ 	if !destination.Addr().IsGlobalUnicast() {
+ 		return nil
++	}
++	if rejectDestination(s.handler, destination.Addr()) {
++		return s.rejectIPv6WithICMP(ipHdr, header.ICMPv6PortUnreachable)
+ 	}
+ 	data := buf.As(udpHdr.Payload())
+ 	if data.Len() == 0 {
+@@ -762,7 +776,7 @@
+ 		mtu = maxIPData
+ 	}
+ 	available := mtu - header.ICMPv4MinimumSize
+-	if available < len(ipHdr)+header.ICMPv4MinimumErrorPayloadSize {
++	if available < int(ipHdr.HeaderLength())+header.ICMPv4MinimumErrorPayloadSize {
+ 		return nil
+ 	}
+ 	payload := ipHdr
+@@ -783,7 +797,7 @@
+ 	icmpHdr := header.ICMPv4(newIPHdr.Payload())
+ 	icmpHdr.SetType(header.ICMPv4DstUnreachable)
+ 	icmpHdr.SetCode(code)
+-	icmpHdr.SetChecksum(header.ICMPv4Checksum(icmpHdr[:header.ICMPv4MinimumSize], checksum.Checksum(ipHdr.Payload(), 0)))
++	icmpHdr.SetChecksum(header.ICMPv4Checksum(icmpHdr[:header.ICMPv4MinimumSize], checksum.Checksum(payload, 0)))
+ 	copy(icmpHdr.Payload(), payload)
+ 	if PacketOffset > 0 {
+ 		PacketFillHeader(newPacket.ExtendHeader(PacketOffset), header.IPv4Version)
+--- a/stack_gvisor_tcp.go
++++ b/stack_gvisor_tcp.go
+@@ -78,6 +78,10 @@
+ }
+ 
+ func (f *TCPForwarder) Forward(r *tcp.ForwarderRequest) {
++	if rejectDestination(f.handler, AddrFromAddress(r.ID().LocalAddress)) {
++		r.Complete(true)
++		return
++	}
+ 	var wq waiter.Queue
+ 	var cancel context.CancelFunc
+ 	if parentDone := f.ctx.Done(); parentDone != nil {
+--- a/stack_gvisor_udp.go
++++ b/stack_gvisor_udp.go
+@@ -40,6 +40,10 @@
+ 	var upstreamMetadata M.Metadata
+ 	upstreamMetadata.Source = M.SocksaddrFrom(AddrFromAddress(id.RemoteAddress), id.RemotePort)
+ 	upstreamMetadata.Destination = M.SocksaddrFrom(AddrFromAddress(id.LocalAddress), id.LocalPort)
++	if rejectDestination(f.handler, upstreamMetadata.Destination.Addr) {
++		_ = gWriteUnreachable(f.stack, pkt)
++		return true
++	}
+ 	proto := header.IPv6ProtocolNumber
+ 	if upstreamMetadata.Source.IsIPv4() {
+ 		proto = header.IPv4ProtocolNumber
+--- a/stack_mipstack_tcp.go
++++ b/stack_mipstack_tcp.go
+@@ -7,6 +7,10 @@
+ 
+ func (s *Mipstack) forwardTCP(request *mips.TCPForwarderRequest) {
+ 	flow := request.Flow()
++	if rejectDestination(s.handler, flow.Destination.Addr()) {
++		_ = request.Reject()
++		return
++	}
+ 	conn, err := request.Accept(s.ctx)
+ 	if err != nil {
+ 		return
+--- a/stack_mipstack_udp.go
++++ b/stack_mipstack_udp.go
+@@ -12,6 +12,10 @@
+ 
+ func (s *Mipstack) forwardUDP(request *mips.UDPForwarderRequest) {
+ 	flow := request.Flow()
++	if rejectDestination(s.handler, flow.Destination.Addr()) {
++		_ = request.Reject()
++		return
++	}
+ 	buffer := buf.NewSize(len(request.Payload()))
+ 	_, _ = buffer.Write(request.Payload())
+ 	responder, err := request.DetachForReplies()

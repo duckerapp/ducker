@@ -12,6 +12,7 @@ import (
 	"github.com/metacubex/mihomo/listener/sing_tun"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
+	singtun "github.com/metacubex/sing-tun"
 )
 
 // Алгоритмы TCP, которые знает стек `mips` (`tun.congestion-controller`).
@@ -72,12 +73,17 @@ func Start(fd int, stack, congestion, gateway, portal, dns string) (io.Closer, e
 		}
 		dnsHijack = append(dnsHijack, net.JoinHostPort(dnsStr, "53"))
 	}
+	var dnsMode string
+	if len(dnsHijack) == 0 {
+		dnsMode = singtun.DNSModeDisabled
+	}
 
 	options := LC.Tun{
 		Enable:              true,
 		Device:              sing_tun.InterfaceName,
 		Stack:               tunStack,
 		DNSHijack:           dnsHijack,
+		DNSMode:             dnsMode,
 		AutoRoute:           false, // had set route in TunService.kt
 		AutoDetectInterface: false, // implements by VpnService::protect
 		Inet4Address:        prefix4,

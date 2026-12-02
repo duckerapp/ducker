@@ -129,7 +129,7 @@ const (
 // run is kept where that is sound — resumeFakeIP. A name asked between this call and the takeover
 // keeps its place too: the takeover copies it from the old pool (mihomo#3283).
 func keepFakeIP(rawCfg *config.RawConfig) {
-	if resolver.DefaultHostMapper != nil {
+	if resolver.DefaultHostMapper.Load() != nil {
 		resolver.StoreFakePoolState()
 
 		return
