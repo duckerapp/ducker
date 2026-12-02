@@ -111,7 +111,7 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeNotifyInstalledAppChanged(J
 
 JNIEXPORT jint JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeStartTun(JNIEnv *env, jobject thiz,
-                                                              jint fd,
+                                                              jobject descriptor,
                                                               jstring stack,
                                                               jstring congestion,
                                                               jstring gateway,
@@ -121,11 +121,30 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeStartTun(JNIEnv *env, jobje
     TRACE_METHOD();
 
     scoped_string _stack = get_string(stack);
+    if (_stack == NULL) return 1;
     scoped_string _congestion = get_string(congestion);
+    if (_congestion == NULL) return 1;
     scoped_string _gateway = get_string(gateway);
+    if (_gateway == NULL) return 1;
     scoped_string _portal = get_string(portal);
+    if (_portal == NULL) return 1;
     scoped_string _dns = get_string(dns);
+    if (_dns == NULL) return 1;
+
+    jclass descriptor_class = (*env)->GetObjectClass(env, descriptor);
+    if (descriptor_class == NULL) return 1;
+    jmethodID detach = find_method(descriptor_class, "detachFd", "()I");
+    if (detach == NULL) return 1;
+
     jobject _interface = new_global(cb);
+    if (_interface == NULL) return 1;
+
+    // Keep the descriptor with Kotlin until the Go call can take ownership.
+    jint fd = (*env)->CallIntMethod(env, descriptor, detach);
+    if ((*env)->ExceptionCheck(env)) {
+        del_global(_interface);
+        return 1;
+    }
 
     return startTun(fd, _stack, _congestion, _gateway, _portal, _dns, _interface);
 }

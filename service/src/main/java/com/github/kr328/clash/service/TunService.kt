@@ -467,7 +467,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val filterMs: Long
         val establishMs: Long
 
-        val device = with(Builder()) {
+        val descriptor = with(Builder()) {
             // Interface address
             addAddress(TUN_GATEWAY, TUN_SUBNET_PREFIX)
             if (store.allowIpv6) {
@@ -574,10 +574,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             val descriptor: ParcelFileDescriptor?
             suspendListenerRecovery()
             establishMs = measureTime { descriptor = establish() }.inWholeMilliseconds
+            descriptor ?: throw NullPointerException(Failure.VPN_REJECTED)
+        }
 
-            TunModule.TunDevice(
-                fd = descriptor?.detachFd()
-                    ?: throw NullPointerException(Failure.VPN_REJECTED),
+        val coreMs = descriptor.use {
+            val device = TunModule.TunDevice(
                 // Пока человек не выбрал стек, решает `tun.stack` провайдера (D-56);
                 // выбрал — его выбор главнее, иначе настройка была бы декоративной (D-86).
                 stack = store.tunStackMode.ifEmpty { profile.stack },
@@ -595,9 +596,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                     else -> TUN_DNS + if (store.allowIpv6) ",$TUN_DNS6" else ""
                 },
             )
+            measureTime { attach(it, device) }.inWholeMilliseconds
         }
-
-        val coreMs = measureTime { attach(device) }.inWholeMilliseconds
 
         // Where a connect's time goes (D-454). The total of a connect counts from the service's creation, so what the
         // parts leave out shows as the difference. Numbers only: no addresses, no package names (invariant 4).

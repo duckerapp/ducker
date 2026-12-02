@@ -1,5 +1,6 @@
 package com.github.kr328.clash.core
 
+import android.os.ParcelFileDescriptor
 import com.github.kr328.clash.core.bridge.*
 import com.github.kr328.clash.core.model.*
 import kotlinx.coroutines.CompletableDeferred
@@ -79,8 +80,9 @@ object Clash {
         Bridge.nativeNotifyInstalledAppChanged(uidList)
     }
 
+    /** The caller closes [descriptor] if JNI fails before detaching the fd for Go. */
     fun startTun(
-        fd: Int,
+        descriptor: ParcelFileDescriptor,
         stack: String,
         congestion: String,
         gateway: String,
@@ -89,7 +91,7 @@ object Clash {
         markSocket: (Int) -> Boolean,
         querySocketUid: (protocol: Int, source: InetSocketAddress, target: InetSocketAddress) -> Int
     ): Boolean =
-        Bridge.nativeStartTun(fd, stack, congestion, gateway, portal, dns, SafeTunInterface(markSocket, querySocketUid)) == 0
+        Bridge.nativeStartTun(descriptor, stack, congestion, gateway, portal, dns, SafeTunInterface(markSocket, querySocketUid)) == 0
 
     /**
      * The core's sockets are protected with [markSocket] from here, before the first [startTun] (F-414); a no-op if a

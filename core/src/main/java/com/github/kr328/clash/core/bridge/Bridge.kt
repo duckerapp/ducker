@@ -1,6 +1,7 @@
 package com.github.kr328.clash.core.bridge
 
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.common.log.Log
@@ -18,7 +19,7 @@ object Bridge {
     external fun nativeNotifyDnsChanged(dnsList: String)
     external fun nativeNotifyTimeZoneChanged(name: String, offset: Int)
     external fun nativeNotifyInstalledAppChanged(uidList: String)
-    external fun nativeStartTun(fd: Int, stack: String, congestion: String, gateway: String, portal: String, dns: String, cb: TunInterface): Int
+    external fun nativeStartTun(descriptor: ParcelFileDescriptor, stack: String, congestion: String, gateway: String, portal: String, dns: String, cb: TunInterface): Int
     external fun nativeProtectTun(cb: TunInterface)
     external fun nativeSuspendTunListenerRecovery()
     external fun nativeStopTun()
