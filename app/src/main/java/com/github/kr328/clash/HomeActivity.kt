@@ -212,14 +212,13 @@ import com.github.kr328.clash.ui.settings.MAIL
 import com.github.kr328.clash.ui.update.UpdateSheet
 import com.github.kr328.clash.ui.update.UpdatedSheet
 import com.github.kr328.clash.update.Updater
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.Lifecycle
 import com.github.kr328.clash.util.requestBackgroundWork
 import com.github.kr328.clash.util.openVendor
-import com.github.kr328.clash.util.backgroundAllowed
 import com.github.kr328.clash.util.Vendor
 import com.github.kr328.clash.store.TipsStore
 import com.github.kr328.clash.store.AppStore
+import com.github.kr328.clash.store.BackgroundReminder
 import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -281,7 +280,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     private val tips by lazy { TipsStore(this) }
 
-    private val backgroundRequestAttempts by lazy { mutableIntStateOf(tips.backgroundRequestAttempts) }
+    private val backgroundReminder by lazy { mutableStateOf(tips.backgroundReminder) }
+    private var backgroundForegroundEntry = false
     private var backgroundRequestLaunching = false
     // Keep the sheet mounted until its closing animation completes.
     private var backgroundOpen by mutableStateOf(false)
@@ -381,7 +381,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     ) {
         backgroundRequestLaunching = false
         // The Settings action does not document a result code for the user's choice.
-        val allowed = refreshBackgroundAccess(requestFinished = true)
+        val allowed = refreshBackgroundAccess()
 
         if (allowed && Vendor.current != null && !tips.backgroundHintSeen) {
             openBackground(BackgroundStep.Vendor)
@@ -735,7 +735,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 }
 
                 var shellSeen by remember { mutableStateOf(tips.backgroundHintSeen) }
-                var snoozedUntil by remember { mutableLongStateOf(tips.backgroundSnoozedUntil) }
 
                 val markShellSeen = {
                     tips.backgroundHintSeen = true
@@ -747,7 +746,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 // главной и «Работа в фоне» в настройках. Not on a TV: it is never off the charger, where Doze acts,
                 // its request screens are stubs, and a TV's brand would pick a phone vendor's steps (F-346).
                 LaunchedEffect(state.running) {
-                    if (tv || !state.running || tips.backgroundAsked || backgroundAllowed()) return@LaunchedEffect
+                    if (tv || !state.running || tips.backgroundAsked || refreshBackgroundAccess()) return@LaunchedEffect
 
                     delay(BACKGROUND_ASK_DELAY)
 
@@ -761,12 +760,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     tv -> null
 
                     !settingsState.backgroundAllowed && tips.backgroundAsked &&
-                        backgroundRequestAttempts.intValue < BACKGROUND_REQUEST_LIMIT &&
-                        System.currentTimeMillis() >= snoozedUntil -> BackgroundNotice.Restricted(
+                        backgroundReminder.value.canShow(System.currentTimeMillis()) -> BackgroundNotice.Restricted(
                         onAllow = { openBackground(BackgroundStep.Allow) },
                         onLater = {
-                            snoozedUntil = System.currentTimeMillis() + BACKGROUND_SNOOZE
-                            tips.backgroundSnoozedUntil = snoozedUntil
+                            updateBackgroundReminder { it.snooze(System.currentTimeMillis()) }
                         },
                     )
 
@@ -2304,6 +2301,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     override fun onStart() {
         super.onStart()
 
+        backgroundForegroundEntry = true
         proxyViewModel.hostStarted = true
 
         Remote.broadcasts.addObserver(this)
@@ -2339,7 +2337,9 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
         // A Settings activity in another task can return without a result.
         backgroundRequestLaunching = false
-        refreshBackgroundAccess()
+        // A dialog can pause and resume Home without starting a new foreground entry.
+        refreshBackgroundAccess(newForegroundEntry = backgroundForegroundEntry)
+        backgroundForegroundEntry = false
         settingsViewModel.refreshAlwaysOn()
         settingsViewModel.refreshLock(this)
         resumes.intValue++
@@ -2533,27 +2533,27 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         if (backgroundRequestLaunching) return
 
         backgroundRequestLaunching = true
-        if (!requestBackgroundWork { backgroundPermission.launch(it) }) {
+        if (requestBackgroundWork { backgroundPermission.launch(it) }) {
+            updateBackgroundReminder { it.onRequestLaunched(System.currentTimeMillis()) }
+        } else {
             backgroundRequestLaunching = false
             backgroundOpen = false
         }
     }
 
-    private fun refreshBackgroundAccess(requestFinished: Boolean = false): Boolean {
+    private fun refreshBackgroundAccess(newForegroundEntry: Boolean = false): Boolean {
         val allowed = settingsViewModel.refreshBackground(this)
-        val previous = backgroundRequestAttempts.intValue
-        val attempts = when {
-            allowed -> 0
-            requestFinished -> (previous + 1).coerceAtMost(BACKGROUND_REQUEST_LIMIT)
-            else -> previous
+        updateBackgroundReminder {
+            it.onSystemReading(allowed, newForegroundEntry, System.currentTimeMillis())
         }
-
-        if (attempts != previous) {
-            tips.backgroundRequestAttempts = attempts
-            backgroundRequestAttempts.intValue = attempts
-        }
-
         return allowed
+    }
+
+    private fun updateBackgroundReminder(transform: (BackgroundReminder) -> BackgroundReminder) {
+        val previous = backgroundReminder.value
+        val next = transform(previous)
+        if (next != previous) tips.backgroundReminder = next
+        backgroundReminder.value = next
     }
 
     /**
@@ -2755,10 +2755,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
         /** Окно «работа в фоне» — после волны, а не поверх неё (D-106). */
         const val BACKGROUND_ASK_DELAY = 1500L
-        const val BACKGROUND_REQUEST_LIMIT = 2
-
-        /** «Не сейчас» на карточке прячет её на неделю (D-109). */
-        const val BACKGROUND_SNOOZE = 7L * 24 * 60 * 60 * 1000
     }
 }
 
