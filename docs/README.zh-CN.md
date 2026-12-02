@@ -61,8 +61,6 @@ ducker 有两种样式：**Air**（浅色或深色）和 **DUCKER Glass**（测�
 <p align="center"><sub>DUCKER Glass · 首页 · 节点 · 所有节点 · “蕨类”背景的首页。截图中的订阅和服务器均为虚构。</sub></p>
 
 <p align="center">
-  <img src="images/en/theme-wave.gif" width="240" alt="在主页切换主题：深色主题从按钮处像波纹一样扩散，随后切回浅色主题">
-  &nbsp;&nbsp;
   <img src="images/en/glass-power.gif" width="240" alt="在 DUCKER Glass 中开启 VPN：按钮在触摸下发光，一道玻璃波纹把卡片带入新状态">
 </p>
 

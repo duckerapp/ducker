@@ -68,8 +68,6 @@ ducker دو سبک دارد: **Air** روشن یا تیره، و **DUCKER Glass*
 <p align="center"><sub>DUCKER Glass · خانه · نودها · همه سرورها · خانه روی «سرخس» — اشتراک‌ها و سرورهای داخل تصاویر ساختگی‌اند.</sub></p>
 
 <p align="center">
-  <img src="images/en/theme-wave.gif" width="240" alt="تغییر تم در صفحهٔ اصلی: تم تیره مثل موجی از دکمه پخش می‌شود و سپس تم روشن برمی‌گردد">
-  &nbsp;&nbsp;
   <img src="images/en/glass-power.gif" width="240" alt="روشن کردن VPN در DUCKER Glass: دکمه زیر لمس روشن می‌شود و موجی شیشه‌ای کارت را به حالت تازه می‌برد">
 </p>
 

@@ -63,8 +63,6 @@ ducker comes in two styles: **Air**, light or dark, and **DUCKER Glass** (beta),
 <p align="center"><sub>DUCKER Glass · Home · Nodes · All nodes · Home over Fern. The subscriptions and servers in the screenshots are placeholders.</sub></p>
 
 <p align="center">
-  <img src="docs/images/en/theme-wave.gif" width="240" alt="Switching the theme on Home: the dark theme spreads from the button as a wave, then the light one comes back">
-  &nbsp;&nbsp;
   <img src="docs/images/en/glass-power.gif" width="240" alt="In DUCKER Glass, the button lights up when tapped. A glass ripple transitions the card as the VPN turns on">
 </p>
 
