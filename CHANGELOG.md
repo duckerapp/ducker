@@ -6,6 +6,16 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.1.2 — 2026-12-02
+
+- **More reliable VPN switching.** Fast profile switches, app filter changes, and Wi-Fi ↔ mobile transitions no longer stall connections or require a manual VPN restart. If Android temporarily refuses to rebuild the tunnel, the current working VPN stays up instead of dropping.
+- **Cleaner DNS handling.** After switching DNS modes, apps recover immediately instead of hanging on stale FakeIP addresses. When DNS is explicitly disabled in a config, ducker no longer intercepts queries and lets system DNS work normally.
+- **All nodes sheet fixed.** On phones with 3-button navigation, the node picker on Home no longer flashes over the system bar or blocks touches on the screen.
+- **Smarter background-warning banner.** The “VPN may disconnect in background” card no longer loops on every connect on firmware that ignores the system battery-optimization flag. After two attempts, it hides from Home while the real status stays available in Background work.
+- **Air redesign & customization.** Redesigned Home, Profiles, Proxies, Settings, and Features on phones, with palettes, flat or wavy traffic bar, and a “DUCKER title” toggle (`ducker-wordmark: off` for providers) under Settings → Appearance.
+- **Proxies UI polish.** Cleaner `Rules` / `Global` header layout and single-line group titles with ellipsis so large system display sizes no longer break cards.
+- **Xiaomi, Redmi, and POCO on 1.0.0:** if the in-app update does not install, download the APK from [Releases](https://github.com/duckerapp/ducker/releases) and open it — it installs over 1.0.0 keeping your subscriptions and settings.
+
 ## 1.1.1 — 2026-12-01
 
 - Xiaomi, Redmi and POCO on 1.0.0: if the update does not install, download the APK from the
