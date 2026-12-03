@@ -654,8 +654,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 val metrics = viewModel.metrics.collectAsState()
                 val proxyState by proxyViewModel.state.collectAsState()
                 // «Без VPN» on «Подключения» is any node of type direct, the provider's DIRECTv4 too.
-                LaunchedEffect(proxyState.groups) {
-                    connectionsViewModel.nodeTypes = proxyState.groups.flatMap { it.proxies }.associate { it.name to it.type }
+                LaunchedEffect(proxyState.nodeTypes) {
+                    connectionsViewModel.nodeTypes = proxyState.nodeTypes
                 }
                 val probeState by probeViewModel.state.collectAsState()
                 val connectionsState by connectionsViewModel.state.collectAsState()

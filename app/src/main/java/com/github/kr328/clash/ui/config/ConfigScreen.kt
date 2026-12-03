@@ -130,10 +130,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.PublishSearchResultEvent
 import io.github.rosemoe.sora.event.ScrollEvent
+import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorSearcher
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Конфиг подписки — посмотреть и поправить (D-124). Редактор — sora-editor: рисует только
@@ -623,6 +626,14 @@ fun ConfigScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 val text = state.text
+                val prepared = remember(state.uuid, state.file, text) { mutableStateOf<Content?>(null) }
+                LaunchedEffect(prepared) {
+                    if (text != null) {
+                        // Sora splits the initial text into lines synchronously in setText unless it can adopt a Content.
+                        prepared.value = withContext(Dispatchers.Default) { Content(text) }
+                    }
+                }
+                val content = prepared.value
 
                 if (state.loadError != null) {
                     Text(
@@ -631,12 +642,12 @@ fun ConfigScreen(
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                } else if (text == null || !ready) {
+                } else if (content == null || !ready) {
                     CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
                 } else {
                     // Другой конфиг — другой редактор: текст он берёт только при создании, и `.yaml`,
                     // открытый поверх, показывал прежний текст под новым именем (F-167).
-                    key(state.uuid, state.file) {
+                    key(prepared) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize().padding(vertical = if (compact) 4.dp else 8.dp),
                             factory = { context ->
@@ -690,8 +701,8 @@ fun ConfigScreen(
                                     // Плашка с номером строки у ползунка — чёрный прямоугольник на пол-экрана, пугала.
                                     isDisplayLnPanel = false
                                     replaceComponent(EditorTextActionWindow::class.java, EditorMenu(this))
+                                    setText(content, true, null)
                                     setEditorLanguage(YamlLanguage())
-                                    setText(text)
 
                                     // Клавиатура выезжает кадрами, и на каждый кадр sora заново плавно
                                     // прокручивала к курсору — код ехал лесенкой. Теперь код сдвигается
@@ -701,12 +712,13 @@ fun ConfigScreen(
                                     addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
                                         val was = oldBottom - oldTop
                                         val now = bottom - top
-                                        // A row, not a line: with wrapping one line takes several.
-                                        val row = getRowBottom(layout.getRowIndexForPosition(cursor.right))
-
-                                        if (now in 1 until was && row <= offsetY + was) {
-                                            val hidden = row + room - (offsetY + now)
-                                            if (hidden > 0) eventHandler.scrollBy(0f, hidden.toFloat())
+                                        if (now in 1 until was) {
+                                            // A row, not a line: with wrapping one line takes several.
+                                            val row = getRowBottom(layout.getRowIndexForPosition(cursor.right))
+                                            if (row <= offsetY + was) {
+                                                val hidden = row + room - (offsetY + now)
+                                                if (hidden > 0) eventHandler.scrollBy(0f, hidden.toFloat())
+                                            }
                                         }
                                     }
 
@@ -755,12 +767,17 @@ fun ConfigScreen(
                                 }
                             },
                             update = {
-                                it.colorScheme = colors
-                                it.styleScrollbars()
+                                if (it.colorScheme !== colors) {
+                                    it.colorScheme = colors
+                                    it.styleScrollbars()
+                                }
                                 // Air: the floating tools lie over the code's foot; the cursor keeps above them.
                                 (it as? ConfigEditor)?.extraRoom = if (airBar) (bar - with(density) { 16.dp.roundToPx() }).coerceAtLeast(0) else 0
                             },
-                            onRelease = { it.release() },
+                            onRelease = {
+                                if (editor === it) editor = null
+                                it.release()
+                            },
                         )
                     }
                 }

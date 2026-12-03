@@ -71,7 +71,15 @@ data class ProxyState(
      */
     val canCheck: Boolean = false,
     val loaded: Boolean = false,
+    /** Rebuilt with the group list, and reused while checks only change delays. */
+    val nodeTypes: Map<String, String> = emptyMap(),
 )
+
+private fun List<ProxyGroupState>.indexNodeTypes(): Map<String, String> = buildMap {
+    for (group in this@indexNodeTypes) {
+        for (node in group.proxies) put(node.name, node.type)
+    }
+}
 
 /**
  * What the core knows now laid over the list while a check is still running (D-282): [results]
@@ -174,17 +182,24 @@ class ProxyViewModel : ViewModel() {
             // The live list came first.
             if (last == null || _state.value.loaded) return@launch
 
+            val (listed, nodeTypes) = withContext(Dispatchers.Default) {
+                val listed = withFavorites(last.groups, stars)
+                listed to listed.indexNodeTypes()
+            }
+            if (_state.value.loaded) return@launch
+
             favorites = stars
             baseGroups = last.groups
 
             _state.update {
                 it.copy(
-                    groups = withFavorites(baseGroups),
+                    groups = listed,
                     mode = last.mode,
                     modeSwitch = last.modeSwitch,
                     running = Remote.broadcasts.clashRunning,
                     canCheck = last.canCheck,
                     loaded = true,
+                    nodeTypes = nodeTypes,
                 )
             }
         }
@@ -267,7 +282,7 @@ class ProxyViewModel : ViewModel() {
             val known = withContext(Dispatchers.IO) { store.all() }
 
             // Off the main thread: 30 groups of 1 000 nodes are 30 000 of them to go through (F-393).
-            val (base, listed) = withContext(Dispatchers.Default) {
+            val (base, listed, nodeTypes) = withContext(Dispatchers.Default) {
                 val base = live.map { group ->
                     group.copy(proxies = group.proxies.map {
                         val shown = DelayStore.shown(it.delay, known[it.name])
@@ -276,7 +291,8 @@ class ProxyViewModel : ViewModel() {
                     })
                 }
 
-                base to withFavorites(base)
+                val listed = withFavorites(base)
+                Triple(base, listed, listed.indexNodeTypes())
             }
 
             baseGroups = base
@@ -291,6 +307,7 @@ class ProxyViewModel : ViewModel() {
                     running = running,
                     canCheck = running || preview,
                     loaded = true,
+                    nodeTypes = nodeTypes,
                 )
             }
 
@@ -543,14 +560,14 @@ class ProxyViewModel : ViewModel() {
      * обеих частей сохраняется исходный порядок, и снятая звёздочка возвращает узел
      * на его место.
      */
-    private fun withFavorites(groups: List<ProxyGroupState>): List<ProxyGroupState> =
+    private fun withFavorites(groups: List<ProxyGroupState>, stars: Set<String> = favorites): List<ProxyGroupState> =
         groups.map { group ->
             // A group with nothing to star or lift stays the same object (F-393).
-            if (group.proxies.none { it.favorite || it.name in favorites }) return@map group
+            if (group.proxies.none { it.favorite || it.name in stars }) return@map group
 
             group.copy(
                 proxies = group.proxies
-                    .map { it.copy(favorite = it.name in favorites) }
+                    .map { it.copy(favorite = it.name in stars) }
                     .sortedByDescending { it.favorite },
             )
         }
