@@ -134,10 +134,14 @@ internal fun AirNodePickerSheet(
     var showSortFeedback by remember { mutableStateOf(false) }
     var sortFeedbackTick by remember { mutableIntStateOf(0) }
     val grid = rememberLazyGridState()
-    val nodes = remember(group?.proxies, query) {
-        val needle = query.trim()
-        val all = group?.proxies.orEmpty()
-        if (needle.isEmpty()) all else all.filter { it.name.contains(needle, true) || it.type.contains(needle, true) }
+    val all = group?.proxies.orEmpty()
+    val needle = query.trim()
+    val search = remember(group?.name, needle) { NodePickerSearch(needle) }
+    val nodes = remember(all, search) {
+        if (needle.isEmpty()) all else {
+            val positions = search.matchingPositions(all)
+            List(positions.size) { all[positions[it]] }
+        }
     }
 
     val firstNode = nodes.firstOrNull()?.name

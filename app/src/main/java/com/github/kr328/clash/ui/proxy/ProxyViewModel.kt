@@ -81,6 +81,34 @@ private fun List<ProxyGroupState>.indexNodeTypes(): Map<String, String> = buildM
     }
 }
 
+/** Promote starred nodes while preserving the original order in each section. */
+internal fun withFavorites(
+    groups: List<ProxyGroupState>,
+    stars: Set<String>,
+    previous: List<ProxyGroupState> = emptyList(),
+): List<ProxyGroupState> {
+    val previousGroups = previous.associateBy { it.name }
+    return groups.map { group ->
+        val old = previousGroups[group.name]?.proxies
+        val hasStars = group.proxies.any { it.favorite || it.name in stars }
+        if (!hasStars && (old == null || old === group.proxies)) return@map group
+
+        val oldNodes = old?.associateBy { it.name }
+        val marked = group.proxies.map { node ->
+            val favorite = node.name in stars
+            val prior = oldNodes?.get(node.name)
+            when {
+                prior != null && prior.favorite == favorite && prior.type == node.type &&
+                    prior.delay == node.delay && prior.tested == node.tested -> prior
+                node.favorite == favorite -> node
+                else -> node.copy(favorite = favorite)
+            }
+        }
+        val ordered = if (hasStars) marked.sortedByDescending { it.favorite } else marked
+        if (ordered.indices.all { ordered[it] === group.proxies[it] }) group else group.copy(proxies = ordered)
+    }
+}
+
 /**
  * What the core knows now laid over the list while a check is still running (D-282): [results]
  * are node name to its last result as [DelayStore.ofCore] gives it. A node shows a delay or "нет
@@ -280,35 +308,42 @@ class ProxyViewModel : ViewModel() {
             }
 
             val known = withContext(Dispatchers.IO) { store.all() }
-
             // Off the main thread: 30 groups of 1 000 nodes are 30 000 of them to go through (F-393).
-            val (base, listed, nodeTypes) = withContext(Dispatchers.Default) {
-                val base = live.map { group ->
+            val base = withContext(Dispatchers.Default) {
+                live.map { group ->
                     group.copy(proxies = group.proxies.map {
                         val shown = DelayStore.shown(it.delay, known[it.name])
 
                         if (shown == it.delay) it else it.copy(delay = shown)
                     })
                 }
-
-                val listed = withFavorites(base)
-                Triple(base, listed, listed.indexNodeTypes())
             }
 
-            baseGroups = base
+            while (true) {
+                val previous = _state.value.groups
+                val stars = favorites
+                val (listed, nodeTypes) = withContext(Dispatchers.Default) {
+                    val listed = withFavorites(base, stars, previous)
+                    listed to listed.indexNodeTypes()
+                }
+                if (stars !== favorites) continue
 
-            autoCheck(context, live, known, canCheck = running || preview)
+                baseGroups = base
 
-            _state.update {
-                it.copy(
-                    groups = listed,
-                    mode = mode,
-                    modeSwitch = modeSwitch,
-                    running = running,
-                    canCheck = running || preview,
-                    loaded = true,
-                    nodeTypes = nodeTypes,
-                )
+                autoCheck(context, live, known, canCheck = running || preview)
+
+                _state.update {
+                    it.copy(
+                        groups = listed,
+                        mode = mode,
+                        modeSwitch = modeSwitch,
+                        running = running,
+                        canCheck = running || preview,
+                        loaded = true,
+                        nodeTypes = nodeTypes,
+                    )
+                }
+                break
             }
 
             // For the next start after the process is gone (D-391). Not an empty list, which a service
@@ -407,11 +442,18 @@ class ProxyViewModel : ViewModel() {
                 updated
             }
 
-            val base = baseGroups
-            val listed = withContext(Dispatchers.Default) { withFavorites(base) }
+            val stars = favorites
+            while (favorites === stars) {
+                val base = baseGroups
+                val previous = _state.value.groups
+                val listed = withContext(Dispatchers.Default) { withFavorites(base, stars, previous) }
 
-            // A refresh replaced the list meanwhile, with the new star already.
-            if (baseGroups === base) _state.update { it.copy(groups = listed) }
+                if (favorites !== stars) break
+                if (baseGroups === base) {
+                    _state.update { it.copy(groups = listed) }
+                    break
+                }
+            }
         }
     }
 
@@ -555,23 +597,6 @@ class ProxyViewModel : ViewModel() {
         return nodes.all { it.tested >= since }
     }
 
-    /**
-     * Избранные наверх, остальные — как пришли. Сортировка устойчивая, поэтому внутри
-     * обеих частей сохраняется исходный порядок, и снятая звёздочка возвращает узел
-     * на его место.
-     */
-    private fun withFavorites(groups: List<ProxyGroupState>, stars: Set<String> = favorites): List<ProxyGroupState> =
-        groups.map { group ->
-            // A group with nothing to star or lift stays the same object (F-393).
-            if (group.proxies.none { it.favorite || it.name in stars }) return@map group
-
-            group.copy(
-                proxies = group.proxies
-                    .map { it.copy(favorite = it.name in stars) }
-                    .sortedByDescending { it.favorite },
-            )
-        }
-
     fun select(context: Context, group: String, name: String) {
         // The tap shows at once (D-624); the core and the refresh after it took a noticeable moment.
         chosen[group] = name to System.currentTimeMillis()
@@ -697,12 +722,14 @@ class ProxyViewModel : ViewModel() {
 
                 // Off the main thread, and nothing more when nothing changed (F-393).
                 val base = baseGroups
+                val visible = _state.value.groups
                 val next = withContext(Dispatchers.Default) {
-                    overlay(base, results).takeIf { it !== base }?.let { it to withFavorites(it) }
+                    val updated = overlay(base, results)
+                    if (updated === base) null else updated to overlay(visible, results)
                 }
 
-                // A refresh replaced the list meanwhile: the next reading lays itself over that one.
-                if (next == null || baseGroups !== base) continue
+                // Use the next reading if a refresh or a star change replaced either snapshot.
+                if (next == null || baseGroups !== base || _state.value.groups !== visible) continue
 
                 baseGroups = next.first
 

@@ -74,4 +74,24 @@ class LiveDelaysTest {
         assertSame(other, list[1])
         assertSame(main.proxies[0], list[0].proxies[0])
     }
+
+    @Test
+    fun `starring only copies nodes with changed fields and unstarring restores the base order`() {
+        val groups = listOf(main)
+        val starred = withFavorites(groups, setOf("Oslo"))
+        val oslo = starred.single().proxies.first()
+        assertEquals(main.proxies[2].copy(favorite = true), oslo)
+        assertSame(main.proxies[0], starred.single().proxies[1])
+
+        val live = overlay(groups, mapOf("Tokyo" to 90))
+        val updated = withFavorites(live, setOf("Oslo", "Tokyo"), previous = starred).single().proxies
+        assertEquals(listOf("Tokyo", "Oslo", "Paris"), updated.map { it.name })
+        assertEquals(90, updated.first().delay)
+        assertSame(oslo, updated[1])
+        assertSame(main.proxies[0], updated[2])
+
+        val restored = withFavorites(live, emptySet(), previous = starred).single().proxies
+        assertEquals(live.single().proxies, restored)
+        assertSame(main.proxies[2], restored.last())
+    }
 }
