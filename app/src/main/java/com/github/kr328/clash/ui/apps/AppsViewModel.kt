@@ -3,6 +3,7 @@ package com.github.kr328.clash.ui.apps
 import android.Manifest.permission.INTERNET
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Process
 import androidx.lifecycle.ViewModel
@@ -13,12 +14,18 @@ import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.PackageFilter
 import com.github.kr328.clash.util.withClash
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -289,46 +296,58 @@ class AppsViewModel : ViewModel() {
  * открывают его оба экрана. Заново — когда на телефоне что-то поставили, обновили или удалили
  * (об этом Android говорит сам) и при смене языка: названия переведены.
  */
-@Synchronized
-internal fun loadApps(context: Context): List<AppRow> {
+internal suspend fun loadApps(context: Context): List<AppRow> = appsLock.withLock {
     val locales = context.resources.configuration.locales.toLanguageTags()
     // `null` — с прошлого вызова набор приложений не менялся.
     val changed = context.packageManager.getChangedPackages(appsSequence)
 
-    if (changed != null) appsSequence = changed.sequenceNumber
-
-    return apps?.takeIf { changed == null && locales == appsLocales }
+    apps?.takeIf { changed == null && locales == appsLocales }
         ?: queryApps(context).also {
             apps = it
+            if (changed != null) appsSequence = changed.sequenceNumber
             appsLocales = locales
         }
 }
 
+private val appsLock = Mutex()
+private val labelDispatcher = Dispatchers.IO.limitedParallelism(4)
 private var apps: List<AppRow>? = null
 private var appsSequence = 0
 private var appsLocales = ""
 
-private fun queryApps(context: Context): List<AppRow> {
+private suspend fun queryApps(context: Context): List<AppRow> {
     val pm = context.packageManager
+    val ownPackage = context.packageName
+    val packages = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
 
-    return pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
-        .asSequence()
-        .filter { it.packageName != context.packageName }
-        .mapNotNull { info ->
-            val app = info.applicationInfo ?: return@mapNotNull null
+    fun readRows(batch: List<PackageInfo>): List<AppRow> = batch.mapNotNull { info ->
+        if (info.packageName == ownPackage) return@mapNotNull null
+        val app = info.applicationInfo ?: return@mapNotNull null
 
-            // Без доступа в интернет приложению туннель не нужен; системные службы
-            // с uid ниже пользовательского оставляем — у них разрешения не заявлены.
-            val wantsInternet = info.requestedPermissions?.contains(INTERNET) == true ||
-                app.uid < Process.FIRST_APPLICATION_UID
+        // Без доступа в интернет приложению туннель не нужен; системные службы
+        // с uid ниже пользовательского оставляем — у них разрешения не заявлены.
+        val wantsInternet = info.requestedPermissions?.contains(INTERNET) == true ||
+            app.uid < Process.FIRST_APPLICATION_UID
 
-            if (!wantsInternet) return@mapNotNull null
+        if (!wantsInternet) return@mapNotNull null
 
-            AppRow(
-                packageName = info.packageName,
-                label = app.loadLabel(pm).toString(),
-                system = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-            )
+        AppRow(
+            packageName = info.packageName,
+            label = app.loadLabel(pm).toString(),
+            system = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+        )
+    }
+
+    return try {
+        coroutineScope {
+            packages.chunked(16).map { batch ->
+                async(labelDispatcher) { readRows(batch) }
+            }.awaitAll().flatten()
         }
-        .toList()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: RuntimeException) {
+        // Retry serially if concurrent resource reads fail.
+        readRows(packages)
+    }
 }
