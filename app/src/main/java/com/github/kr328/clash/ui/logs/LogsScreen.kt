@@ -98,8 +98,7 @@ fun LogsScreen(
     val scope = rememberCoroutineScope()
     val keyScroll = remember(listState, scope) { TvKeyScroll(listState, scope) }
 
-    // The number after the last line, not the count: the count stops changing at the cap.
-    var follow by rememberLogFollow(listState, state.lines.lastIndex, state.first + state.lines.size)
+    var follow by rememberLogFollow(listState, state.lines.lastIndex, state.lastRowKey(errorsOnly = false))
 
     Column(
         modifier = modifier.fillMaxSize().screenInsets().padding(horizontal = 16.dp),
@@ -256,10 +255,10 @@ fun LogsScreen(
  * Following the stream is a state of its own (D-290), not a guess from where the list happens to stand: on — the list
  * keeps to the newest line, [last]. A scroll that comes to rest above the end switches it off, so the text stays under
  * the eyes; one that reaches the end, or the button, switches it back on. Not saved: after an eviction the lines are
- * read anew, and the old place in the list would point at other ones. [keys] — what else moves the end: new lines.
+ * read anew. [tailKey] identifies the last displayed row even as its index shifts at the buffer cap.
  */
 @Composable
-internal fun rememberLogFollow(listState: LazyListState, last: Int, vararg keys: Any?): MutableState<Boolean> {
+internal fun rememberLogFollow(listState: LazyListState, last: Int, tailKey: Long?, vararg keys: Any?): MutableState<Boolean> {
     val follow = remember { mutableStateOf(true) }
 
     // A finger on the list takes it from the stream at once, without waiting for the scroll to
@@ -278,7 +277,7 @@ internal fun rememberLogFollow(listState: LazyListState, last: Int, vararg keys:
         }
     }
 
-    LaunchedEffect(follow.value, last, *keys) {
+    LaunchedEffect(listState, follow.value, tailKey, *keys) {
         // Прокрутка без анимации: обновления приходят чаще, чем анимация успевает дойти.
         if (follow.value && last >= 0) listState.scrollToItem(last)
     }

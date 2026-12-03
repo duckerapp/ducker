@@ -41,7 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -246,20 +246,32 @@ private fun LogCard(state: LogsState, settled: Boolean, modifier: Modifier, acti
     var wrap by rememberSaveable { mutableStateOf(true) }
 
     val lines = state.lines
-    // The positions of the warnings and errors, or null for every line: a batch every 300 ms filters at most 2000.
-    val shown = remember(lines, errorsOnly) {
-        if (!errorsOnly) null else IntArray(lines.size).let { all ->
-            var n = 0
-            lines.forEachIndexed { i, line -> if (line.alert) all[n++] = i }
-            all.copyOf(n)
-        }
-    }
+    val shown = if (errorsOnly) state.alertIndices else null
     val count = shown?.size ?: lines.size
     val listState = rememberLazyListState()
-    var follow by rememberLogFollow(listState, count - 1, state.first + lines.size, feed, wrap)
+    var follow by rememberLogFollow(listState, count - 1, state.lastRowKey(errorsOnly), feed, wrap)
     val time = remember { SimpleDateFormat("HH:mm:ss", Locale.ROOT) }
     val hairline = airHairline(dark)
     val card = scheme.surfaceContainer
+    val edgeFades = remember(listState, card) {
+        // Paint in the card's colour without an offscreen layer.
+        Modifier.drawWithCache {
+            val fade = EDGE_FADE.toPx().coerceAtMost(size.height)
+            if (fade <= 0f) return@drawWithCache onDrawWithContent { drawContent() }
+
+            val edgeSize = Size(size.width, fade)
+            val bottomEdge = Offset(0f, size.height - fade)
+            val topBrush = Brush.verticalGradient(listOf(card, Color.Transparent), endY = fade)
+            val bottomBrush = Brush.verticalGradient(
+                listOf(Color.Transparent, card), startY = bottomEdge.y, endY = size.height,
+            )
+            onDrawWithContent {
+                drawContent()
+                if (listState.canScrollBackward) drawRect(topBrush, size = edgeSize)
+                if (listState.canScrollForward) drawRect(bottomBrush, topLeft = bottomEdge, size = edgeSize)
+            }
+        }
+    }
 
     Column(modifier.fillMaxWidth().featureCard()) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
@@ -296,18 +308,7 @@ private fun LogCard(state: LogsState, settled: Boolean, modifier: Modifier, acti
             LazyColumn(
                 state = listState,
                 overscrollEffect = overscrollFor(listState),
-                // The edges fade into the card where there is more: painted over in the card's colour, no offscreen layer.
-                modifier = Modifier.fillMaxSize().drawWithContent {
-                    drawContent()
-                    val fade = EDGE_FADE.toPx()
-                    if (listState.canScrollBackward) drawRect(
-                        Brush.verticalGradient(listOf(card, Color.Transparent), endY = fade), size = Size(size.width, fade),
-                    )
-                    if (listState.canScrollForward) drawRect(
-                        Brush.verticalGradient(listOf(Color.Transparent, card), startY = size.height - fade, endY = size.height),
-                        topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade),
-                    )
-                },
+                modifier = Modifier.fillMaxSize().then(edgeFades),
                 contentPadding = PaddingValues(top = 6.dp, bottom = if (feed) 6.dp else 64.dp),
             ) {
                 // A key per line: at the cap every batch shifts the indices, and without keys the text ran away from
@@ -420,8 +421,6 @@ private fun RoundControl(icon: ImageVector, label: String, on: Boolean, toggle: 
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = if (on) air.onProxySelectionBadge else scheme.onSurface)
     }
 }
-
-private val LogMessage.alert: Boolean get() = level == LogMessage.Level.Error || level == LogMessage.Level.Warning
 
 /** The console's type: 12 on 17 sp, as a terminal at a phone's size. */
 private val Console = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)

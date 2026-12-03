@@ -24,7 +24,39 @@ data class LogsState(
     val streaming: Boolean = false,
     /** The number of the first of [lines] among all this screen has shown: a row's key is `first + index`. */
     val first: Long = 0,
-)
+    val alertIndices: IntArray = IntArray(0),
+) {
+    internal fun lastRowKey(errorsOnly: Boolean): Long? {
+        val index = if (errorsOnly) alertIndices.lastOrNull() ?: return null else lines.lastIndex
+        return if (index >= 0) first + index else null
+    }
+
+    internal fun append(batch: List<LogMessage>): LogsState {
+        if (batch.isEmpty()) return this
+
+        val keptNew = batch.size.coerceAtMost(LIMIT)
+        val keptOld = lines.size.coerceAtMost(LIMIT - keptNew)
+        val next = buildList(keptOld + keptNew) {
+            addAll(lines.subList(lines.size - keptOld, lines.size))
+            addAll(batch.subList(batch.size - keptNew, batch.size))
+        }
+        val alerts = IntArray(next.size)
+        var count = 0
+        next.forEachIndexed { index, line ->
+            if (line.level == LogMessage.Level.Warning || line.level == LogMessage.Level.Error) {
+                alerts[count++] = index
+            }
+        }
+        return copy(
+            lines = next,
+            first = first + (lines.size - keptOld) + (batch.size - keptNew),
+            alertIndices = alerts.copyOf(count),
+        )
+    }
+
+    internal fun withoutLines(): LogsState =
+        if (lines.isEmpty()) this else LogsState(streaming = streaming, first = first + lines.size)
+}
 
 /** Дальше этого в памяти не держим: при уровне debug ядро пишет сотни строк в секунду. */
 private const val LIMIT = 2000
@@ -70,6 +102,7 @@ class LogsViewModel : ViewModel() {
     private var after = 0L
 
     private var pump: Job? = null
+    private var clearJob: Job? = null
 
     fun start() {
         if (pump != null) return
@@ -78,22 +111,24 @@ class LogsViewModel : ViewModel() {
             _state.update { it.copy(streaming = true) }
 
             while (isActive) {
+                val clearing = clearJob
+                clearing?.join()
+                if (clearing !== clearJob) continue
+
                 // The service holds the lines, and the screen asks for the new ones (D-290). A
                 // request waits while the app is hidden — the interface is unbound from the service
                 // then — and the first one after the return brings what was written meanwhile.
                 val slice = runCatching { withClash { queryLogs(epoch, after) } }.getOrNull()
 
-                if (slice != null) {
+                if (slice != null && clearing === clearJob) {
                     epoch = slice.epoch
                     after = slice.next
 
-                    if (slice.lines.isNotEmpty()) _state.update {
-                        val all = it.lines + slice.lines
-
-                        it.copy(
-                            lines = all.takeLast(LIMIT),
-                            first = it.first + (all.size - LIMIT).coerceAtLeast(0),
-                        )
+                    if (slice.lines.isNotEmpty()) {
+                        val previous = _state.value
+                        val next = withContext(Dispatchers.Default) { previous.append(slice.lines) }
+                        // A clear can arrive while a batch is being read or assembled.
+                        if (clearing === clearJob) _state.value = next
                     }
                 }
 
@@ -110,10 +145,14 @@ class LogsViewModel : ViewModel() {
     }
 
     fun clear() {
-        _state.update { it.copy(lines = emptyList(), first = it.first + it.lines.size) }
+        _state.update { it.withoutLines() }
 
         // The service's copy too: otherwise the lines come back once this process is evicted.
-        viewModelScope.launch { runCatching { withClash { clearLogs() } } }
+        val previous = clearJob
+        clearJob = viewModelScope.launch {
+            previous?.join()
+            runCatching { withClash { clearLogs() } }
+        }
     }
 
     /**
