@@ -229,6 +229,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
         }
     }
 
+    override suspend fun hasImported(): Boolean = ImportedDao().hasImported()
+
     override suspend fun setActive(profile: Profile) {
         // The person's own pick holds against «Мобильная сеть» until the network changes (D-424).
         if (profile.uuid != store.activeProfile) MobileModule.manual(context)

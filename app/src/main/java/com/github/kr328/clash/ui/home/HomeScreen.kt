@@ -96,6 +96,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -2703,7 +2705,8 @@ private fun NodeRow(
             targetState = group?.now.orEmpty() to delay,
             modifier = Modifier.weight(1f),
             transitionSpec = {
-                fadeIn(tween(NODE_IN_MS, delayMillis = NODE_OUT_MS)) togetherWith fadeOut(tween(NODE_OUT_MS))
+                if (initialState.first.isEmpty()) EnterTransition.None togetherWith ExitTransition.None
+                else fadeIn(tween(NODE_IN_MS, delayMillis = NODE_OUT_MS)) togetherWith fadeOut(tween(NODE_OUT_MS))
             },
             contentKey = { it.first },
             label = "node",

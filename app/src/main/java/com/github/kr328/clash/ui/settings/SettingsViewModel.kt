@@ -23,6 +23,7 @@ import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.SubscriptionHeaders
 import com.github.kr328.clash.ui.components.SensitiveLock
+import com.github.kr328.clash.ui.components.glassSupported
 import com.github.kr328.clash.update.Updater
 import com.github.kr328.clash.util.backgroundAllowed
 import com.github.kr328.clash.util.miuiAutostart
@@ -82,7 +83,10 @@ class SettingsViewModel : ViewModel() {
                         lockSensitive = ours.lockSensitive,
                         style = ours.style,
                         glassBackdrop = ours.glassBackdrop, glassBlurBoost = ours.glassBlurBoost,
-                        glassImage = glassImageTime(context), glassImageDark = ours.glassImageDark,
+                        glassImage = if (glassSupported && ours.style == SettingsStore.STYLE_GLASS &&
+                            ours.glassBackdrop == SettingsStore.BACKDROP_IMAGE
+                        ) glassImageTime(context) else 0L,
+                        glassImageDark = ours.glassImageDark,
                         glassImageTopDark = ours.glassImageTopDark ?: false,
                     )
                 }
@@ -96,7 +100,9 @@ class SettingsViewModel : ViewModel() {
 
                 // A picture chosen before its top was measured, its darkness judged by the old threshold: measured again
                 // here, before the state below is read, as that state replaces the whole of the current one.
-                if (ours.glassBackdrop == SettingsStore.BACKDROP_IMAGE && ours.glassImageTopDark == null) remeasureGlassImage(context)
+                if (glassSupported && ours.glassBackdrop == SettingsStore.BACKDROP_IMAGE &&
+                    ours.glassImageTopDark == null
+                ) remeasureGlassImage(context)
 
                 val appVersion = context.packageManager
                     .getPackageInfo(context.packageName, 0).versionName ?: ""
@@ -117,7 +123,9 @@ class SettingsViewModel : ViewModel() {
                     style = ours.style,
                     glassBackdrop = ours.glassBackdrop,
                     glassBlurBoost = ours.glassBlurBoost,
-                    glassImage = glassImageTime(context),
+                    glassImage = if (glassSupported && ours.glassBackdrop == SettingsStore.BACKDROP_IMAGE) {
+                        glassImageTime(context)
+                    } else 0L,
                     glassImageDark = ours.glassImageDark,
                     glassImageTopDark = ours.glassImageTopDark ?: false,
                     allowExternalControl = ours.allowExternalControl,

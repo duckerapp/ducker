@@ -136,6 +136,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -201,7 +202,6 @@ import com.github.kr328.clash.util.startClashService
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.service.StopNotice
-import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.sendBroadcastSelf
 import com.github.kr328.clash.util.withProfile
 import com.github.kr328.clash.ui.home.BackgroundStep
@@ -299,6 +299,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     /** ducker's own splash on a TV is up (D-379): until Home's data is there, see [holdSplash]. */
     private val splashing = mutableStateOf(false)
+    private var splashTimedOut by mutableStateOf(false)
+    private var launchWelcome by mutableStateOf(false)
+    private var homeComposed = false
+    private var composedWelcome = false
 
     private val qrScanner = registerForActivityResult(QrScanActivity.Scan) { text ->
         subscriptionsViewModel.scanned(text)
@@ -423,17 +427,19 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         // shrank the whole app on Android 14 — the dock included — whenever Gboard reported its height (F-362).
         if (tv) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
 
-        // Whether there is a subscription, known before the service answers: its folder of
-        // downloaded ones. The first frame is drawn by it — the welcome or home — instead of home
-        // giving way to the welcome a moment later. Not a flag in the settings: those go into
-        // Android's backup and the subscriptions do not (`backup_rules.xml`), so on a restored
-        // phone the flag would say there are some.
-        val hadSubscriptions = !importedDir.list().isNullOrEmpty()
-
         // Not when the data is already there, as after a change of language: the splash would only blink.
-        splashing.value = tv && !(viewModel.state.value.loaded && subscriptionsViewModel.state.value.loaded)
+        splashing.value = tv && !viewModel.state.value.loaded
 
         setContent {
+            val home = viewModel.state.collectAsState()
+            val loaded by remember(home) { derivedStateOf { home.value.loaded } }
+            val welcome = launchWelcome
+            val canDraw = loaded || splashTimedOut
+            SideEffect {
+                homeComposed = canDraw
+                composedWelcome = welcome
+            }
+
             val settingsState by settingsViewModel.state.collectAsState()
 
             // The liquid glass style: chosen, on a phone that draws it; otherwise the app is Air.
@@ -453,34 +459,8 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
             // A screen over the tabs (settings, log…) hides the backdrop: the status bar is the theme's again there.
             val overScreen = remember { mutableStateOf(false) }
 
-            DuckerTheme(
-                dark = dark,
-                // Pure black is the theme's background; Ducker Glass lies on its pictures and its own black.
-                oled = settingsState.oled && !glassOn,
-                // Тему переключает кнопка в шапке, и новая палитра накатывает волной
-                // от неё же (D-66).
-                onToggleDark = {
-                    settingsViewModel.setTheme(
-                        this@HomeActivity,
-                        if (dark) SettingsStore.THEME_LIGHT else SettingsStore.THEME_DARK,
-                    )
-                },
-                tv = tv,
-                glass = GlassStyle(
-                    enabled = glassOn,
-                    backdrop = settingsState.glassBackdrop,
-                    // The rest is the owner's tuning (GlassStyle's defaults); only the blur can be raised.
-                    blur = SettingsStore.GLASS_BLUR + settingsState.glassBlurBoost,
-                    blurBoost = settingsState.glassBlurBoost,
-                    tint = SettingsStore.GLASS_TINT,
-                    image = settingsState.glassImage,
-                    imageTopDark = settingsState.glassImageTopDark,
-                ),
-                statusBarDark = if (overScreen.value) null else backdropTop,
-                palette = settingsState.palette,
-                trafficWave = settingsState.trafficWave,
-                paletteButton = settingsState.paletteButton,
-            ) {
+            val homeContent: @Composable () -> Unit = {
+                val state by home
                 val tuning = remember(tv) {
                     if (!tv && glassSupported && packageName == GLASS_TUNING_PACKAGE) GlassTuning(applicationContext) else null
                 }
@@ -648,7 +628,6 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     }
                 }
 
-                val state by viewModel.state.collectAsState()
                 // Без `by`: значение читает не экран, а те строки внизу, которые его
                 // показывают. Иначе секундный тик пересобирал бы всю страницу (D-77).
                 val metrics = viewModel.metrics.collectAsState()
@@ -854,14 +833,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         .collect { focusManager.clearFocus(force = true) }
                 }
 
-                // Подписок нет вовсе: приложению нечего показывать, кроме одного действия (D-98).
-                // Решаем по списку подписок, а не по активной: подписки могут быть, но ни одна
-                // не выбрана, — это не первый запуск.
-                //
-                // Until the list arrives the answer is the one from the disk. A subscription that has
-                // not been downloaded is not one yet: the first is in the list from the press of
-                // «Добавить», long before there is anything to show.
-                val none = if (subscriptionsState.loaded) subscriptionsState.profiles.none { it.imported } else !hadSubscriptions
+                // Pending imports do not count. An inactive imported profile still needs the main dock (D-98).
+                val outOfSpace = state.outOfSpace || subscriptionsState.outOfSpace
+                val none = state.profile == null && !state.running &&
+                    (state.hasSubscriptions == false || outOfSpace)
 
                 // The first subscription is in the list a moment before home has it, and home without
                 // it is the «Подписка не выбрана» card. The welcome stays until home has it and gives
@@ -1427,7 +1402,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                             }
                                         },
                                         onboarding = onboarding,
-                                        outOfSpace = subscriptionsState.outOfSpace,
+                                        outOfSpace = outOfSpace,
                                         welcome = WelcomeActions(
                                             onLanguage = { welcomeLanguage = true },
                                             onAdd = { subscriptionsViewModel.showAdd(true) },
@@ -2211,6 +2186,38 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 }
                 }
             }
+
+            DuckerTheme(
+                dark = dark,
+                // Pure black is the theme's background; Ducker Glass lies on its pictures and its own black.
+                oled = settingsState.oled && !glassOn,
+                // Тему переключает кнопка в шапке, и новая палитра накатывает волной
+                // от неё же (D-66).
+                onToggleDark = {
+                    settingsViewModel.setTheme(
+                        this@HomeActivity,
+                        if (dark) SettingsStore.THEME_LIGHT else SettingsStore.THEME_DARK,
+                    )
+                },
+                tv = tv,
+                glass = GlassStyle(
+                    enabled = glassOn,
+                    backdrop = settingsState.glassBackdrop,
+                    // The rest is the owner's tuning (GlassStyle's defaults); only the blur can be raised.
+                    blur = SettingsStore.GLASS_BLUR + settingsState.glassBlurBoost,
+                    blurBoost = settingsState.glassBlurBoost,
+                    tint = SettingsStore.GLASS_TINT,
+                    image = settingsState.glassImage,
+                    imageTopDark = settingsState.glassImageTopDark,
+                ),
+                statusBarDark = if (overScreen.value) null else backdropTop,
+                palette = settingsState.palette,
+                trafficWave = settingsState.trafficWave,
+                paletteButton = settingsState.paletteButton,
+            ) {
+                // Seed the initial welcome and dock without animating from the provisional layout.
+                key(welcome) { homeContent() }
+            }
         }
 
         // Фон окна не нужен: экран целиком закрашивает Compose. Иначе каждый кадр видеокарта
@@ -2402,26 +2409,30 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
         if (!tv) content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!ready) return false
+                if (!ready || !homeComposed || composedWelcome != launchWelcome) return false
 
                 content.viewTreeObserver.removeOnPreDrawListener(this)
+
+                lifecycleScope.launch {
+                    delay(TABS_REFRESH_DELAY)
+                    if (!subscriptionsViewModel.state.value.loaded && settledTab != 2) {
+                        subscriptionsViewModel.refresh(this@HomeActivity)
+                    }
+                }
 
                 return true
             }
         })
 
-        // Список подписок нужен сразу: по нему решается, главная это или приветствие (D-98).
-        // Иначе он приходил бы с опозданием вместе с соседними вкладками (D-91), и обычная
-        // панель успевала мелькнуть перед приветствием.
-        subscriptionsViewModel.refresh(this)
+        if (tv) subscriptionsViewModel.refresh(this)
 
         val started = SystemClock.uptimeMillis()
 
         lifecycleScope.launch {
-            withTimeoutOrNull(SPLASH_HOLD) {
-                viewModel.state.first { it.loaded }
-                subscriptionsViewModel.state.first { it.loaded }
-            }
+            val initial = withTimeoutOrNull(SPLASH_HOLD) { viewModel.state.first { it.loaded } }
+            launchWelcome = !tv && initial != null && !initial.running && initial.profile == null &&
+                (initial.hasSubscriptions == false || initial.outOfSpace)
+            splashTimedOut = initial == null
 
             ready = true
 

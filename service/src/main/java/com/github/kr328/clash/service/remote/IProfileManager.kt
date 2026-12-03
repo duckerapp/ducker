@@ -43,5 +43,6 @@ interface IProfileManager {
     suspend fun queryByUUID(uuid: UUID): Profile?
     suspend fun queryAll(): List<Profile>
     suspend fun queryActive(): Profile?
+    suspend fun hasImported(): Boolean
     suspend fun setActive(profile: Profile)
 }

@@ -10,12 +10,15 @@ import com.github.kr328.clash.remote.Remote
 import com.github.kr328.clash.service.StopNotice
 import com.github.kr328.clash.service.model.MobileState
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.util.importedDir
+import com.github.kr328.clash.service.util.outOfSpace
 import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.store.DelayStore
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.proxy.NodeState
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -50,12 +53,16 @@ data class GroupState(
 
 private data class SelectedNode(val name: String, val delay: Int, val protocol: String? = null)
 
+private data class HomeProfile(val profile: Profile?, val hasSubscriptions: Boolean, val outOfSpace: Boolean = false)
+
 @Immutable
 data class HomeState(
     val running: Boolean = false,
     val mode: TunnelState.Mode? = null,
     val profile: Profile? = null,
     val groups: List<GroupState> = emptyList(),
+    val hasSubscriptions: Boolean? = null,
+    val outOfSpace: Boolean = false,
     /** Данные ещё не читались ни разу — не показываем ни нулей, ни пустых карточек. */
     val loaded: Boolean = false,
     /**
@@ -227,7 +234,7 @@ class HomeViewModel : ViewModel() {
             // запрос — переход в чужой процесс. Подряд они складывались в паузу, которую
             // видно на запуске: заставка висит, пока не приедет последний (D-77).
             val profileAsync = async {
-                runCatching { withProfile { queryActive() } }.getOrNull().also { answered() }
+                readProfile(context).also { answered() }
             }
 
             val modeAsync = async {
@@ -253,7 +260,7 @@ class HomeViewModel : ViewModel() {
             // в ядро на слабом телефоне ждали дольше, чем держится заставка, и за ней мелькали
             // заглушки. Узел под кнопкой — последний показанный; ядро ниже его уточнит.
             if (!running && !_state.value.loaded) {
-                val profile = profileAsync.await()
+                val (profile, hasSubscriptions, outOfSpace) = profileAsync.await()
 
                 val last = profile?.let {
                     withContext(Dispatchers.IO) {
@@ -267,13 +274,18 @@ class HomeViewModel : ViewModel() {
                     }
                 }
 
-                if (last != null) {
-                    val stop = stopAsync.await().takeIf { reason -> reason.isNotEmpty() }?.let(Failure::of)
-
-                    _state.update {
-                        if (it.loaded) it
-                        else it.copy(running = false, profile = profile, groups = listOf(last), loaded = true, stopFailure = stop)
-                    }
+                val stop = stopAsync.await().takeIf { reason -> reason.isNotEmpty() }?.let(Failure::of)
+                _state.update {
+                    if (it.loaded) it
+                    else it.copy(
+                        running = false,
+                        profile = profile,
+                        groups = listOfNotNull(last),
+                        hasSubscriptions = hasSubscriptions,
+                        outOfSpace = outOfSpace,
+                        loaded = true,
+                        stopFailure = stop,
+                    )
                 }
             }
 
@@ -282,21 +294,21 @@ class HomeViewModel : ViewModel() {
             // config below, which with the built-in template takes seconds: the rule sets are
             // downloaded first (D-229). All that time home said «Подписка не выбрана».
             if (_state.value.loaded && _state.value.profile == null) {
-                profileAsync.await()?.let { added ->
+                profileAsync.await().profile?.let { added ->
                     _state.update { if (it.profile == null) it.copy(profile = added) else it }
                 }
             }
 
             // При выключенном туннеле поднимаем конфиг в ядре без туннеля (D-63):
             // тогда на главной видно выбранный узел и его задержку ещё до подключения.
-            val preview = !running &&
+            val preview = !running && profileAsync.await().profile != null &&
                 runCatching { withClash { loadForPreview() } }.getOrDefault(false)
 
             val live = if (running || preview) loadGroups() else emptyList()
 
             if (live.isNotEmpty()) awaitingGroups = false
 
-            val profile = profileAsync.await()
+            val (profile, hasSubscriptions, outOfSpace) = profileAsync.await()
 
             val mode = modeAsync.await()
 
@@ -308,19 +320,6 @@ class HomeViewModel : ViewModel() {
             val known = knownAsync.await()
 
             val groups = live.map { it.copy(delay = DelayStore.shown(it.delay, known[it.now])) }
-
-            // A number that came from Home's own check is kept, as the tab keeps its own: it is what
-            // the button shows at the next start, before the core has checked anything (D-72).
-            live.firstOrNull()?.takeIf { DelayStore.ofCore(it.delay) > 0 && known[it.now] != it.delay }?.let {
-                withContext(Dispatchers.IO) { DelayStore(context).merge(mapOf(it.now to it.delay)) }
-            }
-
-            // Запоминаем, что показали, — для первого показа в следующий запуск (см. выше).
-            groups.firstOrNull()?.let { it.name to it.now }?.takeIf { it != lastMain }?.let {
-                lastMain = it
-
-                withContext(Dispatchers.IO) { DelayStore(context).main = it }
-            }
 
             val pending = pendingNode?.takeIf { System.currentTimeMillis() < pendingUntil }
             val shown = if (pending == null || groups.firstOrNull()?.now == pending.name) {
@@ -377,6 +376,8 @@ class HomeViewModel : ViewModel() {
                     mode = mode,
                     profile = profile,
                     groups = shown.ifEmpty { keptGroups(it, profile, awaitingGroups) },
+                    hasSubscriptions = hasSubscriptions,
+                    outOfSpace = outOfSpace,
                     loaded = true,
                     // Туннель опустили или сменили узел — прежний вывод о связи
                     // больше ничего не значит.
@@ -389,9 +390,36 @@ class HomeViewModel : ViewModel() {
                 )
             }
 
+            // These values seed the next launch. Publish the live state before persisting them.
+            val newDelay = live.firstOrNull()?.takeIf { DelayStore.ofCore(it.delay) > 0 && known[it.now] != it.delay }
+            val newMain = groups.firstOrNull()?.let { it.name to it.now }?.takeIf { it != lastMain }
+            if (newDelay != null || newMain != null) {
+                withContext(Dispatchers.IO) {
+                    val store = DelayStore(context)
+                    newDelay?.let { store.merge(mapOf(it.now to it.delay)) }
+                    newMain?.let { store.main = it }
+                }
+                if (newMain != null) lastMain = newMain
+            }
+
             // Опрос идёт только при поднятом туннеле, и без обнуления на карточках
             // остались бы цифры прошлого сеанса.
             if (!running) _metrics.value = HomeMetrics()
+        }
+    }
+
+    private suspend fun readProfile(context: Context): HomeProfile = try {
+        withProfile {
+            val profile = queryActive()
+            HomeProfile(profile, profile != null || hasImported())
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // Keep the existing directory fallback if the service cannot open its database.
+        val previous = _state.value.hasSubscriptions
+        withContext(Dispatchers.IO) {
+            HomeProfile(null, previous ?: !context.importedDir.list().isNullOrEmpty(), context.outOfSpace)
         }
     }
 

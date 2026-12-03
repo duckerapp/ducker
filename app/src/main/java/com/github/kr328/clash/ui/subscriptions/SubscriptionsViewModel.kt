@@ -244,55 +244,57 @@ class SubscriptionsViewModel : ViewModel() {
     fun refresh(context: Context) {
         viewModelScope.launch {
             val generation = ++refreshes
-            val order = withContext(Dispatchers.IO) { AppStore(context).profileOrder }
-            val favorites = withContext(Dispatchers.IO) { SettingsStore(context).favoriteProfiles }
-                .mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
-            val all = runCatching { withProfile { queryAll() } }
-            val read = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
-            val outOfSpace = all.isFailure && withContext(Dispatchers.IO) { context.outOfSpace }
-            val profiles = read.shown(favorites)
+            withContext(Dispatchers.IO) {
+                val order = AppStore(context).profileOrder
+                val favorites = SettingsStore(context).favoriteProfiles
+                    .mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
+                val all = runCatching { withProfile { queryAll() } }
+                val read = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
+                val outOfSpace = all.isFailure && context.outOfSpace
+                val profiles = read.shown(favorites)
 
-            val sendHwid = withContext(Dispatchers.IO) { ServiceStore(context).sendHwid }
-            val listed = profiles.mapTo(HashSet()) { it.uuid.toString() }
-            val announcements = withContext(Dispatchers.IO) { AnnouncementStore.read(context) }.filter { it.profile in listed }
-            val seen = withContext(Dispatchers.IO) { seenOf(AppStore(context).announcementsSeen) }
-            val counts = withContext(Dispatchers.IO) {
+                val sendHwid = ServiceStore(context).sendHwid
+                val listed = profiles.mapTo(HashSet()) { it.uuid.toString() }
+                val announcements = AnnouncementStore.read(context).filter { it.profile in listed }
+                val seen = seenOf(AppStore(context).announcementsSeen)
                 val rules = UserRulesStore(context)
+                val counts = profiles.associate { it.uuid to rules.read(it.uuid).size }
+                val hwid = SubscriptionHeaders.hwidOf(context)
 
-                profiles.associate { it.uuid to rules.read(it.uuid).size }
-            }
+                withContext(Dispatchers.Main.immediate) publish@{
+                    if (generation != refreshes) return@publish
+                    manual = read
 
-            if (generation != refreshes) return@launch
-            manual = read
+                    // An update that ended while the screen was not listening: from the shade, on schedule, or while the app
+                    // was in the background. Its end replaces «Обновляю…» or an older failure (D-436).
+                    val state = _state.value
+                    val ended = listOfNotNull(
+                        state.updating?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, updateSince)?.let { uuid to it } },
+                        state.updateErrorFor?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, errorSince)?.let { uuid to it } },
+                    ).firstOrNull()
 
-            // An update that ended while the screen was not listening: from the shade, on schedule, or while the app
-            // was in the background. Its end replaces «Обновляю…» or an older failure (D-436).
-            val state = _state.value
-            val ended = listOfNotNull(
-                state.updating?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, updateSince)?.let { uuid to it } },
-                state.updateErrorFor?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, errorSince)?.let { uuid to it } },
-            ).firstOrNull()
+                    _state.update {
+                        it.copy(
+                            profiles = profiles,
+                            favorites = favorites,
+                            ruleCounts = counts,
+                            sendHwid = sendHwid,
+                            announcements = announcements,
+                            announcementsSeen = seen,
+                            hwid = hwid,
+                            loaded = true,
+                            outOfSpace = outOfSpace,
+                        )
+                    }
 
-            _state.update {
-                it.copy(
-                    profiles = profiles,
-                    favorites = favorites,
-                    ruleCounts = counts,
-                    sendHwid = sendHwid,
-                    announcements = announcements,
-                    announcementsSeen = seen,
-                    hwid = SubscriptionHeaders.hwidOf(context),
-                    loaded = true,
-                    outOfSpace = outOfSpace,
-                )
-            }
-
-            ended?.let { (uuid, failure) ->
-                if (failure.isEmpty()) {
-                    reportUpdateFinished(context, uuid, reload = false)
-                } else {
-                    reportUpdateFailed(context, uuid, failure, reload = false)
-                    errorSince = manual.find { it.uuid == uuid }?.updateEndedAt ?: errorSince
+                    ended?.let { (uuid, failure) ->
+                        if (failure.isEmpty()) {
+                            reportUpdateFinished(context, uuid, reload = false)
+                        } else {
+                            reportUpdateFailed(context, uuid, failure, reload = false)
+                            errorSince = manual.find { it.uuid == uuid }?.updateEndedAt ?: errorSince
+                        }
+                    }
                 }
             }
         }

@@ -26,4 +26,7 @@ interface ImportedDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM imported WHERE uuid = :uuid)")
     suspend fun exists(uuid: UUID): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM imported)")
+    suspend fun hasImported(): Boolean
 }
