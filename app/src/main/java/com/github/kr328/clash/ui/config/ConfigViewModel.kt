@@ -243,6 +243,7 @@ class ConfigViewModel : ViewModel() {
     /** Закрыть — значит правка сохранена или брошена: черновик больше не нужен. */
     fun close() {
         dropDraft()
+        cancelExport()
         clean = null
         document++
         _state.value = ConfigState()
@@ -291,6 +292,12 @@ class ConfigViewModel : ViewModel() {
         export = text to bare
     }
 
+    fun cancelExport() {
+        export = null
+    }
+
+    internal fun takeExport(): Pair<String, Boolean>? = export.also { cancelExport() }
+
     /** Имя файла по умолчанию: имя подписки или файла, «без серверов» — с пометкой. */
     fun exportName(context: Context, bare: Boolean): String {
         val name = _state.value.name
@@ -304,8 +311,7 @@ class ConfigViewModel : ViewModel() {
      * имя выбирает человек в системном окне, в [uri].
      */
     fun export(context: Context, uri: Uri) {
-        val (text, bare) = export ?: return
-        export = null
+        val (text, bare) = takeExport() ?: return
 
         op { _, _ ->
             val out = if (bare) withContext(Dispatchers.Default) {

@@ -3,7 +3,9 @@ package com.github.kr328.clash.service.backup
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import com.github.kr328.clash.common.store.asStoreProvider
+import com.github.kr328.clash.common.util.backgroundScope
 import com.github.kr328.clash.service.PreferenceProvider
 import com.github.kr328.clash.service.ProfileReceiver
 import com.github.kr328.clash.service.TunService
@@ -42,8 +44,6 @@ internal class BackupCoordinator(private val context: Context, private val unloa
     private val journal = BackupRuntime.journal(context)
     private data class WifiBackup(val active: UUID?, val backProfile: UUID?, val group: String, val node: String)
 
-    private class Prepared(val token: String, val dir: File, val payload: BackupPayload)
-
     override suspend fun exportBackup(path: String, password: CharArray) = onIo(password) {
         val payload = journal.exclusive {
             val record = start()
@@ -68,7 +68,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
     }
 
     override suspend fun prepareRestore(path: String, password: CharArray): BackupPreview = onIo(password) {
-        discardPrepared()
+        prepared.discard()
         val payload = transfer(path).inputStream().use { BackupCodec.read(it, password) }
         val token = UUID.randomUUID().toString()
         val dir = stageRoot.resolve(token)
@@ -76,7 +76,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         try {
             BackupFiles(context, dir).stage(payload)
             currentCoroutineContext().ensureActive()
-            prepared = Prepared(token, dir, payload)
+            prepared.replace(token, dir, payload)
             BackupPreview(token, payload.createdAt, payload.profiles.size)
         } catch (failure: Throwable) {
             dir.deleteRecursively()
@@ -86,10 +86,10 @@ internal class BackupCoordinator(private val context: Context, private val unloa
 
     override suspend fun confirmRestore(token: String): Unit = runBackup {
         requests.withLock {
-            val selected = prepared?.takeIf { it.token == token } ?: throw BackupFailure.Expired.exception()
+            val selected = prepared.requireCopy(token)
             val result = journal.exclusive {
                 val record = start()
-                prepared = null
+                prepared.release()
 
                 try {
                     drain(record.id)
@@ -114,7 +114,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
 
     override suspend fun cancelRestore(token: String): Unit = withContext(Dispatchers.IO) {
         requests.withLock {
-            if (prepared?.token == token) discardPrepared()
+            prepared.discard(token)
         }
     }
 
@@ -128,7 +128,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         withTimeout(STOP_TIMEOUT_MS) { BackupRuntime.serviceAccess.freeze().await() }
     }
 
-    private suspend fun publish(record: RestoreRecord, selected: Prepared) {
+    private suspend fun publish(record: RestoreRecord, selected: PreparedRestores.Copy) {
         val payload = selected.payload
         val files = BackupFiles(context, journal.work)
         BackupFiles(context, selected.dir).moveStageTo(journal.work)
@@ -194,10 +194,18 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         val rules = UserRulesStore(context)
         val apps = ConfigAppsStore(context)
         val templates = ConfigTemplateStore(context)
+        val yamlFiles = room.imported.associate { row ->
+            val dir = context.importedDir.resolve(row.uuid.toString())
+            row.uuid to (dir.resolve("config.yaml") to dir.resolve(SOURCE_FILE).takeIf { it.isFile })
+        }
+        checkBackupYamlSize(yamlFiles.values.asSequence().flatMap { (config, source) ->
+            sequenceOf(config, source).filterNotNull()
+        })
+
         val profiles = room.imported.sortedBy { it.createdAt }.map { row ->
             val id = row.uuid.toString()
             val dir = context.importedDir.resolve(id)
-            val config = dir.resolve("config.yaml")
+            val (config, source) = yamlFiles.getValue(row.uuid)
             val isFile = row.type == Profile.Type.File
             val provider = ProviderInfo.read(dir)
             BackupProfile(
@@ -206,7 +214,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
                 mirrors = if (isFile) emptyList() else row.portableMirrors(provider),
                 ageSecretKey = row.ageSecretKey, intervalMillis = row.interval, followProvider = row.followProvider,
                 createdAt = row.createdAt, manuallyEdited = !isFile && ui.edited[id] == config.lastModified(),
-                sourceYaml = dir.resolve(SOURCE_FILE).takeIf { it.isFile }?.let(::readConfig),
+                sourceYaml = source?.let(::readConfig),
                 provider = row.portableProvider(provider), templateChoice = templates.read(row.uuid),
                 selections = wifiSelections(selections[row.uuid].orEmpty(), row.uuid, back, wifi.group, wifi.node),
                 userRules = rules.read(row.uuid), appChanges = if (provider.appsLocked) emptyList() else apps.read(row.uuid).sorted(),
@@ -232,11 +240,6 @@ internal class BackupCoordinator(private val context: Context, private val unloa
     private fun transfer(path: String): File {
         val dir = context.cacheDir.resolve("backup-transfer").canonicalFile
         return File(path).canonicalFile.also { require(it.parentFile == dir) }
-    }
-
-    private fun discardPrepared() {
-        prepared?.dir?.deleteRecursively()
-        prepared = null
     }
 
     private suspend fun <T> onIo(password: CharArray, block: suspend () -> T): T = try {
@@ -269,7 +272,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
     companion object {
         // A validated copy belongs to :background even when the last RemoteService client unbinds.
         private val requests = Mutex()
-        private var prepared: Prepared? = null
+        private val prepared = PreparedRestores(requests, backgroundScope("PreparedRestore"), SystemClock::elapsedRealtime)
         private const val STOP_TIMEOUT_MS = 60_000L
 
         suspend fun recoverService(context: Context, journal: BackupJournal) {
@@ -298,5 +301,13 @@ internal class BackupCoordinator(private val context: Context, private val unloa
             if (file.length() > BackupCodec.MAX_JSON_BYTES) throw BackupException(BackupError.PayloadTooLarge)
             return file.readText()
         }
+    }
+}
+
+internal fun checkBackupYamlSize(files: Sequence<File>) {
+    var remaining = BackupCodec.MAX_JSON_BYTES.toLong()
+    for (file in files) {
+        remaining -= file.length()
+        if (remaining < 0) throw BackupException(BackupError.PayloadTooLarge)
     }
 }

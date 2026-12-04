@@ -397,6 +397,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         }
     ) { uri ->
         if (uri != null) configViewModel.export(this, uri)
+        else configViewModel.cancelExport()
     }
 
     private val notificationPermission = registerForActivityResult(RequestPermission()) { }

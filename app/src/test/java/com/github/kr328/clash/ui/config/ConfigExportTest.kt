@@ -6,10 +6,31 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** «Файлом без серверов» (D-192): уходит весь конфиг, кроме серверов, паролей и доступа к панели. */
 class ConfigExportTest {
+    @Test
+    fun `a cancelled picker drops the pending YAML snapshot`() {
+        val model = ConfigViewModel()
+        model.prepareExport("mode: rule", bare = false)
+        assertEquals("mode: rule" to false, model.takeExport())
+        assertNull(model.takeExport())
+
+        model.prepareExport("mode: global", bare = true)
+        model.cancelExport()
+        assertNull(model.takeExport())
+    }
+
+    @Test
+    fun `closing the editor drops the pending YAML snapshot`() {
+        val model = ConfigViewModel()
+        model.prepareExport("mode: rule", bare = true)
+        model.close()
+        assertNull(model.takeExport())
+    }
+
     @Test
     fun `пароли, ключи и комментарии не уходят`() {
         val examples = listOf(

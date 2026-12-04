@@ -164,10 +164,19 @@ func look() []Connection {
 			closed = append(closed, c)
 		}
 	}
-	if len(closed) > keepClosed {
-		closed = closed[len(closed)-keepClosed:]
-	}
+	closed = trimClosedConnections(closed)
 	open = now
 
 	return list
+}
+
+func trimClosedConnections(history []Connection) []Connection {
+	excess := len(history) - keepClosed
+	if excess <= 0 {
+		return history
+	}
+	for i := range history[:excess] {
+		history[i] = Connection{}
+	}
+	return history[excess:]
 }
