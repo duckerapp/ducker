@@ -38,13 +38,16 @@ internal sealed interface BackupState {
     data object ChooseDestination : BackupState
     data class Password(val source: Uri?, @StringRes val error: Int? = null) : BackupState
     data class Working(val action: BackupAction) : BackupState
+    data class Success(@StringRes val text: Int) : BackupState
     data class Preview(val backup: BackupPreview) : BackupState
     data class Message(@StringRes val text: Int, val error: Boolean = false) : BackupState
 }
 
-internal enum class BackupAction(@StringRes val title: Int) {
+internal enum class BackupAction(@StringRes val title: Int, val cancellable: Boolean = false) {
     Export(R.string.backup_exporting),
-    Check(R.string.backup_checking),
+    Write(R.string.backup_writing),
+    Read(R.string.backup_reading, cancellable = true),
+    Check(R.string.backup_checking, cancellable = true),
     CancelCheck(R.string.backup_canceling),
     Restore(R.string.backup_restoring),
 }
@@ -129,6 +132,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
             try {
                 withTransferFile { file ->
                     manager().exportBackup(file.path, secret)
+                    _state.value = BackupState.Working(BackupAction.Write)
                     try {
                         val output = app.contentResolver.openOutputStream(destination, "w") ?: throw IOException()
                         output.use { file.inputStream().use { input -> copy(input, it) } }
@@ -139,7 +143,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                     }
                     written = true
                 }
-                _state.value = BackupState.Message(R.string.backup_saved)
+                _state.value = BackupState.Success(R.string.backup_saved)
             } catch (failure: Exception) {
                 _state.value = BackupState.Message(messageFor(failure), error = true)
             } finally {
@@ -152,7 +156,8 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
     }
 
     private fun checkCopy(source: Uri, secret: CharArray) {
-        _state.value = BackupState.Working(BackupAction.Check)
+        val reading = BackupState.Working(BackupAction.Read)
+        _state.value = reading
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             var validated: Prepared? = null
             try {
@@ -169,6 +174,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                     }
                     if (cancelingCheck()) return@withTransferFile
                     val service = manager()
+                    if (!_state.compareAndSet(reading, BackupState.Working(BackupAction.Check))) return@withTransferFile
                     // If the activity finishes during validation, keep the token long enough to discard it.
                     withContext(NonCancellable) {
                         validated = Prepared(service, service.prepareRestore(file.path, secret))
@@ -213,7 +219,8 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                     _state.value = BackupState.Idle
                 }
             }
-            is BackupState.Working -> if (current.action == BackupAction.Check) {
+            is BackupState.Success -> _state.value = BackupState.Message(current.text)
+            is BackupState.Working -> if (current.action.cancellable) {
                 _state.value = BackupState.Working(BackupAction.CancelCheck)
             }
             else -> Unit
@@ -229,13 +236,13 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
             val generation = withContext(Dispatchers.IO) { BackupRuntime.generation(app) }
             try {
                 copy.manager.confirmRestore(copy.backup.token)
-                _state.value = BackupState.Message(R.string.backup_restored)
+                _state.value = BackupState.Success(R.string.backup_restored)
             } catch (failure: Exception) {
                 val message = messageFor(failure)
                 val restored = withContext(Dispatchers.IO) {
                     BackupRuntime.crossProcessReady(app) && BackupRuntime.generation(app) != generation
                 }
-                _state.value = if (restored) BackupState.Message(R.string.backup_restored)
+                _state.value = if (restored) BackupState.Success(R.string.backup_restored)
                 else BackupState.Message(message, error = true)
             } finally {
                 discard(copy)

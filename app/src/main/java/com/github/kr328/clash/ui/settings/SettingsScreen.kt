@@ -425,16 +425,15 @@ fun SettingsScreen(
                                     icon = Symbols.ShieldLock, compact = compact,
                                     onClick = { navigate(SettingsPage.Privacy) },
                                 )
-                            }
-                        }
-                        if (!tv && backup != null) item(key = "backup") {
-                            SettingsNavigationGroup(title = null, compact = compact) {
-                                SettingsNavigationRow(
-                                    title = stringResource(R.string.backup_title),
-                                    icon = Symbols.FileDownload,
-                                    compact = compact,
-                                    onClick = { navigate(SettingsPage.Backup) },
-                                )
+                                if (!tv && backup != null) {
+                                    SettingsNavigationDivider(compact)
+                                    SettingsNavigationRow(
+                                        title = stringResource(R.string.backup_title),
+                                        icon = Symbols.FileDownload,
+                                        compact = compact,
+                                        onClick = { navigate(SettingsPage.Backup) },
+                                    )
+                                }
                             }
                         }
                         if (compact) item(key = "updates") {

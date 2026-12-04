@@ -1637,7 +1637,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                     )
                                 },
                             )
-                            if (!tv) BackupDialogs(backupState, backupViewModel, state.running, ::submitBackupPassword)
+                            if (!tv) BackupDialogs(backupState, backupViewModel, ::submitBackupPassword)
                         }
                     }
 
