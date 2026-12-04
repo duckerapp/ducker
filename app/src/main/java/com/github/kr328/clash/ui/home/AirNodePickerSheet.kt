@@ -104,6 +104,7 @@ import com.github.kr328.clash.ui.components.DuckerSheet
 import com.github.kr328.clash.ui.components.Symbols
 import com.github.kr328.clash.ui.components.asName
 import com.github.kr328.clash.ui.components.named
+import com.github.kr328.clash.ui.proxy.NodeSearch
 import com.github.kr328.clash.ui.proxy.NodeState
 import com.github.kr328.clash.ui.proxy.ProxyGroupState
 import com.github.kr328.clash.ui.proxy.ProxyState
@@ -136,12 +137,9 @@ internal fun AirNodePickerSheet(
     val grid = rememberLazyGridState()
     val all = group?.proxies.orEmpty()
     val needle = query.trim()
-    val search = remember(group?.name, needle) { NodePickerSearch(needle) }
+    val search = remember(group?.name, needle) { NodeSearch(needle) }
     val nodes = remember(all, search) {
-        if (needle.isEmpty()) all else {
-            val positions = search.matchingPositions(all)
-            List(positions.size) { all[positions[it]] }
-        }
+        if (needle.isEmpty()) all else search.matchingNodes(all)
     }
 
     val firstNode = nodes.firstOrNull()?.name

@@ -94,7 +94,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -251,18 +250,9 @@ fun ProxyScreen(
     // Поиск идёт по узлам, а не по группам: человек помнит имя города, а не то,
     // в какой группе оно лежит. Группа без совпадений просто исчезает из списка.
     // Ищется и протокол — тот, что написан на карточке: «vless», «hysteria2».
-    val groups = remember(state.groups, query) {
-        val needle = query.trim()
-
-        if (needle.isEmpty()) state.groups
-        else state.groups.mapNotNull { group ->
-            group.proxies.filter {
-                it.name.contains(needle, ignoreCase = true) || it.type.contains(needle, ignoreCase = true)
-            }
-                .takeIf { it.isNotEmpty() }
-                ?.let { group.copy(proxies = it) }
-        }
-    }
+    val needle = query.trim()
+    val nodeSearch = remember(needle) { ProxySearch(needle) }
+    val groups = remember(state.groups, nodeSearch) { nodeSearch.matchingGroups(state.groups) }
 
     val searchable = state.loaded && state.groups.isNotEmpty()
     val showMode = state.running && state.modeSwitch
@@ -573,17 +563,17 @@ fun ProxyScreen(
                         // а узлов в каждой под десяток — развёрнутый список не помещается на экран.
                         // При поиске группы раскрыты: свёрнутый список прятал бы найденное.
                         val open = query.isNotBlank() || ((index == 0 && tv) != (group.name in flipped))
-                        val rows = group.proxies.chunked(columns)
+                        val rowCount = (group.proxies.size + columns - 1) / columns
                         val fold = if (query.isBlank()) folds[group.name] else null
-                        val visibleRows = when {
-                            fold != null -> rows.take(fold.rows)
-                            open -> rows
-                            else -> emptyList()
+                        val visibleRowCount = when {
+                            fold != null -> minOf(rowCount, fold.rows)
+                            open -> rowCount
+                            else -> 0
                         }
 
                         item(
                             key = "header-${group.name}",
-                            contentType = if (air == null) null else if (visibleRows.isEmpty()) AirGroupPart.Header else AirGroupPart.OpenHeader,
+                            contentType = if (air == null) null else if (visibleRowCount == 0) AirGroupPart.Header else AirGroupPart.OpenHeader,
                         ) {
                             GroupHeader(
                                 group = group,
@@ -593,7 +583,7 @@ fun ProxyScreen(
                                 canCheck = state.canCheck,
                                 onExpand = {
                                     if (group.name in flipped) flipped -= group.name else flipped += group.name
-                                    if (query.isBlank()) foldGroup(group.name, rows.size, closing = open)
+                                    if (query.isBlank()) foldGroup(group.name, rowCount, closing = open)
                                 },
                                 onHealthCheck = { onHealthCheck(group.name) },
                                 // Пульт входит на «Прокси» на шапку первой группы: дальше вправо — замер,
@@ -616,14 +606,16 @@ fun ProxyScreen(
                         // Rows are keyed by position: a starred node moving up changes the cards in place
                         // rather than crossfading every row below it (D-359). While the group unrolls or rolls up,
                         // only the rows that can be seen stay in the list ([Fold.rows]).
-                        itemsIndexed(
-                            visibleRows,
+                        items(
+                            count = visibleRowCount,
                             // Its own prefix: "${name}-$i" of a group named "header-a" was the header key of "a-0".
-                            key = { i, _ -> "row-${group.name}-$i" },
-                            contentType = { i, _ ->
-                                if (air == null) null else if (i == visibleRows.lastIndex) AirGroupPart.LastRow else AirGroupPart.Row
+                            key = { i -> "row-${group.name}-$i" },
+                            contentType = { i ->
+                                if (air == null) null else if (i == visibleRowCount - 1) AirGroupPart.LastRow else AirGroupPart.Row
                             },
-                        ) { row, proxies ->
+                        ) { row ->
+                            val firstNode = row * columns
+                            val proxies = group.proxies.subList(firstNode, minOf(firstNode + columns, group.proxies.size))
                             val rowFold = if (query.isBlank()) folds[group.name] else null
                             ProxyRow(
                                 group = group, proxies = proxies, columns = columns, column = column,
