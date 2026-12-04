@@ -30,21 +30,35 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
     private val builder = StaticNotificationModule.notificationBuilder(service)
 
     private val notificationManager = NotificationManagerCompat.from(service)
+    private val running = service.getText(R.string.running).toString()
 
-    private fun update() {
+    private var title = running
+    private var node = running
+    private var posted: Content? = null
+
+    private data class Content(val title: String, val node: String, val speed: String)
+
+    private fun speed(): String {
         val now = Clash.queryTrafficNow()
+        return service.getString(
+            R.string.clash_notification_content,
+            service.formatSpeed(now.uploadBytes()),
+            service.formatSpeed(now.downloadBytes()),
+        )
+    }
+
+    private fun publish(speed: String) {
+        val last = posted
+        if (last != null && last.title == title && last.node == node && last.speed == speed) return
 
         val notification = builder
-            .setSubText(
-                service.getString(
-                    R.string.clash_notification_content,
-                    service.formatSpeed(now.uploadBytes()),
-                    service.formatSpeed(now.downloadBytes()),
-                )
-            )
+            .setContentTitle(title)
+            .setContentText(node)
+            .setSubText(speed)
             .build()
 
         notificationManager.notify(R.id.nf_clash_status, notification)
+        posted = Content(title, node, speed)
     }
 
     override suspend fun run() = coroutineScope {
@@ -76,23 +90,22 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
                     }
                 }
                 profileLoaded.onReceive {
-                    builder.setContentTitle(
-                        StatusProvider.currentProfile ?: service.getText(R.string.running)
-                    )
-                    builder.setContentText(node())
+                    title = StatusProvider.currentProfile ?: running
+                    node = currentNode()
+                    if (shouldUpdate) publish(posted?.speed ?: speed())
                 }
                 selector.onReceive {
-                    builder.setContentText(node())
+                    node = currentNode()
+                    if (shouldUpdate) publish(posted?.speed ?: speed())
                 }
                 if (shouldUpdate) {
                     ticker.onReceive {
-                        update()
+                        publish(speed())
                     }
                 }
             }
         }
     }
 
-    private fun node(): String = StaticNotificationModule.currentNode()
-        .ifEmpty { service.getText(R.string.running).toString() }
+    private fun currentNode(): String = StaticNotificationModule.currentNode().ifEmpty { running }
 }

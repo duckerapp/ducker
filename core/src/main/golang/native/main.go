@@ -57,7 +57,6 @@ func forceGc() {
 	runAsync("forceGc.worker", func() {
 		log.Infoln("[APP] request force GC")
 
-		runtime.GC()
 		debug.FreeOSMemory()
 	})
 }

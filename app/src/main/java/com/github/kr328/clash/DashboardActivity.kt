@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.os.Process
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebResourceRequest
 import android.webkit.WebViewClient
@@ -43,6 +45,24 @@ import java.security.SecureRandom
  */
 class DashboardActivity : ComponentActivity() {
     private var port = 0
+    private var dashboard: WebView? = null
+    @Volatile private var started = false
+
+    override fun onStart() {
+        super.onStart()
+        started = true
+        syncStreams()
+    }
+
+    override fun onStop() {
+        started = false
+        syncStreams()
+        super.onStop()
+    }
+
+    private fun syncStreams() {
+        dashboard?.evaluateJavascript("window.duckerSyncDashboardStreams?.()", null)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +98,7 @@ class DashboardActivity : ComponentActivity() {
             port = savedPort
 
             // Only now: endpoint() may wipe WebView's data, and that must come before WebView starts.
-            val web = webView()
+            val web = webView(savedPort).also { dashboard = it }
 
             frame.addView(web)
 
@@ -103,15 +123,36 @@ class DashboardActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun webView(): WebView = WebView(this).apply {
+    private fun webView(port: Int): WebView = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
+        addJavascriptInterface(object {
+            // Read-only, so the first script can see onStop even while the document is loading.
+            @JavascriptInterface
+            fun isStarted(): Boolean = started
+        }, "DuckerDashboardLifecycle")
 
         // Панель — локальная страница, и уходить с неё внутри нашего окна незачем.
         // Любую внешнюю ссылку отдаём браузеру: в адресе страницы лежит секрет
         // доступа к API ядра, и уносить его на чужой сайт заголовком Referer
         // не нужно.
         webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url
+                if (!request.isForMainFrame || request.method != "GET" ||
+                    url.scheme != "http" || url.host != "127.0.0.1" || url.port != port ||
+                    url.path !in DASHBOARD_ENTRY_PATHS
+                ) return null
+
+                // Install the lifecycle script before any bundle scripts, keeping the controller origin.
+                val html = assets.open("zashboard/index.html").bufferedReader().use { it.readText() }
+                val head = HTML_HEAD.find(html) ?: return null
+                val script = assets.open("ducker/dashboard-streams.js").bufferedReader().use { it.readText() }
+                val at = head.range.last + 1
+                val page = html.substring(0, at) + "<script>" + script + "</script>" + html.substring(at)
+                return WebResourceResponse("text/html", "UTF-8", page.byteInputStream())
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest,
@@ -287,6 +328,8 @@ class DashboardActivity : ComponentActivity() {
     }
 
     companion object {
+        private val DASHBOARD_ENTRY_PATHS = setOf("/ui/", "/ui/index.html")
+        private val HTML_HEAD = Regex("<head(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
         private const val ATTEMPTS = 40
         private const val STEP = 150L
         private const val TIMEOUT = 1000
