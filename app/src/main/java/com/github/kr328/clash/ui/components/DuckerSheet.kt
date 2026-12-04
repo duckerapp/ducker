@@ -146,6 +146,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1062,6 +1065,8 @@ internal fun SheetField(
     named: Boolean = false,
     compact: Boolean = false,
     compactEdit: Boolean = false,
+    passwordVisible: Boolean? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val air = LocalAirPalette.current
     val shape = when {
@@ -1149,8 +1154,13 @@ internal fun SheetField(
                 }),
             singleLine = maxLines == 1,
             maxLines = maxLines,
-            keyboardOptions = if (done != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+            keyboardOptions = when {
+                passwordVisible != null -> KeyboardOptions(keyboardType = KeyboardType.Password)
+                done != null -> KeyboardOptions(imeAction = ImeAction.Done)
+                else -> KeyboardOptions.Default
+            },
             keyboardActions = done ?: KeyboardActions.Default,
+            visualTransformation = if (passwordVisible == false) PasswordVisualTransformation() else VisualTransformation.None,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface)
                 .let { if (machine) it.machine() else if (named) it.named() else it },
             cursorBrush = SolidColor(scheme.onSurface),
@@ -1170,7 +1180,9 @@ internal fun SheetField(
         // long link wrapped anew and jumped (the owner, 01.12).
         val clearShown by animateFloatAsState(if (enabled) 1f else 0f, tween(150), label = "Field clear")
         val clearOff = if (enabled) Modifier else Modifier.clearAndSetSemantics {}
-        if (value.isNotEmpty() && compactEdit) {
+        if (trailing != null) {
+            trailing()
+        } else if (value.isNotEmpty() && compactEdit) {
             Box(
                 Modifier.padding(start = 8.dp).size(24.dp).alpha(clearShown).then(clearOff).clip(CircleShape)
                     .clickable(enabled = enabled, role = Role.Button) { onValue("") },

@@ -11,6 +11,8 @@ import com.github.kr328.clash.service.data.Database
 import com.github.kr328.clash.service.data.Selection
 import com.github.kr328.clash.service.clash.module.configLoadLock
 import com.github.kr328.clash.service.model.Profile
+import com.github.kr328.clash.service.remote.BackupFailure
+import com.github.kr328.clash.service.remote.BackupPreview
 import com.github.kr328.clash.service.remote.IBackupManager
 import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ConfigTemplateStore
@@ -22,12 +24,16 @@ import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.sendBroadcastSelf
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -61,7 +67,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         transfer(path).outputStream().use { BackupCodec.write(it, password, payload) }
     }
 
-    override suspend fun prepareRestore(path: String, password: CharArray): String = onIo(password) {
+    override suspend fun prepareRestore(path: String, password: CharArray): BackupPreview = onIo(password) {
         discardPrepared()
         val payload = transfer(path).inputStream().use { BackupCodec.read(it, password) }
         val token = UUID.randomUUID().toString()
@@ -69,24 +75,26 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         check(dir.mkdirs())
         try {
             BackupFiles(context, dir).stage(payload)
+            currentCoroutineContext().ensureActive()
             prepared = Prepared(token, dir, payload)
-            token
+            BackupPreview(token, payload.createdAt, payload.profiles.size)
         } catch (failure: Throwable) {
             dir.deleteRecursively()
             throw failure
         }
     }
 
-    override suspend fun confirmRestore(token: String): Unit = withContext(Dispatchers.IO) {
+    override suspend fun confirmRestore(token: String): Unit = runBackup {
         requests.withLock {
-            val selected = prepared?.takeIf { it.token == token } ?: error("Restore preflight expired")
+            val selected = prepared?.takeIf { it.token == token } ?: throw BackupFailure.Expired.exception()
             val result = journal.exclusive {
                 val record = start()
                 prepared = null
 
                 try {
                     drain(record.id)
-                    withTimeout(STOP_TIMEOUT_MS) { TunService.stopForBackup() }
+                    withTimeoutOrNull(STOP_TIMEOUT_MS) { TunService.stopForBackup() }
+                        ?: throw BackupFailure.VpnStop.exception()
                     unloadPreview()
                     withContext(NonCancellable) { publish(record, selected) }
                 } finally {
@@ -231,11 +239,30 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         prepared = null
     }
 
-    private suspend fun <T> onIo(password: CharArray, block: suspend () -> T): T = withContext(Dispatchers.IO) {
+    private suspend fun <T> onIo(password: CharArray, block: suspend () -> T): T = try {
+        runBackup { requests.withLock { block() } }
+    } finally {
+        password.fill('\u0000')
+    }
+
+    private suspend fun <T> runBackup(block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try {
-            requests.withLock { block() }
-        } finally {
-            password.fill('\u0000')
+            block()
+        } catch (_: BackupBusyException) {
+            throw BackupFailure.Busy.exception()
+        } catch (failure: BackupException) {
+            throw when (failure.error) {
+                BackupError.InvalidHeader -> BackupFailure.InvalidFile
+                BackupError.UnsupportedVersion -> BackupFailure.Incompatible
+                BackupError.AuthenticationFailed -> BackupFailure.Authentication
+                BackupError.FileTooLarge, BackupError.PayloadTooLarge -> BackupFailure.TooLarge
+                BackupError.InvalidPayload -> BackupFailure.InvalidContents
+                BackupError.PasswordRequired -> BackupFailure.OperationFailed
+            }.exception()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            throw if (BackupFailure.from(failure) != null) failure else BackupFailure.OperationFailed.exception()
         }
     }
 

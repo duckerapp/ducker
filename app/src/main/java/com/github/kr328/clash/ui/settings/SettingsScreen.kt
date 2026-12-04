@@ -296,6 +296,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     active: Boolean = true,
     modifier: Modifier = Modifier,
+    backup: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val tv = LocalTv.current
     var destination by rememberSaveable { mutableStateOf(SettingsPage.Appearance.name) }
@@ -423,6 +424,16 @@ fun SettingsScreen(
                                     subtitle = if (compact) null else stringResource(R.string.settings_privacy_summary),
                                     icon = Symbols.ShieldLock, compact = compact,
                                     onClick = { navigate(SettingsPage.Privacy) },
+                                )
+                            }
+                        }
+                        if (!tv && backup != null) item(key = "backup") {
+                            SettingsNavigationGroup(title = null, compact = compact) {
+                                SettingsNavigationRow(
+                                    title = stringResource(R.string.backup_title),
+                                    icon = Symbols.FileDownload,
+                                    compact = compact,
+                                    onClick = { navigate(SettingsPage.Backup) },
                                 )
                             }
                         }
@@ -783,6 +794,9 @@ fun SettingsScreen(
                                 compact = compact, destinationIcon = Symbols.OpenInNew,
                             )
                         }))
+                    }
+                    SettingsPage.Backup -> if (!tv && backup != null) {
+                        item(key = "backup-actions") { backup(compact) }
                     }
                     SettingsPage.Project -> {
                         projectSupportItems(compact = compact, onLink = onLink, onMail = onMail)
@@ -1719,6 +1733,7 @@ private enum class SettingsPage(@StringRes val title: Int) {
     Appearance(R.string.settings_appearance),
     Connection(R.string.section_connection),
     Privacy(R.string.section_privacy),
+    Backup(R.string.backup_title),
     Help(R.string.settings_help),
     Project(R.string.settings_project),
     About(R.string.settings_about),

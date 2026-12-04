@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Cadangan</string>
+    <string name="backup_create">Buat cadangan</string>
+    <string name="backup_import">Pulihkan dari cadangan</string>
+    <string name="backup_intro">Simpan profil dan pengaturan dalam berkas .ducker terenkripsi.</string>
+    <string name="backup_password">Kata sandi</string>
+    <string name="backup_repeat_password">Ulangi kata sandi</string>
+    <string name="backup_show_password">Tampilkan</string>
+    <string name="backup_hide_password">Sembunyikan</string>
+    <string name="backup_password_hint">Simpan kata sandi ini. Anda memerlukannya untuk memulihkan cadangan.</string>
+    <string name="backup_choose_location">Pilih lokasi</string>
+    <string name="backup_check">Periksa cadangan</string>
+    <string name="backup_exporting">Membuat cadangan…</string>
+    <string name="backup_checking">Memeriksa berkas…</string>
+    <string name="backup_canceling">Membatalkan…</string>
+    <string name="backup_restoring">Memulihkan cadangan…</string>
+    <string name="backup_preview">Pulihkan cadangan ini?</string>
+    <string name="backup_summary">Tanggal dibuat: %1$s\nJumlah profil: %2$s</string>
+    <string name="backup_replace_warning">Profil saat ini dan pengaturan yang ada di cadangan akan diganti.</string>
+    <string name="backup_vpn_warning">Koneksi VPN yang aktif akan terputus. Anda dapat menyambung kembali setelah pemulihan.</string>
+    <string name="backup_hwid_warning">Ponsel ini tetap memakai ID perangkat (HWID) sendiri. Penyedia dapat membatasi jumlah perangkat.</string>
+    <string name="backup_replace">Ganti dan pulihkan</string>
+    <string name="backup_saved">Cadangan tersimpan.</string>
+    <string name="backup_restored">Profil dan pengaturan telah dipulihkan. Anda dapat menyambung dari Beranda.</string>
+    <string name="backup_enter_password">Masukkan kata sandi.</string>
+    <string name="backup_password_mismatch">Kata sandi tidak cocok.</string>
+    <string name="backup_auth_failed">Kata sandi salah atau berkas rusak.</string>
+    <string name="backup_invalid_file">Pilih berkas cadangan Ducker yang valid.</string>
+    <string name="backup_incompatible">Versi Ducker ini tidak dapat membuka cadangan. Coba versi yang lebih baru.</string>
+    <string name="backup_too_large">Cadangan terlalu besar.</string>
+    <string name="backup_invalid_contents">Cadangan berisi profil atau pengaturan yang tidak valid. Pilih cadangan lain.</string>
+    <string name="backup_read_failed">Berkas tidak dapat dibaca. Pilih kembali berkas ini atau pilih cadangan lain.</string>
+    <string name="backup_write_failed">Berkas tidak dapat disimpan. Coba lokasi lain.</string>
+    <string name="backup_no_picker">Pemilih berkas Android tidak tersedia.</string>
+    <string name="backup_busy">Operasi cadangan lain sedang berlangsung. Coba lagi sebentar.</string>
+    <string name="backup_expired">Cadangan yang diperiksa sudah kedaluwarsa. Pilih berkas dan periksa kembali.</string>
+    <string name="backup_vpn_stop_failed">VPN tidak dapat dihentikan. Putuskan koneksi, lalu coba lagi.</string>
+    <string name="backup_failed">Operasi cadangan gagal. Coba lagi.</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">نسخة احتياطية</string>
+    <string name="backup_create">إنشاء نسخة احتياطية</string>
+    <string name="backup_import">الاستعادة من نسخة احتياطية</string>
+    <string name="backup_intro">احفظ ملفات التعريف والإعدادات في ملف .ducker مشفّر.</string>
+    <string name="backup_password">كلمة المرور</string>
+    <string name="backup_repeat_password">أعد إدخال كلمة المرور</string>
+    <string name="backup_show_password">إظهار</string>
+    <string name="backup_hide_password">إخفاء</string>
+    <string name="backup_password_hint">احتفظ بكلمة المرور هذه. ستحتاج إليها لاستعادة النسخة الاحتياطية.</string>
+    <string name="backup_choose_location">اختيار مكان الحفظ</string>
+    <string name="backup_check">فحص النسخة الاحتياطية</string>
+    <string name="backup_exporting">جارٍ إنشاء النسخة الاحتياطية…</string>
+    <string name="backup_checking">جارٍ فحص الملف…</string>
+    <string name="backup_canceling">جارٍ الإلغاء…</string>
+    <string name="backup_restoring">جارٍ الاستعادة…</string>
+    <string name="backup_preview">استعادة هذه النسخة الاحتياطية؟</string>
+    <string name="backup_summary">تاريخ الإنشاء: %1$s\nعدد ملفات التعريف: %2$s</string>
+    <string name="backup_replace_warning">ستُستبدل ملفات التعريف الحالية والإعدادات المضمّنة في النسخة الاحتياطية.</string>
+    <string name="backup_vpn_warning">سينقطع اتصال VPN النشط. يمكنك إعادة الاتصال بعد الاستعادة.</string>
+    <string name="backup_hwid_warning">يحتفظ هذا الهاتف بمعرّف الجهاز (HWID) الخاص به. قد يحدّ مزوّد الخدمة من عدد الأجهزة.</string>
+    <string name="backup_replace">الاستبدال والاستعادة</string>
+    <string name="backup_saved">تم حفظ النسخة الاحتياطية.</string>
+    <string name="backup_restored">تمت استعادة ملفات التعريف والإعدادات. يمكنك الاتصال من الشاشة الرئيسية.</string>
+    <string name="backup_enter_password">أدخل كلمة مرور.</string>
+    <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="backup_auth_failed">كلمة المرور خاطئة أو الملف تالف.</string>
+    <string name="backup_invalid_file">اختر ملف نسخة احتياطية صالحًا لتطبيق Ducker.</string>
+    <string name="backup_incompatible">لا يمكن لهذا الإصدار من Ducker فتح النسخة الاحتياطية. جرّب إصدارًا أحدث.</string>
+    <string name="backup_too_large">النسخة الاحتياطية كبيرة جدًا.</string>
+    <string name="backup_invalid_contents">تحتوي النسخة الاحتياطية على ملفات تعريف أو إعدادات غير صالحة. اختر نسخة أخرى.</string>
+    <string name="backup_read_failed">تعذّرت قراءة الملف. اختره مرة أخرى أو اختر نسخة احتياطية أخرى.</string>
+    <string name="backup_write_failed">تعذّر حفظ الملف. جرّب مكانًا آخر.</string>
+    <string name="backup_no_picker">منتقي الملفات في Android غير متاح.</string>
+    <string name="backup_busy">هناك عملية نسخ احتياطي أخرى قيد التنفيذ. أعد المحاولة بعد قليل.</string>
+    <string name="backup_expired">انتهت صلاحية النسخة التي تم فحصها. اختر الملف وأعد فحصه.</string>
+    <string name="backup_vpn_stop_failed">تعذّر إيقاف VPN. اقطع الاتصال وحاول مجددًا.</string>
+    <string name="backup_failed">فشلت عملية النسخ الاحتياطي. حاول مجددًا.</string>
+</resources>

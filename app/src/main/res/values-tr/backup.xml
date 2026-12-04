@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Yedekleme</string>
+    <string name="backup_create">Yedek oluştur</string>
+    <string name="backup_import">Yedekten geri yükle</string>
+    <string name="backup_intro">Profillerinizi ve ayarlarınızı şifreli bir .ducker dosyasına kaydedin.</string>
+    <string name="backup_password">Parola</string>
+    <string name="backup_repeat_password">Parolayı tekrar girin</string>
+    <string name="backup_show_password">Göster</string>
+    <string name="backup_hide_password">Gizle</string>
+    <string name="backup_password_hint">Bu parolayı saklayın. Yedeği geri yüklemek için gerekli olacak.</string>
+    <string name="backup_choose_location">Konum seç</string>
+    <string name="backup_check">Yedeği doğrula</string>
+    <string name="backup_exporting">Yedek oluşturuluyor…</string>
+    <string name="backup_checking">Dosya doğrulanıyor…</string>
+    <string name="backup_canceling">İptal ediliyor…</string>
+    <string name="backup_restoring">Yedek geri yükleniyor…</string>
+    <string name="backup_preview">Bu yedek geri yüklensin mi?</string>
+    <string name="backup_summary">Oluşturulma tarihi: %1$s\nProfil sayısı: %2$s</string>
+    <string name="backup_replace_warning">Mevcut profiller ve yedekte yer alan ayarlar değiştirilecek.</string>
+    <string name="backup_vpn_warning">Etkin VPN bağlantısı kesilecek. Geri yüklemeden sonra tekrar bağlanabilirsiniz.</string>
+    <string name="backup_hwid_warning">Bu telefon kendi cihaz kimliğini (HWID) korur. Sağlayıcınız cihaz sayısını sınırlayabilir.</string>
+    <string name="backup_replace">Değiştir ve geri yükle</string>
+    <string name="backup_saved">Yedek kaydedildi.</string>
+    <string name="backup_restored">Profiller ve ayarlar geri yüklendi. Ana ekrandan bağlanabilirsiniz.</string>
+    <string name="backup_enter_password">Bir parola girin.</string>
+    <string name="backup_password_mismatch">Parolalar eşleşmiyor.</string>
+    <string name="backup_auth_failed">Parola yanlış veya dosya bozuk.</string>
+    <string name="backup_invalid_file">Geçerli bir Ducker yedek dosyası seçin.</string>
+    <string name="backup_incompatible">Bu Ducker sürümü yedeği açamıyor. Daha yeni bir sürüm deneyin.</string>
+    <string name="backup_too_large">Yedek dosyası çok büyük.</string>
+    <string name="backup_invalid_contents">Yedek geçersiz profiller veya ayarlar içeriyor. Başka bir yedek seçin.</string>
+    <string name="backup_read_failed">Dosya okunamadı. Yeniden seçin veya başka bir yedek kullanın.</string>
+    <string name="backup_write_failed">Dosya kaydedilemedi. Başka bir konum deneyin.</string>
+    <string name="backup_no_picker">Android dosya seçici kullanılamıyor.</string>
+    <string name="backup_busy">Başka bir yedekleme işlemi sürüyor. Biraz sonra tekrar deneyin.</string>
+    <string name="backup_expired">Doğrulanan yedeğin süresi doldu. Dosyayı seçip yeniden doğrulayın.</string>
+    <string name="backup_vpn_stop_failed">VPN durdurulamadı. Bağlantıyı kesin ve yeniden deneyin.</string>
+    <string name="backup_failed">Yedekleme işlemi başarısız oldu. Tekrar deneyin.</string>
+</resources>

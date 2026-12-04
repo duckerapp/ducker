@@ -40,6 +40,8 @@ internal class BackupException(val error: BackupError, val field: String? = null
     if (field == null) error.name else "${error.name} ($field)",
 )
 
+const val MAX_BACKUP_FILE_BYTES = 16 * 1024 * 1024
+
 /**
  * DKB1 header (40 bytes): magic, KDF ID, cipher ID, compression ID, reserved byte,
  * big-endian iteration count, 16-byte salt, 12-byte nonce. The body is a GZIP JSON v1
@@ -52,7 +54,7 @@ internal object BackupCodec {
     const val WRITE_ITERATIONS = 600_000
     const val MIN_ITERATIONS = 100_000
     const val MAX_ITERATIONS = 2_000_000
-    const val MAX_FILE_BYTES = 16 * 1024 * 1024
+    const val MAX_FILE_BYTES = MAX_BACKUP_FILE_BYTES
     const val MAX_JSON_BYTES = 32 * 1024 * 1024
 
     private const val HEADER_BYTES = 40

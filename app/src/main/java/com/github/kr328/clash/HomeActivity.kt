@@ -28,6 +28,7 @@ import com.github.kr328.clash.ui.components.GlassTuningPanel
 import com.github.kr328.clash.ui.components.LocalGlassTuning
 import com.github.kr328.clash.ui.components.GlassStyle
 import com.github.kr328.clash.ui.components.Symbols
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -161,6 +162,9 @@ import com.github.kr328.clash.ui.home.HomeViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.mutableStateOf
 import com.github.kr328.clash.ui.proxy.ProxyScreen
+import com.github.kr328.clash.ui.settings.BackupActions
+import com.github.kr328.clash.ui.settings.BackupDialogs
+import com.github.kr328.clash.ui.settings.BackupViewModel
 import com.github.kr328.clash.ui.settings.SettingsScreen
 import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.ui.settings.SettingsViewModel
@@ -256,6 +260,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     private val proxyViewModel: ProxyViewModel by viewModels()
     private val subscriptionsViewModel: SubscriptionsViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
+    private val backupViewModel: BackupViewModel by viewModels()
     private val probeViewModel: ProbeViewModel by viewModels()
     private val connectionsViewModel: ConnectionsViewModel by viewModels()
     private val shareViewModel: ShareViewModel by viewModels()
@@ -318,6 +323,32 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     /** «Файл» в окне добавления подписки: любой тип — у `.yaml` на телефоне часто нет своего. */
     private val pickSubscriptionFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) subscriptionsViewModel.addFile(this, uri)
+    }
+
+    private val pickBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        backupViewModel.sourceChosen(uri)
+    }
+
+    private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        backupViewModel.destinationChosen(uri)
+    }
+
+    private fun chooseBackup() {
+        if (!backupViewModel.startImport()) return
+        try {
+            pickBackup.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            backupViewModel.pickerUnavailable()
+        }
+    }
+
+    private fun submitBackupPassword() {
+        val name = backupViewModel.submitPassword() ?: return
+        try {
+            createBackup.launch(name)
+        } catch (_: ActivityNotFoundException) {
+            backupViewModel.pickerUnavailable()
+        }
     }
 
     /** Журнал сохраняется туда, куда укажет человек: своей папки у приложения нет. */
@@ -1517,6 +1548,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     ) {
                         // Settings keep their lighter weight-500 symbols, shared controls too (D-611).
                         CompositionLocalProvider(LocalPlainIcons provides true) {
+                            val backupState by backupViewModel.state.collectAsState()
                             SettingsScreen(
                                 state = settingsState,
                                 onTheme = { settingsViewModel.setTheme(this@HomeActivity, it) },
@@ -1596,7 +1628,16 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 active = showSettings && !showApps && !showLogs && !showProbe,
                                 onBack = closeSettings,
                                 modifier = layerModifier(listInsets),
+                                backup = if (tv) null else { compact ->
+                                    BackupActions(
+                                        state = backupState,
+                                        compact = compact,
+                                        onExport = { guard(R.string.backup_create) { backupViewModel.startExport() } },
+                                        onImport = ::chooseBackup,
+                                    )
+                                },
                             )
+                            if (!tv) BackupDialogs(backupState, backupViewModel, state.running, ::submitBackupPassword)
                         }
                     }
 

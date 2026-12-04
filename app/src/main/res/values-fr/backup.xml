@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_create">Créer une sauvegarde</string>
+    <string name="backup_import">Restaurer une sauvegarde</string>
+    <string name="backup_intro">Enregistrez vos profils et réglages dans un fichier .ducker chiffré.</string>
+    <string name="backup_password">Mot de passe</string>
+    <string name="backup_repeat_password">Répétez le mot de passe</string>
+    <string name="backup_show_password">Afficher</string>
+    <string name="backup_hide_password">Masquer</string>
+    <string name="backup_password_hint">Conservez ce mot de passe. Il sera nécessaire pour restaurer la sauvegarde.</string>
+    <string name="backup_choose_location">Choisir un emplacement</string>
+    <string name="backup_check">Vérifier la sauvegarde</string>
+    <string name="backup_exporting">Création de la sauvegarde…</string>
+    <string name="backup_checking">Vérification du fichier…</string>
+    <string name="backup_canceling">Annulation…</string>
+    <string name="backup_restoring">Restauration en cours…</string>
+    <string name="backup_preview">Restaurer cette sauvegarde ?</string>
+    <string name="backup_summary">Date de création : %1$s\nProfils : %2$s</string>
+    <string name="backup_replace_warning">Les profils actuels et les réglages inclus dans la sauvegarde seront remplacés.</string>
+    <string name="backup_vpn_warning">La connexion VPN active sera coupée. Vous pourrez vous reconnecter après la restauration.</string>
+    <string name="backup_hwid_warning">Ce téléphone conserve son identifiant (HWID). Votre fournisseur peut limiter le nombre d’appareils.</string>
+    <string name="backup_replace">Remplacer et restaurer</string>
+    <string name="backup_saved">Sauvegarde enregistrée.</string>
+    <string name="backup_restored">Profils et réglages restaurés. Vous pouvez vous connecter depuis l’accueil.</string>
+    <string name="backup_enter_password">Saisissez un mot de passe.</string>
+    <string name="backup_password_mismatch">Les mots de passe ne correspondent pas.</string>
+    <string name="backup_auth_failed">Mot de passe incorrect ou fichier endommagé.</string>
+    <string name="backup_invalid_file">Choisissez un fichier de sauvegarde Ducker valide.</string>
+    <string name="backup_incompatible">Cette version de Ducker ne peut pas ouvrir la sauvegarde. Essayez une version plus récente.</string>
+    <string name="backup_too_large">La sauvegarde est trop volumineuse.</string>
+    <string name="backup_invalid_contents">La sauvegarde contient des profils ou des réglages non valides. Choisissez une autre sauvegarde.</string>
+    <string name="backup_read_failed">Impossible de lire ce fichier. Sélectionnez-le de nouveau ou choisissez une autre sauvegarde.</string>
+    <string name="backup_write_failed">Impossible d’enregistrer le fichier. Essayez un autre emplacement.</string>
+    <string name="backup_no_picker">Le sélecteur de fichiers Android est indisponible.</string>
+    <string name="backup_busy">Une autre opération de sauvegarde est en cours. Réessayez dans un instant.</string>
+    <string name="backup_expired">La sauvegarde vérifiée a expiré. Sélectionnez le fichier et vérifiez-le de nouveau.</string>
+    <string name="backup_vpn_stop_failed">Impossible d’arrêter le VPN. Déconnectez-le et réessayez.</string>
+    <string name="backup_failed">L’opération de sauvegarde a échoué. Réessayez.</string>
+</resources>

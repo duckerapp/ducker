@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Sao lưu</string>
+    <string name="backup_create">Tạo bản sao lưu</string>
+    <string name="backup_import">Khôi phục từ bản sao lưu</string>
+    <string name="backup_intro">Lưu hồ sơ và cài đặt vào tệp .ducker được mã hóa.</string>
+    <string name="backup_password">Mật khẩu</string>
+    <string name="backup_repeat_password">Nhập lại mật khẩu</string>
+    <string name="backup_show_password">Hiện</string>
+    <string name="backup_hide_password">Ẩn</string>
+    <string name="backup_password_hint">Hãy lưu mật khẩu này. Bạn sẽ cần mật khẩu để khôi phục bản sao lưu.</string>
+    <string name="backup_choose_location">Chọn nơi lưu</string>
+    <string name="backup_check">Kiểm tra bản sao lưu</string>
+    <string name="backup_exporting">Đang tạo bản sao lưu…</string>
+    <string name="backup_checking">Đang kiểm tra tệp…</string>
+    <string name="backup_canceling">Đang hủy…</string>
+    <string name="backup_restoring">Đang khôi phục…</string>
+    <string name="backup_preview">Khôi phục bản sao lưu này?</string>
+    <string name="backup_summary">Ngày tạo: %1$s\nSố hồ sơ: %2$s</string>
+    <string name="backup_replace_warning">Các hồ sơ hiện tại và cài đặt có trong bản sao lưu sẽ bị thay thế.</string>
+    <string name="backup_vpn_warning">Kết nối VPN đang hoạt động sẽ ngắt. Bạn có thể kết nối lại sau khi khôi phục.</string>
+    <string name="backup_hwid_warning">Điện thoại này giữ mã thiết bị (HWID) riêng. Nhà cung cấp có thể giới hạn số thiết bị.</string>
+    <string name="backup_replace">Thay thế và khôi phục</string>
+    <string name="backup_saved">Đã lưu bản sao lưu.</string>
+    <string name="backup_restored">Đã khôi phục hồ sơ và cài đặt. Bạn có thể kết nối từ màn hình chính.</string>
+    <string name="backup_enter_password">Nhập mật khẩu.</string>
+    <string name="backup_password_mismatch">Mật khẩu không khớp.</string>
+    <string name="backup_auth_failed">Mật khẩu sai hoặc tệp bị hỏng.</string>
+    <string name="backup_invalid_file">Chọn tệp sao lưu Ducker hợp lệ.</string>
+    <string name="backup_incompatible">Phiên bản Ducker này không mở được bản sao lưu. Hãy thử phiên bản mới hơn.</string>
+    <string name="backup_too_large">Bản sao lưu quá lớn.</string>
+    <string name="backup_invalid_contents">Bản sao lưu chứa hồ sơ hoặc cài đặt không hợp lệ. Hãy chọn bản khác.</string>
+    <string name="backup_read_failed">Không đọc được tệp. Hãy chọn lại tệp hoặc chọn bản sao lưu khác.</string>
+    <string name="backup_write_failed">Không lưu được tệp. Hãy thử vị trí khác.</string>
+    <string name="backup_no_picker">Trình chọn tệp của Android không khả dụng.</string>
+    <string name="backup_busy">Một thao tác sao lưu khác đang chạy. Hãy thử lại sau ít phút.</string>
+    <string name="backup_expired">Bản sao lưu đã kiểm tra hết hiệu lực. Hãy chọn tệp và kiểm tra lại.</string>
+    <string name="backup_vpn_stop_failed">Không thể dừng VPN. Hãy ngắt kết nối rồi thử lại.</string>
+    <string name="backup_failed">Thao tác sao lưu thất bại. Hãy thử lại.</string>
+</resources>
