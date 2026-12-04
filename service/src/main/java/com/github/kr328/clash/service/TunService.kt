@@ -22,6 +22,8 @@ import com.github.kr328.clash.service.clash.clashRuntime
 import com.github.kr328.clash.service.clash.module.*
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.ProfileNetwork
+import com.github.kr328.clash.service.backup.BackupRuntime
+import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.service.util.Cidr
 import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.service.util.PackageFilter
@@ -46,6 +48,8 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         get() = this
 
     private var reason: String? = null
+    private var ownsTunnel = false
+    private val tunnelClosed = CompletableDeferred<Unit>()
 
     /** С каким режимом блокировки собран текущий туннель. */
     private var lockdownApplied = false
@@ -264,9 +268,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     override fun onCreate() {
         super.onCreate()
 
-        if (StatusProvider.serviceRunning)
+        if (StatusProvider.serviceRunning || !BackupRuntime.serviceReady(this))
             return stopSelf()
 
+        ownsTunnel = true
+        tunnels.add(this)
         StatusProvider.serviceRunning = true
         createdAt = SystemClock.elapsedRealtime()
 
@@ -306,6 +312,9 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!ownsTunnel) return START_NOT_STICKY
+        if (!BackupRuntime.serviceReady(this)) return START_NOT_STICKY
+
         // The receiver and this both run on the main thread, so a start after a stop always sees it. stopSelf() takes
         // back what the start asked of Android, and onDestroy brings up the next instance. A runtime that ends by
         // itself sets [stopping] on its own thread: a start just before that joins this instance and hears its stop
@@ -329,6 +338,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     }
 
     override fun onDestroy() {
+        if (!ownsTunnel) {
+            super.onDestroy()
+            return
+        }
+
         stopping = true
         // Not registered when onCreate found another instance running.
         runCatching { unregisterReceiver(stopReceiver) }
@@ -336,7 +350,15 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         // Off the main thread: the stop waits for a tunnel swap or a socket protect in flight, and Android counted
         // that against the service (1.2). The owner keeps a late one off the next instance's tunnel.
         val owner = tunOwner
-        Thread({ TunModule.requestStop(owner) }, "TunService stop").start()
+        Thread({
+            try {
+                TunModule.requestStop(owner)
+                tunnelClosed.complete(Unit)
+            } catch (failure: Throwable) {
+                tunnelClosed.completeExceptionally(failure)
+                throw failure
+            }
+        }, "TunService stop").start()
 
         StatusProvider.serviceRunning = false
 
@@ -362,12 +384,17 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         Log.i("TunService destroyed: ${reason ?: "successfully"}")
 
         // Allowed from the background: the prepared VPN app may start its service (F-113).
-        if (restartWanted && !revoked) {
+        if (restartWanted && !revoked && BackupRuntime.serviceReady(this)) {
             Log.i("Started while going down: starting again")
 
             startForegroundServiceCompat(TunService::class.intent)
         }
 
+        Global.launch(Dispatchers.Main.immediate) {
+            this@TunService.coroutineContext.job.join()
+            runCatching { tunnelClosed.await() }
+            tunnels.remove(this@TunService)
+        }
         super.onDestroy()
     }
 
@@ -677,6 +704,24 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     }
 
     companion object {
+        // Main-thread ownership includes services whose destruction has begun but whose runtime is still closing.
+        private val tunnels = LinkedHashSet<TunService>()
+
+        internal suspend fun stopForBackup() {
+            val closing = withContext(Dispatchers.Main.immediate) {
+                tunnels.toList().onEach {
+                    it.stopping = true
+                    it.restartWanted = false
+                    it.stops.trySend(Unit)
+                    it.stopSelf()
+                }
+            }
+            closing.forEach {
+                it.coroutineContext.job.join()
+                it.tunnelClosed.await()
+            }
+        }
+
         private const val STOP_WAIT_MS = 3_000L
 
         /** A cold start of `:background`, a database extraction after an update included, with room to spare. */

@@ -12,8 +12,8 @@ import java.util.UUID
  * профиля — тот пересоздаётся при каждом обновлении подписки, а правила должны его пережить.
  * Пишет экран в процессе приложения, читает служба перед загрузкой профиля.
  */
-class UserRulesStore(context: Context) {
-    private val dir = context.filesDir.resolve("user-rules")
+class UserRulesStore internal constructor(private val dir: File) {
+    constructor(context: Context) : this(context.filesDir.resolve("user-rules"))
 
     fun read(uuid: UUID): List<UserRule> = runCatching {
         json.decodeFromString(serializer, file(uuid).readText())
@@ -35,7 +35,7 @@ class UserRulesStore(context: Context) {
         val temp = File(dir, "$uuid.json.tmp")
 
         temp.writeText(json.encodeToString(serializer, rules))
-        temp.renameTo(file(uuid))
+        check(temp.renameTo(file(uuid))) { "Could not publish profile settings" }
     }
 
     fun delete(uuid: UUID) {

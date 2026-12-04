@@ -2,11 +2,14 @@ package com.github.kr328.clash.ui.apps
 
 import android.Manifest.permission.INTERNET
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupBusyException
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Process
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.cancelChildren
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.core.model.ProfileNetwork
@@ -92,67 +95,85 @@ class AppsViewModel : ViewModel() {
     /** Кого решает конфиг, а не галочка. Зависит от режима и профиля, но не от отметок. */
     private var locked: Set<String> = emptySet()
     private var lockedFor: AccessControlMode? = null
+    private var backupGeneration = ""
+
+    fun discardRestoredState(context: Context) {
+        viewModelScope.coroutineContext.cancelChildren()
+        _state.value = AppsState()
+        subscription = null
+        load(context)
+    }
 
     fun load(context: Context) {
         viewModelScope.launch {
-            val store = withContext(Dispatchers.IO) { ServiceStore(context) }
-
-            val (stored, packages) = withContext(Dispatchers.IO) {
-                store.accessControlMode to store.accessControlPackages.toSet()
+            try {
+                BackupRuntime.uiFileOperation(context) { loadState(context) }
+            } catch (_: BackupBusyException) {
+                // The replacement refreshes the app filter once both stores are ready.
             }
-            val uuid = withContext(Dispatchers.IO) { store.activeProfile }
-
-            // Режима «Все» на экране нет (D-139): это «Без VPN» без отметок. Список, оставшийся
-            // от прежнего выбора, при «Все» не действовал — отметить его значило бы включить молча.
-            val wasAll = stored == AccessControlMode.AcceptAll
-            val mode = if (wasAll) AccessControlMode.DenySelected else stored
-            val selected = if (wasAll) emptySet() else packages
-
-            saved = selected
-            savedMode = mode
-
-            // Режим — сразу: список приложений собирается заметно дольше.
-            _state.update { it.copy(mode = mode, selected = selected) }
-
-            all = withContext(Dispatchers.IO) { loadApps(context) }
-
-            // Списки из профиля: их читает служба, а файл профиля разбирает ядро.
-            // Если служба не поднята, считаем, что ограничений нет, — экран всё равно
-            // покажет только выбор человека.
-            profile = runCatching { withClash { queryProfileNetwork(null) } }
-                .getOrDefault(ProfileNetwork())
-            // The same reading as the service's (D-473): the lock from the last download, the reversals, the rules.
-            val (providerLock, changes) = withContext(Dispatchers.IO) {
-                uuid?.let { ConfigAppsStore(context).let { store -> store.locked(it) to store.changes(it) } }
-                    ?: (true to PackageFilter.Changes())
-            }
-            val reversed = changes.reversed
-
-            subscription = uuid
-            savedReversed = reversed
-            ruled = changes.ruled.intersect(PackageFilter.listed(profile))
-            reversible = if (providerLock) emptySet() else PackageFilter.listed(profile) - ruled
-            lockedFor = null
-
-            _state.update {
-                it.copy(
-                    loading = false,
-                    mode = mode,
-                    selected = selected,
-                    total = all.size,
-                    profileExcluded = profile.excludePackage.size,
-                    profileIncluded = profile.includePackage.size,
-                    profileInstalled = all.count {
-                        it.packageName in profile.excludePackage ||
-                            it.packageName in profile.includePackage
-                    },
-                    reversed = reversed,
-                    providerLock = providerLock,
-                )
-            }
-
-            refilter(resort = true)
         }
+    }
+
+    private suspend fun loadState(context: Context) {
+        val currentGeneration = BackupRuntime.generation(context)
+        val store = withContext(Dispatchers.IO) { ServiceStore(context) }
+
+        val (stored, packages) = withContext(Dispatchers.IO) {
+            store.accessControlMode to store.accessControlPackages.toSet()
+        }
+        val uuid = withContext(Dispatchers.IO) { store.activeProfile }
+
+        // Режима «Все» на экране нет (D-139): это «Без VPN» без отметок. Список, оставшийся
+        // от прежнего выбора, при «Все» не действовал — отметить его значило бы включить молча.
+        val wasAll = stored == AccessControlMode.AcceptAll
+        val mode = if (wasAll) AccessControlMode.DenySelected else stored
+        val selected = if (wasAll) emptySet() else packages
+
+        saved = selected
+        savedMode = mode
+
+        // Режим — сразу: список приложений собирается заметно дольше.
+        _state.update { it.copy(mode = mode, selected = selected) }
+
+        all = withContext(Dispatchers.IO) { loadApps(context) }
+
+        // Списки из профиля: их читает служба, а файл профиля разбирает ядро.
+        // Если служба не поднята, считаем, что ограничений нет, — экран всё равно
+        // покажет только выбор человека.
+        profile = runCatching { withClash { queryProfileNetwork(null) } }
+            .getOrDefault(ProfileNetwork())
+        // The same reading as the service's (D-473): the lock from the last download, the reversals, the rules.
+        val (providerLock, changes) = withContext(Dispatchers.IO) {
+            uuid?.let { ConfigAppsStore(context).let { store -> store.locked(it) to store.changes(it) } }
+                ?: (true to PackageFilter.Changes())
+        }
+        val reversed = changes.reversed
+
+        subscription = uuid
+        savedReversed = reversed
+        ruled = changes.ruled.intersect(PackageFilter.listed(profile))
+        reversible = if (providerLock) emptySet() else PackageFilter.listed(profile) - ruled
+        lockedFor = null
+
+        _state.update {
+            it.copy(
+                loading = false,
+                mode = mode,
+                selected = selected,
+                total = all.size,
+                profileExcluded = profile.excludePackage.size,
+                profileIncluded = profile.includePackage.size,
+                profileInstalled = all.count {
+                    it.packageName in profile.excludePackage ||
+                        it.packageName in profile.includePackage
+                },
+                reversed = reversed,
+                providerLock = providerLock,
+            )
+        }
+
+        backupGeneration = currentGeneration
+        refilter(resort = true)
     }
 
     fun setMode(mode: AccessControlMode) {
@@ -216,9 +237,18 @@ class AppsViewModel : ViewModel() {
      * не меняется.
      */
     suspend fun save(context: Context): Boolean = withContext(Dispatchers.IO) {
+        try {
+            BackupRuntime.uiFileOperation(context) { saveState(context) }
+        } catch (_: BackupBusyException) {
+            false
+        }
+    }
+
+    private fun saveState(context: Context): Boolean {
+        if (backupGeneration != BackupRuntime.generation(context)) return false
         val store = ServiceStore(context)
         val current = _state.value
-        val mode = current.mode ?: return@withContext false
+        val mode = current.mode ?: return false
 
         // С прежним «Все» сравниваем как с «Без VPN» без отметок: для туннеля это одно и то же,
         // перезапускать его незачем.
@@ -232,7 +262,7 @@ class AppsViewModel : ViewModel() {
         savedMode = mode
         savedReversed = current.reversed
 
-        changed
+        return changed
     }
 
     /**

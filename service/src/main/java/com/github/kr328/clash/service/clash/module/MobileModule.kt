@@ -590,9 +590,9 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
             val main = if (StatusProvider.serviceRunning) mainGroup() else null
             val now = main?.let { runCatching { Clash.queryGroup(it, ProxySort.Default).now }.getOrNull() }.orEmpty()
 
-            store.mobileBackProfile = active
             store.mobileBackGroup = if (now.isEmpty()) "" else main.orEmpty()
             store.mobileBackNode = now
+            store.mobileBackProfile = active
         }
 
         /** With the VPN off the system's own network is the phone's network. */

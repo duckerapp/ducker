@@ -1,6 +1,9 @@
 package com.github.kr328.clash.ui.subscriptions
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
+import com.github.kr328.clash.service.backup.BackupBusyException
+import kotlinx.coroutines.cancelChildren
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import java.util.concurrent.TimeUnit
@@ -241,60 +244,75 @@ class SubscriptionsViewModel : ViewModel() {
     /** The latest [refresh]: an older one that ends after it, a list read before a delete, is dropped. */
     private var refreshes = 0
 
+    fun discardRestoredState() {
+        viewModelScope.coroutineContext.cancelChildren()
+        refreshes++
+        manual = emptyList()
+        updateSince = 0L
+        errorSince = 0L
+        _state.value = SubscriptionsState()
+    }
+
     fun refresh(context: Context) {
         viewModelScope.launch {
             val generation = ++refreshes
-            withContext(Dispatchers.IO) {
-                val order = AppStore(context).profileOrder
-                val favorites = SettingsStore(context).favoriteProfiles
-                    .mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
-                val all = runCatching { withProfile { queryAll() } }
-                val read = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
-                val outOfSpace = all.isFailure && context.outOfSpace
-                val profiles = read.shown(favorites)
+            try {
+                BackupRuntime.uiFileOperation(context) { refresh(context, generation) }
+            } catch (_: BackupBusyException) {
+                // Publication broadcasts the generation after both owners have finished.
+            }
+        }
+    }
 
-                val sendHwid = ServiceStore(context).sendHwid
-                val listed = profiles.mapTo(HashSet()) { it.uuid.toString() }
-                val announcements = AnnouncementStore.read(context).filter { it.profile in listed }
-                val seen = seenOf(AppStore(context).announcementsSeen)
-                val rules = UserRulesStore(context)
-                val counts = profiles.associate { it.uuid to rules.read(it.uuid).size }
-                val hwid = SubscriptionHeaders.hwidOf(context)
+    private suspend fun refresh(context: Context, generation: Int) = withContext(Dispatchers.IO) {
+        val order = AppStore(context).profileOrder
+        val favorites = SettingsStore(context).favoriteProfiles
+            .mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
+        val all = runCatching { withProfile { queryAll() } }
+        val read = all.getOrDefault(emptyList()).inOrder(order.split(',')) { it.uuid.toString() }
+        val outOfSpace = all.isFailure && context.outOfSpace
+        val profiles = read.shown(favorites)
 
-                withContext(Dispatchers.Main.immediate) publish@{
-                    if (generation != refreshes) return@publish
-                    manual = read
+        val sendHwid = ServiceStore(context).sendHwid
+        val listed = profiles.mapTo(HashSet()) { it.uuid.toString() }
+        val announcements = AnnouncementStore.read(context).filter { it.profile in listed }
+        val seen = seenOf(AppStore(context).announcementsSeen)
+        val rules = UserRulesStore(context)
+        val counts = profiles.associate { it.uuid to rules.read(it.uuid).size }
+        val hwid = SubscriptionHeaders.hwidOf(context)
 
-                    // An update that ended while the screen was not listening: from the shade, on schedule, or while the app
-                    // was in the background. Its end replaces «Обновляю…» or an older failure (D-436).
-                    val state = _state.value
-                    val ended = listOfNotNull(
-                        state.updating?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, updateSince)?.let { uuid to it } },
-                        state.updateErrorFor?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, errorSince)?.let { uuid to it } },
-                    ).firstOrNull()
+        withContext(Dispatchers.Main.immediate) publish@{
+            if (generation != refreshes) return@publish
+            manual = read
 
-                    _state.update {
-                        it.copy(
-                            profiles = profiles,
-                            favorites = favorites,
-                            ruleCounts = counts,
-                            sendHwid = sendHwid,
-                            announcements = announcements,
-                            announcementsSeen = seen,
-                            hwid = hwid,
-                            loaded = true,
-                            outOfSpace = outOfSpace,
-                        )
-                    }
+            // An update that ended while the screen was not listening: from the shade, on schedule, or while the app
+            // was in the background. Its end replaces «Обновляю…» or an older failure (D-436).
+            val state = _state.value
+            val ended = listOfNotNull(
+                state.updating?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, updateSince)?.let { uuid to it } },
+                state.updateErrorFor?.let { uuid -> endedSince(manual.find { it.uuid == uuid }, errorSince)?.let { uuid to it } },
+            ).firstOrNull()
 
-                    ended?.let { (uuid, failure) ->
-                        if (failure.isEmpty()) {
-                            reportUpdateFinished(context, uuid, reload = false)
-                        } else {
-                            reportUpdateFailed(context, uuid, failure, reload = false)
-                            errorSince = manual.find { it.uuid == uuid }?.updateEndedAt ?: errorSince
-                        }
-                    }
+            _state.update {
+                it.copy(
+                    profiles = profiles,
+                    favorites = favorites,
+                    ruleCounts = counts,
+                    sendHwid = sendHwid,
+                    announcements = announcements,
+                    announcementsSeen = seen,
+                    hwid = hwid,
+                    loaded = true,
+                    outOfSpace = outOfSpace,
+                )
+            }
+
+            ended?.let { (uuid, failure) ->
+                if (failure.isEmpty()) {
+                    reportUpdateFinished(context, uuid, reload = false)
+                } else {
+                    reportUpdateFailed(context, uuid, failure, reload = false)
+                    errorSince = manual.find { it.uuid == uuid }?.updateEndedAt ?: errorSince
                 }
             }
         }
@@ -396,14 +414,16 @@ class SubscriptionsViewModel : ViewModel() {
                             // download's on an update (`ProfileProcessor.fetchProfile`): the link may be blocked
                             // from the start. The own link's answer then decides, as on every update (D-345).
                             // The link's name waits there for a download without `profile-title` (D-506).
-                            if (mirrors.isNotEmpty() || given?.name != null) ProviderInfo.write(
-                                context.pendingDir.resolve(created.toString()),
-                                ProviderInfo(
-                                    source = raw,
-                                    mirrors = SubscriptionMirrors.resolve(raw, mirrors.joinToString(","), ""),
-                                    linkName = given?.name.orEmpty(),
-                                ),
-                            )
+                            if (mirrors.isNotEmpty() || given?.name != null) BackupRuntime.uiFileOperation(context) {
+                                ProviderInfo.write(
+                                    context.pendingDir.resolve(created.toString()),
+                                    ProviderInfo(
+                                        source = raw,
+                                        mirrors = SubscriptionMirrors.resolve(raw, mirrors.joinToString(","), ""),
+                                        linkName = given?.name.orEmpty(),
+                                    ),
+                                )
+                            }
                         }
                     } else {
                         // As a file: a long list does not fit into the arguments of a command (F-268).
@@ -462,7 +482,9 @@ class SubscriptionsViewModel : ViewModel() {
                 val uuid = withProfile { create(Profile.Type.File, name) }.also { addUuid = it }
 
                 withContext(Dispatchers.IO) {
-                    context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").writeText(text)
+                    BackupRuntime.uiFileOperation(context) {
+                        context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").writeText(text)
+                    }
                 }
 
                 commitNew(uuid)
@@ -1022,7 +1044,11 @@ class SubscriptionsViewModel : ViewModel() {
         val profile = _state.value.profiles.firstOrNull { it.uuid == uuid }
 
         viewModelScope.launch {
-            val rules = withContext(Dispatchers.IO) { UserRulesStore(context).read(uuid) }
+            val rules = try {
+                BackupRuntime.uiFileOperation(context) { withContext(Dispatchers.IO) { UserRulesStore(context).read(uuid) } }
+            } catch (_: BackupBusyException) {
+                return@launch
+            }
 
             _state.update {
                 it.copy(rulesFor = uuid, rulesName = profile?.shownName.orEmpty(), rules = rules, rulesBypass = null)
@@ -1037,7 +1063,7 @@ class SubscriptionsViewModel : ViewModel() {
                     ServiceStore(context).let { it.accessControlMode to it.accessControlPackages.toSet() }
                 }
                 val (locked, reversed) = withContext(Dispatchers.IO) {
-                    ConfigAppsStore(context).let { it.locked(uuid) to it.read(uuid) }
+                    BackupRuntime.uiFileOperation(context) { ConfigAppsStore(context).let { it.locked(uuid) to it.read(uuid) } }
                 }
 
                 Bypass(network, mode, chosen, locked, reversed, ruled = rules.ruledApps())
@@ -1083,7 +1109,11 @@ class SubscriptionsViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { UserRulesStore(context).write(uuid, rules) }
+            try {
+                BackupRuntime.uiFileOperation(context) { withContext(Dispatchers.IO) { UserRulesStore(context).write(uuid, rules) } }
+            } catch (_: BackupBusyException) {
+                return@launch
+            }
 
             val active = _state.value.profiles.firstOrNull { it.uuid == uuid }?.active == true
 

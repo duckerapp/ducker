@@ -1,6 +1,10 @@
 package com.github.kr328.clash.service
 
+import android.app.Application
 import android.content.ContentProvider
+import com.github.kr328.clash.service.backup.BackupBusyException
+import com.github.kr328.clash.common.compat.currentProcessName
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
@@ -26,7 +30,18 @@ class PreferenceProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        val context = requireNotNull(context)
+        if (!BackupRuntime.acceptsServiceClients(context) || !BackupRuntime.serviceAccess.enter())
+            return Bundle().apply { putBoolean(BUSY, true) }
+        try {
+            return callSettings(method, arg, extras)
+        } finally {
+            BackupRuntime.serviceAccess.leave()
+        }
+    }
+
+    private fun callSettings(method: String, arg: String?, extras: Bundle?): Bundle {
         val key = requireNotNull(arg) { "No key for $method" }
         val reply = Bundle()
 
@@ -81,15 +96,15 @@ class PreferenceProvider : ContentProvider() {
     companion object {
         private const val FILE_NAME = "service"
 
-        /** The file itself for the services that own it, the provider for everyone else. */
-        fun createStoreProvider(context: Context): StoreProvider {
-            return when (context) {
-                is BaseService, is TunService ->
-                    context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).asStoreProvider()
-                else ->
-                    RemoteStore(context.contentResolver)
-            }
-        }
+        internal fun ownerPreferences(context: Context): SharedPreferences =
+            context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+
+        /** The owner's local calls can finish while remote requests are paused for replacement. */
+        fun createStoreProvider(context: Context): StoreProvider =
+            if (context is BaseService || context is TunService ||
+                (context.applicationContext as? Application)?.currentProcessName == "${context.packageName}:background"
+            ) ownerPreferences(context).asStoreProvider()
+            else RemoteStore(context.contentResolver)
     }
 }
 
@@ -146,6 +161,8 @@ private class RemoteStore(private val resolver: ContentResolver) : StoreProvider
             attempt(method, key, extras)
         }
 
+        if (reply?.getBoolean(BUSY) == true) throw BackupBusyException()
+
         // An exception the provider threw may arrive as an empty reply, so only a marked reply counts.
         return reply?.takeIf { it.getBoolean(REPLIED) }
             ?: error("Settings provider gave no answer to $method $key")
@@ -175,4 +192,5 @@ private const val SET_STRING_SET = "setStringSet"
 private const val VALUE = "value"
 
 /** Present in every reply the provider has produced itself. */
+private const val BUSY = "backupBusy"
 private const val REPLIED = "replied"

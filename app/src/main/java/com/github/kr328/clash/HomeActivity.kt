@@ -31,6 +31,7 @@ import com.github.kr328.clash.ui.components.Symbols
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.runtime.withFrameNanos
@@ -250,6 +251,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     // продолжают работать после закрытия экрана — опрос трафика раз в секунду остаётся
     // висеть, а подписка на журнал не снимается. При смене языка или поворота экрана
     // каждая новая активити заводила ещё одну копию поверх старой.
+    private var backupGeneration = ""
     private val viewModel: HomeViewModel by viewModels()
     private val proxyViewModel: ProxyViewModel by viewModels()
     private val subscriptionsViewModel: SubscriptionsViewModel by viewModels()
@@ -401,6 +403,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        backupGeneration = BackupRuntime.generation(this)
 
         // Настройка задаётся один раз, а применять её приходится каждой новой задаче.
         applyRecents(SettingsStore(this).hideFromRecents)
@@ -2341,6 +2344,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
     override fun onResume() {
         super.onResume()
+        if (backupGeneration != BackupRuntime.generation(this)) onBackupDataChanged()
 
         // A Settings activity in another task can return without a result.
         backgroundRequestLaunching = false
@@ -2606,6 +2610,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     }
 
     private fun refreshAll() {
+        if (!BackupRuntime.crossProcessReady(this)) return
         viewModel.refresh(this@HomeActivity)
 
         // Соседние вкладки собраны рядом с главной (D-76), и их обновление перерисовывает
@@ -2721,6 +2726,19 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     private fun mail() {
         runCatching { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAIL"))) }
             .onFailure { copyReport(MAIL, R.string.mail_copied) }
+    }
+
+    override fun onBackupDataChanged() {
+        if (!BackupRuntime.crossProcessReady(this)) return
+        val current = BackupRuntime.generation(this)
+        if (backupGeneration != current) {
+            backupGeneration = current
+            configViewModel.close()
+            subscriptionsViewModel.discardRestoredState()
+            appsViewModel.discardRestoredState(this)
+            settingsViewModel.refresh(this)
+        }
+        refreshAll()
     }
 
     override fun onServiceRecreated() = refreshAll()

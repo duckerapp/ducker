@@ -21,6 +21,7 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.ProviderInfo
 import com.github.kr328.clash.service.util.importedDir
+import com.github.kr328.clash.service.backup.BackupRuntime
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +31,7 @@ import java.util.concurrent.TimeUnit
 
 class ProfileReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!BackupRuntime.serviceReady(context)) return
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
@@ -46,39 +48,44 @@ class ProfileReceiver : BroadcastReceiver() {
                 }
 
                 Global.launch {
-                    reset()
+                    BackupRuntime.serviceJob(context) {
+                        reset()
 
-                    val service = Intent(Intents.ACTION_PROFILE_SCHEDULE_UPDATES)
-                        .setComponent(ProfileWorker::class.componentName)
+                        val service = Intent(Intents.ACTION_PROFILE_SCHEDULE_UPDATES)
+                            .setComponent(ProfileWorker::class.componentName)
 
-                    if (!context.startForegroundServiceCompat(service)) {
-                        // Планирование будильников не требует службы переднего плана.
-                        rescheduleAll(context)
+                        if (!context.startForegroundServiceCompat(service)) {
+                            // Планирование будильников не требует службы переднего плана.
+                            rescheduleAll(context)
+                        }
                     }
                 }
 
                 // Перезагрузка и обновление стирают будильники, смена времени сдвигает пороги.
-                Global.launch { ExpiryNotice.check(context) }
-                Global.launch { TrafficNotice.check(context) }
-                Global.launch { VerboseLog.checkIfOn(context) }
+                Global.launch { BackupRuntime.serviceJob(context) { ExpiryNotice.check(context) } }
+                Global.launch { BackupRuntime.serviceJob(context) { TrafficNotice.check(context) } }
+                Global.launch { BackupRuntime.serviceJob(context) { VerboseLog.checkIfOn(context) } }
             }
             VerboseLog.ACTION -> {
-                Global.launch { VerboseLog.checkIfOn(context) }
+                Global.launch { BackupRuntime.serviceJob(context) { VerboseLog.checkIfOn(context) } }
             }
             // Срок мог прийти новый с обновлением подписки, активной могла стать другая (D-149).
             ExpiryNotice.ACTION, Intents.ACTION_PROFILE_CHANGED -> {
-                Global.launch { ExpiryNotice.check(context) }
+                Global.launch { BackupRuntime.serviceJob(context) { ExpiryNotice.check(context) } }
                 // Traffic comes only with an update, and an update ends in a change (stage 15).
-                if (intent.action == Intents.ACTION_PROFILE_CHANGED) Global.launch { TrafficNotice.check(context) }
+                if (intent.action == Intents.ACTION_PROFILE_CHANGED) Global.launch { BackupRuntime.serviceJob(context) { TrafficNotice.check(context) } }
             }
             Intents.ACTION_PROFILE_REQUEST_UPDATE -> {
+                if (intent.getStringExtra(BackupRuntime.EXTRA_GENERATION).orEmpty() != BackupRuntime.alarmGeneration(context)) return
                 val redirect = intent.setComponent(ProfileWorker::class.componentName)
 
                 if (!context.startForegroundServiceCompat(redirect)) {
                     // Будильник уже доставлен: не потерять автообновление при отказе Android.
                     val uuid = runCatching { intent.uuid }.getOrNull() ?: return
                     Global.launch {
-                        ImportedDao().queryByUUID(uuid)?.let { scheduleRetry(context, it) }
+                        BackupRuntime.serviceJob(context) {
+                            ImportedDao().queryByUUID(uuid)?.let { scheduleRetry(context, it) }
+                        }
                     }
                 }
             }
@@ -102,6 +109,12 @@ class ProfileReceiver : BroadcastReceiver() {
                 .mapNotNull { ImportedDao().queryByUUID(it) }
                 .filter { it.type != Profile.Type.File }
                 .forEach { scheduleNext(context, it) }
+        }
+
+        internal suspend fun replaceUpdateAlarms(context: Context, before: List<Imported>) = lock.withLock {
+            before.forEach { cancelNext(context, it) }
+            ImportedDao().backupRows().filter { it.type != Profile.Type.File }.forEach { scheduleNext(context, it) }
+            initialized = true
         }
 
         fun cancelNext(context: Context, imported: Imported) {
@@ -170,6 +183,7 @@ class ProfileReceiver : BroadcastReceiver() {
             val intent = Intent(Intents.ACTION_PROFILE_REQUEST_UPDATE)
                 .setComponent(ProfileReceiver::class.componentName)
                 .setUUID(imported.uuid)
+                .putExtra(BackupRuntime.EXTRA_GENERATION, BackupRuntime.alarmGeneration(context))
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
 
             // Cancel, not update: an update keeps the flags of the intent the alarm already holds, and the request

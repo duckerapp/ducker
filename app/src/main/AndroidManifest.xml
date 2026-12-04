@@ -45,6 +45,11 @@
         android:theme="@style/BootstrapTheme"
         tools:ignore="GoogleAppIndexingWarning">
 
+        <provider
+            android:name=".backup.UiBackupProvider"
+            android:authorities="${applicationId}.backup-ui"
+            android:exported="false" />
+
         <!-- ducker: релизную сборку можно мерить профилировщиком (D-77). Без этого
              `simpleperf` отказывается её трогать, и замерять приходится отладочную,
              где всё время уходит в интерпретатор, а не в наш код. Само по себе это

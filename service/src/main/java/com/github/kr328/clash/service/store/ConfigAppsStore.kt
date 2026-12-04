@@ -13,8 +13,8 @@ import java.util.UUID
  * one package per line, beside the person's rules and for the same reason — the profile's directory is rebuilt at
  * every update. Written by «Приложения» in the app's process, read by the service at every build of the interface.
  */
-class ConfigAppsStore(private val context: Context) {
-    private val dir = context.filesDir.resolve("config-apps")
+class ConfigAppsStore internal constructor(private val context: Context, private val dir: File) {
+    constructor(context: Context) : this(context, context.filesDir.resolve("config-apps"))
 
     /** `ducker-override-user: on` in the subscription's last download: its config apps stay as the provider set them. */
     fun locked(uuid: UUID): Boolean = ProviderInfo.read(context.importedDir.resolve(uuid.toString())).appsLocked
@@ -41,7 +41,7 @@ class ConfigAppsStore(private val context: Context) {
         val temp = File(dir, "$uuid.tmp")
 
         temp.writeText(packages.sorted().joinToString("\n"))
-        temp.renameTo(file(uuid))
+        check(temp.renameTo(file(uuid))) { "Could not publish profile settings" }
     }
 
     fun delete(uuid: UUID) {

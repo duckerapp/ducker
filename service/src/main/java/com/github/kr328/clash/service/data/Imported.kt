@@ -5,11 +5,14 @@ import androidx.room3.Entity
 import androidx.room3.ColumnTypeConverters
 import com.github.kr328.clash.service.model.Profile
 import java.util.*
+import kotlinx.serialization.Serializable
+import com.github.kr328.clash.service.backup.BackupUuidSerializer
 
 @Entity(tableName = "imported", primaryKeys = ["uuid"])
 @ColumnTypeConverters(Converters::class)
+@Serializable
 data class Imported(
-    @ColumnInfo(name = "uuid") val uuid: UUID,
+    @Serializable(with = BackupUuidSerializer::class) @ColumnInfo(name = "uuid") val uuid: UUID,
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "type") val type: Profile.Type,
     @ColumnInfo(name = "source") val source: String,

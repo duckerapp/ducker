@@ -1,6 +1,8 @@
 package com.github.kr328.clash
 
 import android.app.Application
+import com.github.kr328.clash.backup.UiBackupProvider
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.content.Context
 import android.content.pm.PackageManager
 import coil3.ImageLoader
@@ -42,12 +44,19 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
 
         CrashRecorder.install(this, currentProcessName)
         Global.init(this)
+
+        // Android can dispatch a provider call before Application.onCreate completes.
+        when (currentProcessName) {
+            packageName -> UiBackupProvider.recoverAtStartup(this)
+            "$packageName:background" -> BackupRuntime.recoverService(this)
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
 
         val processName = currentProcessName
+
 
         Log.d("Process $processName started")
 

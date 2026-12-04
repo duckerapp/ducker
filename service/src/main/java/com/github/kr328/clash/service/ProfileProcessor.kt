@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.net.Uri
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.backgroundScope
@@ -85,18 +86,20 @@ object ProfileProcessor {
      */
     fun prefetch(context: Context, uuid: UUID) {
         prefetchScope.launch {
-            prefetchLock.withLock {
-                val dir = context.importedDir.resolve(uuid.toString())
-                if (!dir.isDirectory) return@withLock
+            BackupRuntime.serviceJob(context) {
+                prefetchLock.withLock {
+                    val dir = context.importedDir.resolve(uuid.toString())
+                    if (!dir.isDirectory) return@withLock
 
-                when (val left = Clash.fetchMissingProviders(dir.absolutePath)) {
-                    0 -> Unit
-                    -1 -> Log.w("Prefetch: the config of $uuid does not read")
-                    else -> Log.w("Prefetch: $left provider files of $uuid still missing")
+                    when (val left = Clash.fetchMissingProviders(dir.absolutePath)) {
+                        0 -> Unit
+                        -1 -> Log.w("Prefetch: the config of $uuid does not read")
+                        else -> Log.w("Prefetch: $left provider files of $uuid still missing")
+                    }
+
+                    // Deleted while the files came: the downloads made its folder again.
+                    if (!ImportedDao().exists(uuid)) profileLock.withLock { if (!ImportedDao().exists(uuid)) dir.deleteRecursively() }
                 }
-
-                // Deleted while the files came: the downloads made its folder again.
-                if (!ImportedDao().exists(uuid)) profileLock.withLock { if (!ImportedDao().exists(uuid)) dir.deleteRecursively() }
             }
         }
     }

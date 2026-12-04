@@ -12,6 +12,7 @@ import com.github.kr328.clash.common.compat.startForegroundServiceCompat
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.service.util.sendClashStopped
 import java.io.File
@@ -51,6 +52,7 @@ class TunGuard : Service() {
          * а упавший сразу после подъёма туннель — уйдёт.
          */
         fun Context.restoreTunnel(afterCrash: Boolean): Boolean {
+            if (!BackupRuntime.serviceReady(this)) return false
             val store = ServiceStore(this)
             val startedAt = store.tunnelStartedAt
 

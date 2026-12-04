@@ -93,7 +93,7 @@ internal data class BackupProvider(
 internal data class BackupSelection(val group: String, val node: String)
 
 @Serializable
-internal data class BackupAppearance(
+data class BackupAppearance(
     val theme: String = "system",
     val oled: Boolean = false,
     val palette: String = "neutral",

@@ -6,6 +6,12 @@ import java.util.*
 @Dao
 @ColumnTypeConverters(Converters::class)
 interface PendingDao {
+    @Query("SELECT * FROM pending")
+    suspend fun backupRows(): List<Pending>
+
+    @Query("DELETE FROM pending")
+    suspend fun clearForRestore()
+
     @Query("SELECT * FROM pending WHERE uuid = :uuid")
     suspend fun queryByUUID(uuid: UUID): Pending?
 

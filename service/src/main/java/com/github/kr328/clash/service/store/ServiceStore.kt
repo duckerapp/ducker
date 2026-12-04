@@ -2,14 +2,17 @@ package com.github.kr328.clash.service.store
 
 import android.content.Context
 import com.github.kr328.clash.common.store.Store
+import com.github.kr328.clash.common.store.StoreProvider
 import com.github.kr328.clash.service.PreferenceProvider
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.model.MobileState
 import org.json.JSONArray
 import java.util.*
 
-class ServiceStore(context: Context) {
-    private val store = Store(PreferenceProvider.createStoreProvider(context))
+class ServiceStore internal constructor(provider: StoreProvider) {
+    constructor(context: Context) : this(PreferenceProvider.createStoreProvider(context))
+
+    private val store = Store(provider)
 
     var activeProfile: UUID? by store.typedString(
         key = "active_profile",

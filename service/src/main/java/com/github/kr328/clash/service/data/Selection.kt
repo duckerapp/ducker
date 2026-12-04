@@ -5,6 +5,8 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.ColumnTypeConverters
 import java.util.*
+import kotlinx.serialization.Serializable
+import com.github.kr328.clash.service.backup.BackupUuidSerializer
 
 @Entity(
     tableName = "selections",
@@ -18,8 +20,9 @@ import java.util.*
     primaryKeys = ["uuid", "proxy"]
 )
 @ColumnTypeConverters(Converters::class)
+@Serializable
 data class Selection(
-    @ColumnInfo(name = "uuid") val uuid: UUID,
+    @Serializable(with = BackupUuidSerializer::class) @ColumnInfo(name = "uuid") val uuid: UUID,
     @ColumnInfo(name = "proxy") val proxy: String,
     @ColumnInfo(name = "selected") val selected: String,
 )

@@ -172,9 +172,13 @@ data class ProviderInfo(
 
         fun write(profileDir: File, info: ProviderInfo) {
             runCatching {
-                profileDir.mkdirs()
-                File(profileDir, FILE_NAME).writeText(json.encodeToString(serializer(), info))
+                writeForRestore(profileDir, info)
             }
+        }
+
+        internal fun writeForRestore(profileDir: File, info: ProviderInfo) {
+            profileDir.mkdirs()
+            File(profileDir, FILE_NAME).writeText(json.encodeToString(serializer(), info))
         }
 
         fun read(profileDir: File): ProviderInfo {

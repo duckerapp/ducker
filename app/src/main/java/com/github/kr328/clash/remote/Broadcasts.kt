@@ -9,11 +9,13 @@ import com.github.kr328.clash.common.compat.registerReceiverCompat
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.constants.Permissions
 import com.github.kr328.clash.common.log.Log
+import com.github.kr328.clash.service.backup.BackupRuntime
 import java.util.*
 
 class Broadcasts(private val context: Application) {
     interface Observer {
         fun onServiceRecreated()
+        fun onBackupDataChanged() {}
         fun onStarted()
         fun onStopped(cause: String?)
         fun onProfileChanged()
@@ -35,6 +37,7 @@ class Broadcasts(private val context: Application) {
                 return
 
             when (intent.action) {
+                BackupRuntime.DATA_CHANGED -> receivers.toList().forEach { it.onBackupDataChanged() }
                 Intents.ACTION_SERVICE_RECREATED -> {
                     clashRunning = false
 
@@ -108,6 +111,7 @@ class Broadcasts(private val context: Application) {
             if (!registered) {
                 context.registerReceiverCompat(broadcastReceiver, IntentFilter().apply {
                     addAction(Intents.ACTION_SERVICE_RECREATED)
+                    addAction(BackupRuntime.DATA_CHANGED)
                     addAction(Intents.ACTION_CLASH_STARTED)
                     addAction(Intents.ACTION_CLASH_STOPPED)
                     addAction(Intents.ACTION_PROFILE_CHANGED)

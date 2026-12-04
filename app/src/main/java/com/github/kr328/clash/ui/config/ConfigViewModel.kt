@@ -1,6 +1,8 @@
 package com.github.kr328.clash.ui.config
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupPreferenceValues
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
@@ -65,13 +67,36 @@ internal object ConfigEdits {
     }
 
     fun edited(context: Context, uuid: UUID): Boolean {
-        val marked = prefs(context).getLong(uuid.toString(), 0)
-        if (marked == 0L) return false
-        if (configFile(context, uuid).lastModified() == marked) return true
+        if (!BackupRuntime.crossProcessReady(context)) return false
+        return try {
+            BackupRuntime.readProfileFiles(context) {
+                val marked = prefs(context).getLong(uuid.toString(), 0)
+                val edited = marked != 0L && configFile(context, uuid).lastModified() == marked
+                if (marked != 0L && !edited) prefs(context).edit { remove(uuid.toString()) }
+                edited
+            }
+        } catch (_: com.github.kr328.clash.service.backup.BackupBusyException) {
+            false
+        }
+    }
 
-        prefs(context).edit { remove(uuid.toString()) }
+    fun backupMarks(context: Context): Map<String, Long> =
+        prefs(context).all.mapNotNull { (key, value) -> (value as? Long)?.let { key to it } }.toMap()
 
-        return false
+    fun saveUndo(context: Context, file: File) {
+        val prefs = prefs(context)
+        BackupPreferenceValues.capture(prefs, prefs.all.keys).save(file)
+    }
+
+    fun restoreUndo(context: Context, values: BackupPreferenceValues) {
+        val prefs = prefs(context)
+        values.copy(missing = prefs.all.keys - values.longs.keys).commit(prefs)
+    }
+
+    fun publishBackup(context: Context, marks: Map<String, Long>) {
+        val editor = prefs(context).edit().clear()
+        marks.forEach { (key, stamp) -> editor.putLong(key, stamp) }
+        check(editor.commit()) { "Could not write edited configuration markers" }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("config_edits", Context.MODE_PRIVATE)
@@ -151,7 +176,10 @@ class ConfigViewModel : ViewModel() {
     // Запись, чтение и удаление черновика — строго по очереди.
     private val disk = Dispatchers.IO.limitedParallelism(1)
 
+    private var profileGeneration = ""
+
     fun open(context: Context, profile: Profile) {
+        profileGeneration = BackupRuntime.generation(context)
         drafts = ConfigDraft(context.noBackupFilesDir.resolve("config-draft"))
         val opened = ++document
         _state.value = ConfigState(
@@ -163,7 +191,9 @@ class ConfigViewModel : ViewModel() {
 
         viewModelScope.launch {
             val read = withContext(Dispatchers.IO) {
-                runCatching { configFile(context, profile.uuid).inputStream().use(::readConfigText) }
+                runCatching {
+                    BackupRuntime.uiFileOperation(context) { configFile(context, profile.uuid).inputStream().use(::readConfigText) }
+                }
             }
             loaded(context, opened, read)
         }
@@ -344,9 +374,12 @@ class ConfigViewModel : ViewModel() {
         // meanwhile leaves the edit instead of replacing it unasked (D-643). The same storage, so a rename.
         val staged = context.cacheDir.resolve("config-save").resolve("$uuid.yaml")
         try {
-            withContext(Dispatchers.IO) { writeAtomically(staged, text) }
-            withProfile { saveConfig(uuid, staged.absolutePath) }
-            withContext(Dispatchers.IO) { if (snapshot.fromSubscription) ConfigEdits.mark(context, uuid) }
+            BackupRuntime.uiFileOperation(context) {
+                if (BackupRuntime.generation(context) != profileGeneration) throw com.github.kr328.clash.service.backup.BackupBusyException()
+                withContext(Dispatchers.IO) { writeAtomically(staged, text) }
+                withProfile { saveConfig(uuid, staged.absolutePath) }
+                withContext(Dispatchers.IO) { if (snapshot.fromSubscription) ConfigEdits.mark(context, uuid) }
+            }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
 
@@ -372,13 +405,15 @@ class ConfigViewModel : ViewModel() {
         val name = if (file) snapshot.name.substringBeforeLast('.').ifEmpty { snapshot.name }
         else context.getString(R.string.config_copy_name, snapshot.name)
 
-        val uuid = withProfile { create(Profile.Type.File, name) }
+        BackupRuntime.uiFileOperation(context) {
+            val uuid = withProfile { create(Profile.Type.File, name) }
 
-        withContext(Dispatchers.IO) {
-            writeAtomically(context.pendingDir.resolve(uuid.toString()).resolve("config.yaml"), text)
+            withContext(Dispatchers.IO) {
+                writeAtomically(context.pendingDir.resolve(uuid.toString()).resolve("config.yaml"), text)
+            }
+
+            withProfile { commit(uuid) }
         }
-
-        withProfile { commit(uuid) }
 
         return if (file) ConfigResult.Added(name) else ConfigResult.Copied(name)
     }

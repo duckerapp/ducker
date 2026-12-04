@@ -32,7 +32,8 @@ abstract class Database : RoomDatabase() {
         // without one takes the name as a path and would open an empty database. The system SQLite, as before (F-495).
         private fun open(context: Context): Database {
             return Room.databaseBuilder(
-                context.applicationContext,
+                // During attachment the Application object already owns a base context but is not yet registered.
+                context.applicationContext ?: context,
                 Database::class.java,
                 "profiles"
             ).setDriver(AndroidSQLiteDriver()).addMigrations(*MIGRATIONS).build()

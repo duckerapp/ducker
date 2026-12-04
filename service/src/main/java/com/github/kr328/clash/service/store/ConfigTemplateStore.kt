@@ -19,8 +19,8 @@ data class ConfigTemplate(val id: String, val asset: String) {
  * every update rebuilds, as the person's rules are. The template that is in effect is [ProviderInfo.template]
  * inside that directory, committed by the same swap as the config it describes.
  */
-class ConfigTemplateStore(context: Context) {
-    private val dir = context.filesDir.resolve("config-template")
+class ConfigTemplateStore internal constructor(private val dir: File) {
+    constructor(context: Context) : this(context.filesDir.resolve("config-template"))
 
     fun read(uuid: UUID): String = runCatching { file(uuid).readText().trim() }.getOrDefault("")
 
@@ -37,7 +37,7 @@ class ConfigTemplateStore(context: Context) {
         val temp = File(dir, "$uuid.tmp")
 
         temp.writeText(id)
-        temp.renameTo(file(uuid))
+        check(temp.renameTo(file(uuid))) { "Could not publish profile settings" }
     }
 
     fun delete(uuid: UUID) {

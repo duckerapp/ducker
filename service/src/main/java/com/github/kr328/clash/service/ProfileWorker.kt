@@ -2,6 +2,7 @@ package com.github.kr328.clash.service
 
 import android.app.PendingIntent
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import android.content.Intent
 import android.net.Uri
 import android.os.Binder
@@ -71,7 +72,11 @@ class ProfileWorker : BaseService("ProfileWorker") {
                 intent.uuid?.also {
                     val retry = intent.getBooleanExtra(EXTRA_RETRY, false)
                     val job = launch {
-                        run(it, retry)
+                        BackupRuntime.serviceJob(service) {
+                            if (intent.getStringExtra(BackupRuntime.EXTRA_GENERATION).orEmpty() == BackupRuntime.alarmGeneration(service)) {
+                                run(it, retry)
+                            }
+                        }
                     }
 
                     synchronized(jobs) { jobs.add(job) }
@@ -79,7 +84,7 @@ class ProfileWorker : BaseService("ProfileWorker") {
             }
             Intents.ACTION_PROFILE_SCHEDULE_UPDATES -> {
                 val job = launch {
-                    ProfileReceiver.rescheduleAll(service)
+                    BackupRuntime.serviceJob(service) { ProfileReceiver.rescheduleAll(service) }
 
                     delay(TimeUnit.SECONDS.toMillis(30))
                 }
@@ -239,6 +244,7 @@ class ProfileWorker : BaseService("ProfileWorker") {
                 .setComponent(ProfileReceiver::class.componentName)
                 .setUUID(uuid)
                 .putExtra(EXTRA_RETRY, true)
+                .putExtra(BackupRuntime.EXTRA_GENERATION, BackupRuntime.alarmGeneration(this))
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
             pendingIntentFlags(PendingIntent.FLAG_CANCEL_CURRENT),
         )

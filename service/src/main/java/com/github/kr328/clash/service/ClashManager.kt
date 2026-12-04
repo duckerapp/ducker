@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.withLock
 import com.github.kr328.clash.service.clash.module.configLoadLock
 import com.github.kr328.clash.service.clash.module.coreProfile
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.common.util.backgroundScope
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
@@ -55,8 +56,8 @@ class ClashManager(private val context: Context) : IClashManager,
         }
     }
 
-    override fun queryTunnelState(): TunnelState {
-        return Clash.queryTunnelState()
+    override fun queryTunnelState(): TunnelState = BackupRuntime.serviceClient(context) {
+        Clash.queryTunnelState()
     }
 
     override fun queryCoreVersion(): String {
@@ -71,16 +72,16 @@ class ClashManager(private val context: Context) : IClashManager,
         return Clash.queryTrafficNow()
     }
 
-    override fun queryProxyGroupNames(excludeNotSelectable: Boolean): List<String> {
-        return Clash.queryGroupNames(excludeNotSelectable)
+    override fun queryProxyGroupNames(excludeNotSelectable: Boolean): List<String> = BackupRuntime.serviceClient(context) {
+        Clash.queryGroupNames(excludeNotSelectable)
     }
 
-    override suspend fun queryProfileGroups(): List<ProfileGroup> {
-        val active = store.activeProfile ?: return emptyList()
+    override suspend fun queryProfileGroups(): List<ProfileGroup> = BackupRuntime.serviceClient(context) {
+        val active = store.activeProfile ?: return@serviceClient emptyList()
 
         val selected = SelectionDao().querySelections(active).associate { it.proxy to it.selected }
 
-        return Clash.queryProfileGroups(
+        return@serviceClient Clash.queryProfileGroups(
             context.importedDir.resolve(active.toString()).absolutePath
         ).map { group ->
             // Ядро про сохранённый выбор не знает: в файле профиля его нет.
@@ -88,10 +89,10 @@ class ClashManager(private val context: Context) : IClashManager,
         }
     }
 
-    override suspend fun queryProfileNetwork(uuid: java.util.UUID?): ProfileNetwork {
-        val profile = uuid ?: store.activeProfile ?: return ProfileNetwork()
+    override suspend fun queryProfileNetwork(uuid: java.util.UUID?): ProfileNetwork = BackupRuntime.serviceClient(context) {
+        val profile = uuid ?: store.activeProfile ?: return@serviceClient ProfileNetwork()
 
-        return synchronized(directorySwap) {
+        return@serviceClient synchronized(directorySwap) {
             Clash.queryProfileNetwork(context.importedDir.resolve(profile.toString()).absolutePath)
         }
     }
@@ -105,62 +106,64 @@ class ClashManager(private val context: Context) : IClashManager,
      *
      * Загружаем не чаще, чем надо: повторный вызов на том же профиле ничего не делает.
      */
-    override suspend fun loadForPreview(): Boolean = configLoadLock.withLock {
-        // Туннель уже поднят — конфиг в ядре и так настоящий, трогать нельзя.
-        // Признак именно `serviceRunning`: поле с именем профиля после остановки
-        // остаётся заполненным, оно только для показа. Проверка — под замком загрузки
-        // (D-110): иначе замер мог наложить свои правки поверх конфига туннеля.
-        if (StatusProvider.serviceRunning) return@withLock true
+    override suspend fun loadForPreview(): Boolean = BackupRuntime.serviceClient(context) {
+        configLoadLock.withLock {
+            // Туннель уже поднят — конфиг в ядре и так настоящий, трогать нельзя.
+            // Признак именно `serviceRunning`: поле с именем профиля после остановки
+            // остаётся заполненным, оно только для показа. Проверка — под замком загрузки
+            // (D-110): иначе замер мог наложить свои правки поверх конфига туннеля.
+            if (StatusProvider.serviceRunning) return@withLock true
 
-        val active = store.activeProfile ?: return@withLock false
-        val imported = ImportedDao().queryByUUID(active) ?: return@withLock false
+            val active = store.activeProfile ?: return@withLock false
+            val imported = ImportedDao().queryByUUID(active) ?: return@withLock false
 
-        val dir = context.importedDir.resolve(active.toString())
-        val stamp = active to dir.resolve("config.yaml").lastModified()
+            val dir = context.importedDir.resolve(active.toString())
+            val stamp = active to dir.resolve("config.yaml").lastModified()
 
-        // Одной отметки мало: после остановки туннеля ядро выгружает профиль, а отметка
-        // остаётся, и список узлов молча становился пустым. Верим ей, только пока ядро
-        // и правда отвечает группами.
-        if (stamp == previewLoaded && Clash.queryGroupNames(false).isNotEmpty()) return@withLock true
+            // Одной отметки мало: после остановки туннеля ядро выгружает профиль, а отметка
+            // остаётся, и список узлов молча становился пустым. Верим ей, только пока ядро
+            // и правда отвечает группами.
+            if (stamp == previewLoaded && Clash.queryGroupNames(false).isNotEmpty()) return@withLock true
 
-        runCatching {
-            val override = Clash.queryOverride(Clash.OverrideSlot.Session)
+            runCatching {
+                val override = Clash.queryOverride(Clash.OverrideSlot.Session)
 
-            override.mixedPort = 0
-            override.httpPort = 0
-            override.socksPort = 0
-            override.redirectPort = 0
-            override.tproxyPort = 0
-            override.listeners = emptyList()
-            override.allowLan = false
-            // The profile's DNS stays on: node names resolve through it as they will with the
-            // tunnel up. Only its server is left without an address (D-306).
-            override.dns.listen = ""
+                override.mixedPort = 0
+                override.httpPort = 0
+                override.socksPort = 0
+                override.redirectPort = 0
+                override.tproxyPort = 0
+                override.listeners = emptyList()
+                override.allowLan = false
+                // The profile's DNS stays on: node names resolve through it as they will with the
+                // tunnel up. Only its server is left without an address (D-306).
+                override.dns.listen = ""
 
-            Clash.patchOverride(Clash.OverrideSlot.Session, override)
+                Clash.patchOverride(Clash.OverrideSlot.Session, override)
 
-            AgeKeys.apply()
-            Clash.setUserRules(UserRulesStore(context).raw(active))
-            ProfileProcessor.publishLock.withLock { Clash.load(dir).await() }
+                AgeKeys.apply()
+                Clash.setUserRules(UserRulesStore(context).raw(active))
+                ProfileProcessor.publishLock.withLock { Clash.load(dir).await() }
 
-            // Выбор узла показываем тот же, что применится при запуске.
-            SelectionDao().querySelections(active).forEach {
-                Clash.patchSelector(it.proxy, it.selected)
+                // Выбор узла показываем тот же, что применится при запуске.
+                SelectionDao().querySelections(active).forEach {
+                    Clash.patchSelector(it.proxy, it.selected)
+                }
+
+                keepGlobalOffDirect(active)
+
+                previewLoaded = stamp
+                coreProfile = active
+
+                true
+            }.getOrElse {
+                // The caller left (D-500): kaidl ends the call, nothing failed.
+                if (it is CancellationException) throw it
+
+                Log.w("Load profile for preview: $it", it)
+
+                false
             }
-
-            keepGlobalOffDirect(active)
-
-            previewLoaded = stamp
-            coreProfile = active
-
-            true
-        }.getOrElse {
-            // The caller left (D-500): kaidl ends the call, nothing failed.
-            if (it is CancellationException) throw it
-
-            Log.w("Load profile for preview: $it", it)
-
-            false
         }
     }
 
@@ -168,8 +171,8 @@ class ClashManager(private val context: Context) : IClashManager,
         Clash.setLogLevel(level)
     }
 
-    override fun patchStoredSelector(group: String, name: String) {
-        val active = store.activeProfile ?: return
+    override fun patchStoredSelector(group: String, name: String): Unit = BackupRuntime.serviceClient(context) {
+        val active = store.activeProfile ?: return@serviceClient
 
         // With the VPN off the core may hold no config: the main group is then the one saved to bring back.
         if (group == MobileModule.mainGroup() || group == store.mobileBackGroup) MobileModule.manual(context)
@@ -178,12 +181,12 @@ class ClashManager(private val context: Context) : IClashManager,
         runBlocking { SelectionDao().setSelected(Selection(active, group, name)) }
     }
 
-    override fun queryProxyGroup(name: String, proxySort: ProxySort): ProxyGroup {
-        return Clash.queryGroup(name, proxySort)
+    override fun queryProxyGroup(name: String, proxySort: ProxySort): ProxyGroup = BackupRuntime.serviceClient(context) {
+        Clash.queryGroup(name, proxySort)
     }
 
-    override fun queryProviders(): ProviderList {
-        return ProviderList(Clash.queryProviders())
+    override fun queryProviders(): ProviderList = BackupRuntime.serviceClient(context) {
+        ProviderList(Clash.queryProviders())
     }
 
     /**
@@ -193,18 +196,20 @@ class ClashManager(private val context: Context) : IClashManager,
      * например, обновление подписки. Под замком загрузки: иначе она могла прочитать
      * оверрайд до записи и вернуть прежний режим.
      */
-    override suspend fun setMode(mode: TunnelState.Mode) = configLoadLock.withLock {
-        val override = Clash.queryOverride(Clash.OverrideSlot.Session)
+    override suspend fun setMode(mode: TunnelState.Mode) = BackupRuntime.serviceClient(context) {
+        configLoadLock.withLock {
+            val override = Clash.queryOverride(Clash.OverrideSlot.Session)
 
-        override.mode = mode
+            override.mode = mode
 
-        Clash.patchOverride(Clash.OverrideSlot.Session, override)
+            Clash.patchOverride(Clash.OverrideSlot.Session, override)
 
-        Clash.setTunnelMode(mode)
+            Clash.setTunnelMode(mode)
 
-        store.activeProfile?.let { keepGlobalOffDirect(it) }
+            store.activeProfile?.let { keepGlobalOffDirect(it) }
 
-        Unit
+            Unit
+        }
     }
 
     override fun validateConfig(path: String): String = Clash.validateConfig(path)
@@ -216,7 +221,7 @@ class ClashManager(private val context: Context) : IClashManager,
         return Clash.queryOverride(slot)
     }
 
-    override suspend fun patchSelector(group: String, name: String): Boolean {
+    override suspend fun patchSelector(group: String, name: String): Boolean = BackupRuntime.serviceClient(context) {
         // A node of the main group picked by the person holds against «Мобильная сеть» until the network changes.
         if (group == MobileModule.mainGroup()) MobileModule.manual(context)
 
@@ -232,7 +237,7 @@ class ClashManager(private val context: Context) : IClashManager,
 
         if (picked) context.sendSelectorChanged()
 
-        return picked
+        return@serviceClient picked
     }
 
     override fun patchOverride(slot: Clash.OverrideSlot, configuration: ConfigurationOverride) {
@@ -260,8 +265,8 @@ class ClashManager(private val context: Context) : IClashManager,
         return Clash.healthCheckChosen(group).await()
     }
 
-    override suspend fun updateProvider(type: Provider.Type, name: String) {
-        return Clash.updateProvider(type, name).await()
+    override suspend fun updateProvider(type: Provider.Type, name: String): Unit = BackupRuntime.serviceClient(context) {
+        return@serviceClient Clash.updateProvider(type, name).await()
     }
 
     override suspend fun queryLogs(epoch: Long, after: Long): LogSlice {
@@ -297,9 +302,9 @@ class ClashManager(private val context: Context) : IClashManager,
 
     override suspend fun newSharePassword(): ShareState = ShareModule.active?.renew() ?: queryShare()
 
-    override suspend fun queryMobile(): MobileState = MobileModule.state(context)
+    override suspend fun queryMobile(): MobileState = BackupRuntime.serviceClient(context) { MobileModule.state(context) }
 
-    override suspend fun setMobile(on: Boolean, profile: String, nodes: List<String>, provider: Boolean): MobileState {
+    override suspend fun setMobile(on: Boolean, profile: String, nodes: List<String>, provider: Boolean): MobileState = BackupRuntime.serviceClient(context) {
         val uuid = profile.takeIf { it.isNotEmpty() }?.let(java.util.UUID::fromString)
         val preset = if (provider) MobileModule.presetOf(context, uuid) else emptyList()
         val follow = preset.isNotEmpty()
@@ -309,7 +314,7 @@ class ClashManager(private val context: Context) : IClashManager,
 
         // A sheet closed without a change, a node put back where it was: nothing to switch again.
         if (on == store.mobileOn && uuid == store.mobileProfile && list == store.mobileNodes && follow == store.mobileProvider)
-            return queryMobile()
+            return@serviceClient MobileModule.state(context)
 
         store.mobileOn = on
         store.mobileProfile = uuid
@@ -324,18 +329,18 @@ class ClashManager(private val context: Context) : IClashManager,
         // The picked subscription's files come now, not inside the first switch to it.
         if (on && uuid != null) ProfileProcessor.prefetch(context, uuid)
 
-        return queryMobile()
+        return@serviceClient MobileModule.state(context)
     }
 
-    override suspend fun queryMobileNodes(profile: String): List<String> {
+    override suspend fun queryMobileNodes(profile: String): List<String> = BackupRuntime.serviceClient(context) {
         val uuid = java.util.UUID.fromString(profile)
 
         // The core knows the members a file does not name (`use:` providers); it runs only the active subscription.
         if (StatusProvider.serviceRunning && uuid == store.activeProfile) {
-            MobileModule.mainGroup()?.let { main -> MobileModule.members(main).let { if (it.isNotEmpty()) return it } }
+            MobileModule.mainGroup()?.let { main -> MobileModule.members(main).let { if (it.isNotEmpty()) return@serviceClient it } }
         }
 
-        return Clash.queryProfileGroups(context.importedDir.resolve(profile).absolutePath)
+        return@serviceClient Clash.queryProfileGroups(context.importedDir.resolve(profile).absolutePath)
             .firstOrNull { it.type.equals("select", ignoreCase = true) }
             ?.proxies.orEmpty()
     }

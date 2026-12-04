@@ -1,6 +1,8 @@
 package com.github.kr328.clash.ui.home
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupBusyException
+import com.github.kr328.clash.service.backup.BackupRuntime
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -419,7 +421,12 @@ class HomeViewModel : ViewModel() {
         // Keep the existing directory fallback if the service cannot open its database.
         val previous = _state.value.hasSubscriptions
         withContext(Dispatchers.IO) {
-            HomeProfile(null, previous ?: !context.importedDir.list().isNullOrEmpty(), context.outOfSpace)
+            val hasProfiles = previous ?: try {
+                BackupRuntime.readProfileFiles(context) { !context.importedDir.list().isNullOrEmpty() }
+            } catch (_: BackupBusyException) {
+                false
+            }
+            HomeProfile(null, hasProfiles, context.outOfSpace)
         }
     }
 

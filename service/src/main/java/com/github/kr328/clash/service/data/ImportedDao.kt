@@ -6,6 +6,12 @@ import java.util.*
 @Dao
 @ColumnTypeConverters(Converters::class)
 interface ImportedDao {
+    @Query("SELECT * FROM imported")
+    suspend fun backupRows(): List<Imported>
+
+    @Query("DELETE FROM imported")
+    suspend fun clearForRestore()
+
     @Query("SELECT * FROM imported WHERE uuid = :uuid")
     suspend fun queryByUUID(uuid: UUID): Imported?
 

@@ -5,6 +5,7 @@ import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ConfigTemplateStore
 import com.github.kr328.clash.service.store.UserRulesStore
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.common.util.backgroundScope
 import com.github.kr328.clash.service.data.Database
 import com.github.kr328.clash.core.Clash
@@ -43,11 +44,14 @@ class ProfileManager(private val context: Context) : IProfileManager,
         launch {
             Database.database //.init
 
-            ProfileReceiver.rescheduleAll(context)
+            BackupRuntime.serviceJob(context) { ProfileReceiver.rescheduleAll(context) }
         }
     }
 
-    override suspend fun create(type: Profile.Type, name: String, source: String, ageSecretKey: String?): UUID {
+    override suspend fun create(type: Profile.Type, name: String, source: String, ageSecretKey: String?): UUID =
+        BackupRuntime.serviceClient(context) { createDraft(type, name, source, ageSecretKey) }
+
+    private suspend fun createDraft(type: Profile.Type, name: String, source: String = "", ageSecretKey: String? = null): UUID {
         val uuid = generateProfileUUID()
         val pending = Pending(
             uuid = uuid,
@@ -76,7 +80,7 @@ class ProfileManager(private val context: Context) : IProfileManager,
         return uuid
     }
 
-    override suspend fun createFromContent(name: String, path: String): UUID {
+    override suspend fun createFromContent(name: String, path: String): UUID = BackupRuntime.serviceClient(context) {
         val content = withContext(Dispatchers.IO) { File(path).readText() }
         val template = withContext(Dispatchers.IO) {
             context.assets.open("ducker/template.yaml").bufferedReader().use { it.readText() }
@@ -92,16 +96,16 @@ class ProfileManager(private val context: Context) : IProfileManager,
 
         val config = converted.yaml
 
-        val uuid = create(Profile.Type.File, name)
+        val uuid = createDraft(Profile.Type.File, name)
 
         withContext(Dispatchers.IO) {
             context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").writeText(config)
         }
 
-        return uuid
+        return@serviceClient uuid
     }
 
-    override suspend fun clone(uuid: UUID): UUID {
+    override suspend fun clone(uuid: UUID): UUID = BackupRuntime.serviceClient(context) {
         val newUUID = generateProfileUUID()
 
         val imported = ImportedDao().queryByUUID(uuid)
@@ -124,10 +128,10 @@ class ProfileManager(private val context: Context) : IProfileManager,
 
         PendingDao().insert(pending)
 
-        return newUUID
+        return@serviceClient newUUID
     }
 
-    override suspend fun patch(uuid: UUID, name: String, source: String, interval: Long, followProvider: Boolean, ageSecretKey: String?) {
+    override suspend fun patch(uuid: UUID, name: String, source: String, interval: Long, followProvider: Boolean, ageSecretKey: String?): Unit = BackupRuntime.serviceClient(context) {
         val pending = PendingDao().queryByUUID(uuid)
 
         if (pending == null) {
@@ -168,7 +172,7 @@ class ProfileManager(private val context: Context) : IProfileManager,
         }
     }
 
-    override suspend fun update(uuid: UUID) {
+    override suspend fun update(uuid: UUID): Unit = BackupRuntime.serviceClient(context) {
         // Подписка, которая ни разу не загрузилась, лежит в «ожидающих», и планировщику
         // обновлений она неизвестна: `scheduleUpdate` молча возвращался, приложение
         // оставалось ждать ответа, которого не будет, и карточка крутилась вечно (D-83).
@@ -177,25 +181,25 @@ class ProfileManager(private val context: Context) : IProfileManager,
         scheduleUpdate(uuid, true)
     }
 
-    override suspend fun setTemplate(uuid: UUID, template: String, callback: IFetchObserver?) {
+    override suspend fun setTemplate(uuid: UUID, template: String, callback: IFetchObserver?): Unit = BackupRuntime.serviceClient(context) {
         ProfileProcessor.setTemplate(context, uuid, template, callback)
     }
 
-    override suspend fun commit(uuid: UUID, callback: IFetchObserver?) {
+    override suspend fun commit(uuid: UUID, callback: IFetchObserver?): Unit = BackupRuntime.serviceClient(context) {
         ProfileProcessor.apply(context, uuid, callback)
 
         scheduleUpdate(uuid, false)
     }
 
-    override suspend fun saveConfig(uuid: UUID, path: String) {
+    override suspend fun saveConfig(uuid: UUID, path: String): Unit = BackupRuntime.serviceClient(context) {
         ProfileProcessor.saveConfig(context, uuid, File(path))
     }
 
-    override suspend fun release(uuid: UUID) {
+    override suspend fun release(uuid: UUID): Unit = BackupRuntime.serviceClient(context) {
         ProfileProcessor.release(context, uuid)
     }
 
-    override suspend fun delete(uuid: UUID) {
+    override suspend fun delete(uuid: UUID): Unit = BackupRuntime.serviceClient(context) {
         ImportedDao().queryByUUID(uuid)?.also {
             ProfileReceiver.cancelNext(context, it)
         }
@@ -207,31 +211,31 @@ class ProfileManager(private val context: Context) : IProfileManager,
         ConfigAppsStore(context).delete(uuid)
     }
 
-    override suspend fun queryByUUID(uuid: UUID): Profile? {
-        return resolveProfile(uuid)
+    override suspend fun queryByUUID(uuid: UUID): Profile? = BackupRuntime.serviceClient(context) {
+        return@serviceClient resolveProfile(uuid)
     }
 
-    override suspend fun queryAll(): List<Profile> {
+    override suspend fun queryAll(): List<Profile> = BackupRuntime.serviceClient(context) {
         val uuids = withContext(Dispatchers.IO) {
             (ImportedDao().queryAllUUIDs() + PendingDao().queryAllUUIDs()).distinct()
         }
 
-        return uuids.mapNotNull { resolveProfile(it) }
+        return@serviceClient uuids.mapNotNull { resolveProfile(it) }
     }
 
-    override suspend fun queryActive(): Profile? {
-        val active = store.activeProfile ?: return null
+    override suspend fun queryActive(): Profile? = BackupRuntime.serviceClient(context) {
+        val active = store.activeProfile ?: return@serviceClient null
 
-        return if (ImportedDao().exists(active)) {
+        return@serviceClient if (ImportedDao().exists(active)) {
             resolveProfile(active)
         } else {
             null
         }
     }
 
-    override suspend fun hasImported(): Boolean = ImportedDao().hasImported()
+    override suspend fun hasImported(): Boolean = BackupRuntime.serviceClient(context) { ImportedDao().hasImported() }
 
-    override suspend fun setActive(profile: Profile) {
+    override suspend fun setActive(profile: Profile): Unit = BackupRuntime.serviceClient(context) {
         // The person's own pick holds against «Мобильная сеть» until the network changes (D-424).
         if (profile.uuid != store.activeProfile) MobileModule.manual(context)
 
