@@ -32,9 +32,9 @@
     <string name="backup_vpn_warning">أعد الاتصال يدويًا.</string>
     <string name="backup_hwid_title">يبقى معرّف الجهاز</string>
     <string name="backup_hwid_warning">يُحتسب HWID ضمن حدّ أجهزة المزوّد.</string>
-    <string name="backup_replace">الاستبدال والاستعادة</string>
+    <string name="backup_replace">استعادة</string>
     <string name="backup_saved">حُفظت النسخة</string>
-    <string name="backup_restored">استُعيدت البيانات</string>
+    <string name="backup_restored">تمت الاستعادة</string>
     <string name="backup_enter_password">أدخل كلمة مرور.</string>
     <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين.</string>
     <string name="backup_auth_failed">كلمة المرور خاطئة أو الملف تالف.</string>

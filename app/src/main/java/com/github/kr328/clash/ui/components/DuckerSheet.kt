@@ -31,6 +31,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -66,6 +67,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1214,6 +1216,18 @@ internal fun SheetField(
  * кнопка не сереет, а показывает кольцо и [busyText]: провайдер может отдавать конфиг
  * и правила десятки секунд, и серое окно выглядело зависшим.
  */
+/** Keeps the button moving between updates without delaying the operation. */
+@Composable
+internal fun SheetCreepingProgress(busy: Boolean, progress: Float? = null, content: @Composable (Float?) -> Unit) {
+    val creep = remember { Animatable(0f) }
+    LaunchedEffect(busy) {
+        if (busy) creep.animateTo(0.88f, tween(14_000, easing = SheetCreepEasing)) else creep.snapTo(0f)
+    }
+    content(if (busy) maxOf(progress ?: 0f, creep.value) else progress)
+}
+
+private val SheetCreepEasing = CubicBezierEasing(0.15f, 0.55f, 0.3f, 1f)
+
 @Composable
 internal fun SheetButton(
     text: String,
@@ -1236,11 +1250,11 @@ internal fun SheetButton(
     compact: Boolean = false,
     modifier: Modifier = Modifier,
     /**
-     * Air: while [busy], a round «×» of the button's height slides out beside it and calls this; the row keeps its
+     * While [busy], a round «×» of the button's height slides out beside it and calls this; the row keeps its
      * height, so nothing under it moves.
      */
     onCancel: (() -> Unit)? = null,
-    /** Air: the work is done — the button stays filled and says this after a check mark, until the sheet closes. */
+    /** The work is done — the button stays filled and says this after a check mark, until the sheet closes. */
     doneText: String? = null,
     /**
      * The fill's share, read while drawing, in place of the spring after [progress]: a probe moves it every frame at
@@ -1249,12 +1263,14 @@ internal fun SheetButton(
     fill: (() -> Float)? = null,
     /** Air: the button stands on the page, not on a sheet: its light track and «×» take the cards' fill and shadow. */
     onPage: Boolean = false,
+    indeterminateProgress: Boolean = false,
+    cancelEnabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     // On a glass sheet a plain button is glass on it, as its other controls; a filling one keeps its fill. A red one is
     // glass too, with a red cast and a red label, on a frosted sheet as well: a solid red fill stood out of the glass
     // (the owner, 18.11).
-    val backdrop = LocalGlassBackdrop.current?.takeIf { progress == null }
+    val backdrop = LocalGlassBackdrop.current?.takeIf { progress == null && doneText == null }
     val air = LocalAirPalette.current
     val floating = air?.takeIf { graphite || LocalFloatingSheet.current }
     val redGlass = danger && progress == null && (backdrop != null || LocalFrosted.current)
@@ -1276,7 +1292,7 @@ internal fun SheetButton(
         else -> scheme.onPrimaryContainer
     }
     val red = scheme.error.copy(alpha = RED_GLASS)
-    val done = doneText != null && LocalAirPalette.current != null
+    val done = doneText != null
     // Done keeps the full fill: had it left the filling state, the light track would show through for a moment.
     val filling = (busy && progress != null) || done
     // A busy spell that has shown a share keeps no ring to its end: when the share went first, the ring came back
@@ -1293,15 +1309,17 @@ internal fun SheetButton(
             filling -> progress!!.coerceIn(0f, 1f)
             else -> 0f
         },
-        animationSpec = if (progress != null && progress >= 1f) tween(FILL_UP_MS) else spring(stiffness = FILL_STIFFNESS),
+        animationSpec = if (done || progress != null && progress >= 1f) tween(FILL_UP_MS) else spring(stiffness = FILL_STIFFNESS),
         label = "sheetButtonFill",
     )
-    val disabled = floating != null && !enabled && !busy
+    val disabled = floating != null && !enabled && !busy && !done
     val back by animateColorAsState(
         when {
             disabled -> scheme.surfaceContainerHigh
             filling && onPage -> scheme.surfaceContainer
             filling -> floating?.sheetNestedSurface ?: scheme.surface
+            // Match the resting tint so the solid track never starts from an opaque error color.
+            redGlass -> red.copy(alpha = red.alpha * GlassMaterial.Control.tint).compositeOver(scheme.surface)
             else -> container
         },
         tween(FILL_FADE_MS),
@@ -1330,8 +1348,10 @@ internal fun SheetButton(
     // The pane glass: a glass button swells under a finger as Home's do, without a ripple.
     val press = if (pane != null || (redGlass && backdrop != null)) rememberGlassPress() else null
     val height = if (compact) 48.dp else 56.dp
-    val shownText = if (done) doneText!! else text
-    val shownIcon = if (done) Symbols.Check else icon
+    val showDone = done && (fill != null || filled >= 1f)
+    val labelBusy = !showDone && (busy || done)
+    val shownText = if (showDone) doneText!! else text
+    val shownIcon = if (showDone) Symbols.Check else icon
     // The light on the fill's leading edge: soft and wide, easing in and easing off just before the edge, so the nose
     // reads as a sheen rather than a whitish band (the owner, 01.12). It fades with the fill: left drawn while the fill
     // went after a cancel, it flashed on the dark button's start.
@@ -1344,7 +1364,7 @@ internal fun SheetButton(
             // Нечего отправлять — кнопка приглушена целиком, вместе с фоном.
             // Before the shadow, which would otherwise show through the faded button.
             .graphicsLayer {
-                alpha = if (floating != null || enabled || busy) 1f else 0.4f
+                alpha = if (floating != null || enabled || busy || done) 1f else 0.4f
                 outsets = DuckerShadowOutsets
             }
             .glassPress(press?.takeIf { enabled && !busy }, own = true)
@@ -1364,17 +1384,23 @@ internal fun SheetButton(
             .then(
                 if (filling) {
                     (edge?.let { Modifier.border(it, CircleShape) } ?: Modifier)
-                        .semantics { progressBarRangeInfo = ProgressBarRangeInfo(filled, 0f..1f) }
+                        .semantics {
+                            progressBarRangeInfo = if (indeterminateProgress && !done) ProgressBarRangeInfo.Indeterminate
+                            else ProgressBarRangeInfo(filled, 0f..1f)
+                        }
                 } else Modifier
             )
             .clickable(
                 interactionSource = null,
-                indication = if (press != null) null else LocalIndication.current,
+                indication = if (press != null || busy || done) null else LocalIndication.current,
                 enabled = enabled && !busy && !done, role = Role.Button, onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SheetButtonLabel(shownText, busyText, busy, ring = ring, color = front, icon = shownIcon, compact = compact)
+        SheetButtonLabel(
+            shownText, busyText, labelBusy, ring = ring, color = front, icon = shownIcon, compact = compact,
+            finishing = showDone,
+        )
 
         // Залитая часть — та же надпись другим цветом, обрезанная по доле: буквы на границе
         // заливки двухцветные и читаются по обе её стороны.
@@ -1410,19 +1436,22 @@ internal fun SheetButton(
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                SheetButtonLabel(shownText, busyText, busy, ring = false, color = content, icon = shownIcon, compact = compact)
+                SheetButtonLabel(
+                    shownText, busyText, labelBusy, ring = false, color = content, icon = shownIcon, compact = compact,
+                    finishing = showDone,
+                )
             }
         }
     } }
 
-    if (floating == null || onCancel == null) {
+    if (onCancel == null) {
         pill(modifier)
         return
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         pill(Modifier.weight(1f))
         AnimatedVisibility(
-            visible = busy && !done,
+            visible = busy && !done && cancelEnabled,
             enter = expandHorizontally(SplitSize, expandFrom = Alignment.Start) + fadeIn(tween(180, delayMillis = 60)),
             exit = shrinkHorizontally(SplitSize, shrinkTowards = Alignment.Start) + fadeOut(tween(120)),
             label = "Sheet button cancel",
@@ -1432,8 +1461,11 @@ internal fun SheetButton(
                 Modifier.padding(start = 8.dp).size(height)
                     .then(if (onPage) Modifier.duckerSoftShadow(CircleShape) else Modifier)
                     .clip(CircleShape)
-                    .background(if (onPage) scheme.surfaceContainer else scheme.surfaceContainerHigh)
-                    .clickable(role = Role.Button, onClick = onCancel),
+                    .then(
+                        if (floating == null) Modifier.sheetSurface(CircleShape, raised = true)
+                        else Modifier.background(if (onPage) scheme.surfaceContainer else scheme.surfaceContainerHigh),
+                    )
+                    .clickable(enabled = cancelEnabled, role = Role.Button, onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Symbols.Close, contentDescription = stringResource(R.string.cancel), modifier = Modifier.size(20.dp), tint = scheme.onSurface)
@@ -1459,6 +1491,7 @@ private fun SheetButtonLabel(
     color: Color,
     icon: ImageVector? = null,
     compact: Boolean = false,
+    finishing: Boolean = false,
 ) {
     // Надпись сменяется растворением, а не подменой: кнопка — то, куда человек
     // смотрит в момент нажатия. The idle label is part of the key, so «✓ Готово» dissolves into the next one too; the
@@ -1469,8 +1502,9 @@ private fun SheetButtonLabel(
         modifier = Modifier.padding(horizontal = if (compact) 12.dp else 20.dp),
         // Без обрезки по ширине: иначе новая надпись проявляется по буквам, как печатается.
         transitionSpec = {
-            (fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120)))
-                .using(SizeTransform(clip = false))
+            val change = if (finishing) fadeIn(tween(160)) togetherWith fadeOut(tween(160))
+            else fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))
+            change.using(SizeTransform(clip = false))
         },
         label = "sheetButton",
     ) { state ->

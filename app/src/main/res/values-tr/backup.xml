@@ -28,9 +28,9 @@
     <string name="backup_vpn_warning">Elle yeniden bağlanın.</string>
     <string name="backup_hwid_title">HWID korunur</string>
     <string name="backup_hwid_warning">Sağlayıcının cihaz sınırına dahildir.</string>
-    <string name="backup_replace">Değiştir ve geri yükle</string>
+    <string name="backup_replace">Geri yükle</string>
     <string name="backup_saved">Yedek kaydedildi</string>
-    <string name="backup_restored">Veriler geri yüklendi</string>
+    <string name="backup_restored">Geri yüklendi</string>
     <string name="backup_enter_password">Bir parola girin.</string>
     <string name="backup_password_mismatch">Parolalar eşleşmiyor.</string>
     <string name="backup_auth_failed">Parola yanlış veya dosya bozuk.</string>

@@ -31,9 +31,9 @@
     <string name="backup_vpn_warning">Подключитесь снова вручную.</string>
     <string name="backup_hwid_title">HWID сохранится</string>
     <string name="backup_hwid_warning">Он учитывается в лимите провайдера.</string>
-    <string name="backup_replace">Заменить и восстановить</string>
+    <string name="backup_replace">Восстановить</string>
     <string name="backup_saved">Копия сохранена</string>
-    <string name="backup_restored">Данные восстановлены</string>
+    <string name="backup_restored">Восстановлено</string>
     <string name="backup_enter_password">Введите пароль.</string>
     <string name="backup_password_mismatch">Пароли не совпадают.</string>
     <string name="backup_auth_failed">Неверный пароль или файл повреждён.</string>

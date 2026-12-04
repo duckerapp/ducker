@@ -52,40 +52,43 @@ internal fun AirSettingsHelp(open: Boolean, title: String, items: List<HelpItem>
         onCancel = onDismiss,
         onClosed = onClosed,
     ) {
-        val scheme = MaterialTheme.colorScheme
-        val air = LocalAirPalette.current ?: return@DuckerConfirmSheet
-        val divider = airHairline(LocalThemeDark.current)
-        // The baseline's depth under the circle's top: the capitals' height less the 1 dp the circle sits below them.
-        val capFromTop = with(LocalDensity.current) { (TitleStyle.fontSize.toPx() * ONEST_CAP_HEIGHT - 1.dp.toPx()).roundToInt() }
-        Column(Modifier.fillMaxWidth().sheetSurface(AirCompactTileShape)) {
-            items.forEachIndexed { index, item ->
-                if (index > 0) HorizontalDivider(Modifier.padding(start = TEXT_START, end = 14.dp), color = divider)
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
+        if (LocalAirPalette.current != null) SettingsHelpCard(items)
+    }
+}
+
+@Composable
+internal fun SettingsHelpCard(items: List<HelpItem>) {
+    val scheme = MaterialTheme.colorScheme
+    val badge = LocalAirPalette.current?.selectedSurface ?: scheme.surfaceContainerHigh
+    val divider = if (LocalAirPalette.current != null) airHairline(LocalThemeDark.current) else scheme.outlineVariant
+    // Align the top of the circle one dp below the title's capitals, measured from its baseline.
+    val capFromTop = with(LocalDensity.current) { (TitleStyle.fontSize.toPx() * ONEST_CAP_HEIGHT - 1.dp.toPx()).roundToInt() }
+    Column(Modifier.fillMaxWidth().sheetSurface(AirCompactTileShape)) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(Modifier.padding(start = TEXT_START, end = 14.dp), color = divider)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
+            ) {
+                Box(
+                    Modifier.alignBy { capFromTop }.size(ICON_CIRCLE).background(badge, CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    // The circle's top 1 dp under the top of the title's capitals, whatever the font size: aligned to
-                    // the title's baseline by the font's cap height (the owner, 29.11: higher, it read as above the title).
-                    Box(
-                        Modifier.alignBy { capFromTop }.size(ICON_CIRCLE).background(air.selectedSurface, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
-                    }
-                    Column(Modifier.weight(1f).alignBy(FirstBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            stringResource(item.title),
-                            modifier = Modifier.semantics { heading() },
-                            style = TitleStyle,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
-                        )
-                        Text(
-                            stringResource(item.text),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
+                    Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+                }
+                Column(Modifier.weight(1f).alignBy(FirstBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(item.title),
+                        modifier = Modifier.semantics { heading() },
+                        style = TitleStyle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        stringResource(item.text),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                        color = scheme.onSurfaceVariant,
+                    )
                 }
             }
         }

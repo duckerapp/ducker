@@ -27,9 +27,9 @@
     <string name="backup_vpn_warning">Sambungkan kembali secara manual.</string>
     <string name="backup_hwid_title">HWID tetap sama</string>
     <string name="backup_hwid_warning">Tetap dihitung dalam batas perangkat penyedia.</string>
-    <string name="backup_replace">Ganti dan pulihkan</string>
+    <string name="backup_replace">Pulihkan</string>
     <string name="backup_saved">Cadangan tersimpan</string>
-    <string name="backup_restored">Data dipulihkan</string>
+    <string name="backup_restored">Berhasil dipulihkan</string>
     <string name="backup_enter_password">Masukkan kata sandi.</string>
     <string name="backup_password_mismatch">Kata sandi tidak cocok.</string>
     <string name="backup_auth_failed">Kata sandi salah atau berkas rusak.</string>

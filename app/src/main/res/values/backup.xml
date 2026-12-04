@@ -29,9 +29,9 @@
     <string name="backup_vpn_warning">Reconnect manually.</string>
     <string name="backup_hwid_title">Device ID stays</string>
     <string name="backup_hwid_warning">Your HWID counts toward the provider’s limit.</string>
-    <string name="backup_replace">Replace and restore</string>
+    <string name="backup_replace">Restore</string>
     <string name="backup_saved">Backup saved</string>
-    <string name="backup_restored">Data restored</string>
+    <string name="backup_restored">Restored</string>
     <string name="backup_enter_password">Enter a password.</string>
     <string name="backup_password_mismatch">Passwords don’t match.</string>
     <string name="backup_auth_failed">Incorrect password or damaged file.</string>

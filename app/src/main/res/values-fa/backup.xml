@@ -28,9 +28,9 @@
     <string name="backup_vpn_warning">دستی دوباره وصل شوید.</string>
     <string name="backup_hwid_title">شناسهٔ دستگاه حفظ می‌شود</string>
     <string name="backup_hwid_warning">HWID در سقف دستگاه‌های ارائه‌دهنده حساب می‌شود.</string>
-    <string name="backup_replace">جایگزینی و بازیابی</string>
+    <string name="backup_replace">بازیابی</string>
     <string name="backup_saved">نسخهٔ پشتیبان ذخیره شد</string>
-    <string name="backup_restored">داده‌ها بازیابی شدند</string>
+    <string name="backup_restored">بازیابی شد</string>
     <string name="backup_enter_password">گذرواژه را وارد کنید.</string>
     <string name="backup_password_mismatch">گذرواژه‌ها یکسان نیستند.</string>
     <string name="backup_auth_failed">گذرواژه نادرست است یا فایل آسیب دیده است.</string>

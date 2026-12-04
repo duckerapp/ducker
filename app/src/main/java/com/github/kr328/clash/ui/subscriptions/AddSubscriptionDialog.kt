@@ -9,8 +9,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +54,7 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.SecureWindow
 import com.github.kr328.clash.ui.components.SheetField
 import com.github.kr328.clash.ui.components.SheetButton
+import com.github.kr328.clash.ui.components.SheetCreepingProgress
 import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import com.github.kr328.clash.ui.components.FitLabel
 import com.github.kr328.clash.ui.components.LocalTv
@@ -130,12 +129,6 @@ fun AddSubscriptionDialog(
             slow = true
         }
     }
-    // Air: the fill creeps on towards 88 % by itself between the core's steps, so a silent provider does not look stuck.
-    val creep = remember { Animatable(0f) }
-    LaunchedEffect(busy, airPhone) {
-        if (busy && airPhone) creep.animateTo(CREEP_TO, tween(CREEP_MS, easing = CreepEasing)) else creep.snapTo(0f)
-    }
-
     DuckerFloatingSheet(
         open = open,
         title = stringResource(R.string.add_subscription),
@@ -224,7 +217,7 @@ fun AddSubscriptionDialog(
 
             // The rows' gap is their own padding, not the sheet's spacing: it unfolds with them.
             Column {
-                CreepingProgress(creep, progress, creeping = airPhone && busy) { shown ->
+                SheetCreepingProgress(busy = airPhone && busy, progress = progress) { shown ->
                     SheetButton(
                         text = stringResource(R.string.add),
                         busyText = stringResource(R.string.adding),
@@ -276,19 +269,6 @@ fun AddSubscriptionDialog(
         }
     }
 }
-
-/** Место QR в панели «+» на телевизоре (D-162): код, пока ждём телефон, иначе — что с ним стало. */
-/**
- * Reads [creep] in a scope of its own, so its every frame recomposes only [content]: read in the sheet's body, it
- * rebuilt the field and the tiles each frame of a download.
- */
-@Composable
-private fun CreepingProgress(
-    creep: Animatable<Float, *>,
-    progress: Float?,
-    creeping: Boolean,
-    content: @Composable (Float?) -> Unit,
-) = content(if (creeping) maxOf(progress ?: 0f, creep.value) else progress)
 
 @Composable
 private fun ReceiveCode(receive: Receive?, onNewCode: () -> Unit, modifier: Modifier) {
@@ -396,9 +376,3 @@ internal fun FailureText(error: String) {
 
 /** After this long the subtitle says a download may take up to a minute. */
 private const val SLOW_ADD_MS = 3_000L
-
-private const val CREEP_TO = 0.88f
-private const val CREEP_MS = 14_000
-
-/** Fast at first, then ever slower: it nears [CREEP_TO] and never seems to stop. */
-private val CreepEasing = CubicBezierEasing(0.15f, 0.55f, 0.3f, 1f)

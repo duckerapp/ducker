@@ -37,15 +37,20 @@ internal sealed interface BackupState {
     data object ChooseSource : BackupState
     data object ChooseDestination : BackupState
     data class Password(val source: Uri?, @StringRes val error: Int? = null) : BackupState
-    data class Working(val action: BackupAction) : BackupState
-    data class Success(@StringRes val text: Int) : BackupState
+    data class Working(val action: BackupAction, val preview: BackupPreview? = null) : BackupState
+    data class Success(@StringRes val text: Int, val preview: BackupPreview? = null) : BackupState
     data class Preview(val backup: BackupPreview) : BackupState
-    data class Message(@StringRes val text: Int, val error: Boolean = false) : BackupState
+    data class Message(@StringRes val text: Int) : BackupState
 }
 
-internal enum class BackupAction(@StringRes val title: Int, val cancellable: Boolean = false) {
-    Export(R.string.backup_exporting),
-    Write(R.string.backup_writing),
+internal enum class BackupAction(
+    @StringRes val title: Int,
+    val cancellable: Boolean = false,
+    val exporting: Boolean = false,
+) {
+    Export(R.string.backup_exporting, cancellable = true, exporting = true),
+    Write(R.string.backup_writing, cancellable = true, exporting = true),
+    CancelExport(R.string.backup_canceling, exporting = true),
     Read(R.string.backup_reading, cancellable = true),
     Check(R.string.backup_checking, cancellable = true),
     CancelCheck(R.string.backup_canceling),
@@ -84,7 +89,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
     fun pickerUnavailable() {
         if (_state.value != BackupState.ChooseDestination && _state.value != BackupState.ChooseSource) return
         clearPasswords()
-        _state.value = BackupState.Message(R.string.backup_no_picker, error = true)
+        _state.value = BackupState.Message(R.string.backup_no_picker)
     }
 
     fun editPassword(value: String, repeated: Boolean) {
@@ -126,31 +131,43 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
             return
         }
 
-        _state.value = BackupState.Working(BackupAction.Export)
+        val exporting = BackupState.Working(BackupAction.Export)
+        _state.value = exporting
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             var written = false
-            try {
+            val error = try {
                 withTransferFile { file ->
-                    manager().exportBackup(file.path, secret)
-                    _state.value = BackupState.Working(BackupAction.Write)
+                    val service = manager()
+                    if (canceling(BackupAction.CancelExport)) return@withTransferFile
+                    // Keep the transfer file alive until the service releases it, including on disposal.
+                    withContext(NonCancellable) {
+                        service.exportBackup(file.path, secret)
+                    }
+                    val writing = BackupState.Working(BackupAction.Write)
+                    if (!_state.compareAndSet(exporting, writing)) return@withTransferFile
                     try {
                         val output = app.contentResolver.openOutputStream(destination, "w") ?: throw IOException()
-                        output.use { file.inputStream().use { input -> copy(input, it) } }
+                        output.use { file.inputStream().use { input -> copy(input, it, BackupAction.CancelExport) } }
                     } catch (failure: IOException) {
                         throw DocumentFailure(R.string.backup_write_failed)
                     } catch (failure: SecurityException) {
                         throw DocumentFailure(R.string.backup_write_failed)
                     }
-                    written = true
                 }
-                _state.value = BackupState.Success(R.string.backup_saved)
+                written = !canceling(BackupAction.CancelExport)
+                null
             } catch (failure: Exception) {
-                _state.value = BackupState.Message(messageFor(failure), error = true)
+                messageFor(failure)
             } finally {
                 secret.fill('\u0000')
                 if (!written) withContext(NonCancellable + Dispatchers.IO) {
                     runCatching { DocumentsContract.deleteDocument(app.contentResolver, destination) }
                 }
+            }
+            _state.value = when {
+                canceling(BackupAction.CancelExport) -> BackupState.Idle
+                written -> BackupState.Success(R.string.backup_saved)
+                else -> BackupState.Message(checkNotNull(error))
             }
         }
     }
@@ -164,7 +181,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                 withTransferFile { file ->
                     try {
                         val input = app.contentResolver.openInputStream(source) ?: throw IOException()
-                        input.use { file.outputStream().use { output -> copy(it, output) } }
+                        input.use { file.outputStream().use { output -> copy(it, output, BackupAction.CancelCheck) } }
                     } catch (failure: DocumentFailure) {
                         throw failure
                     } catch (failure: IOException) {
@@ -172,7 +189,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                     } catch (failure: SecurityException) {
                         throw DocumentFailure(R.string.backup_read_failed)
                     }
-                    if (cancelingCheck()) return@withTransferFile
+                    if (canceling(BackupAction.CancelCheck)) return@withTransferFile
                     val service = manager()
                     if (!_state.compareAndSet(reading, BackupState.Working(BackupAction.Check))) return@withTransferFile
                     // If the activity finishes during validation, keep the token long enough to discard it.
@@ -182,7 +199,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
                 }
                 currentCoroutineContext().ensureActive()
                 val copy = validated
-                if (cancelingCheck() || copy == null) {
+                if (canceling(BackupAction.CancelCheck) || copy == null) {
                     _state.value = BackupState.Idle
                 } else {
                     prepared = copy
@@ -191,9 +208,9 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
             } catch (failure: Exception) {
                 val message = messageFor(failure)
                 _state.value = when {
-                    cancelingCheck() -> BackupState.Idle
+                    canceling(BackupAction.CancelCheck) -> BackupState.Idle
                     message == R.string.backup_auth_failed -> BackupState.Password(source, message)
-                    else -> BackupState.Message(message, error = true)
+                    else -> BackupState.Message(message)
                 }
             } finally {
                 secret.fill('\u0000')
@@ -202,7 +219,7 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
         }
     }
 
-    private fun cancelingCheck() = _state.value == BackupState.Working(BackupAction.CancelCheck)
+    private fun canceling(action: BackupAction) = (_state.value as? BackupState.Working)?.action == action
 
     fun cancel() {
         when (val current = _state.value) {
@@ -213,37 +230,41 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
             is BackupState.Preview -> {
                 val copy = prepared ?: return
                 prepared = null
-                _state.value = BackupState.Working(BackupAction.CancelCheck)
+                _state.value = BackupState.Working(BackupAction.CancelCheck, current.backup)
                 viewModelScope.launch {
                     discard(copy)
                     _state.value = BackupState.Idle
                 }
             }
-            is BackupState.Success -> _state.value = BackupState.Message(current.text)
             is BackupState.Working -> if (current.action.cancellable) {
-                _state.value = BackupState.Working(BackupAction.CancelCheck)
+                val action = if (current.action.exporting) BackupAction.CancelExport else BackupAction.CancelCheck
+                _state.value = BackupState.Working(action)
             }
             else -> Unit
         }
     }
 
+    fun finishSuccess(success: BackupState.Success) {
+        _state.compareAndSet(success, BackupState.Idle)
+    }
+
     fun confirm() {
         if (_state.value !is BackupState.Preview) return
         val copy = prepared ?: return
-        _state.value = BackupState.Working(BackupAction.Restore)
+        _state.value = BackupState.Working(BackupAction.Restore, copy.backup)
         prepared = null
         viewModelScope.launch {
             val generation = withContext(Dispatchers.IO) { BackupRuntime.generation(app) }
             try {
                 copy.manager.confirmRestore(copy.backup.token)
-                _state.value = BackupState.Success(R.string.backup_restored)
+                _state.value = BackupState.Success(R.string.backup_restored, copy.backup)
             } catch (failure: Exception) {
                 val message = messageFor(failure)
                 val restored = withContext(Dispatchers.IO) {
                     BackupRuntime.crossProcessReady(app) && BackupRuntime.generation(app) != generation
                 }
-                _state.value = if (restored) BackupState.Success(R.string.backup_restored)
-                else BackupState.Message(message, error = true)
+                _state.value = if (restored) BackupState.Success(R.string.backup_restored, copy.backup)
+                else BackupState.Message(message)
             } finally {
                 discard(copy)
             }
@@ -263,10 +284,10 @@ internal class BackupViewModel(private val app: Application) : AndroidViewModel(
         }
     }
 
-    private suspend fun copy(input: InputStream, output: OutputStream) {
+    private suspend fun copy(input: InputStream, output: OutputStream, canceled: BackupAction) {
         var remaining = MAX_BACKUP_FILE_BYTES
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        while (true) {
+        while (!canceling(canceled)) {
             currentCoroutineContext().ensureActive()
             val read = input.read(buffer)
             if (read < 0) return

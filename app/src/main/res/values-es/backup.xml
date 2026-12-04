@@ -29,9 +29,9 @@
     <string name="backup_vpn_warning">Vuelve a conectarte a mano.</string>
     <string name="backup_hwid_title">Se conserva el HWID</string>
     <string name="backup_hwid_warning">Cuenta para el límite del proveedor.</string>
-    <string name="backup_replace">Reemplazar y restaurar</string>
+    <string name="backup_replace">Restaurar</string>
     <string name="backup_saved">Copia guardada</string>
-    <string name="backup_restored">Datos restaurados</string>
+    <string name="backup_restored">Restaurado</string>
     <string name="backup_enter_password">Introduce una contraseña.</string>
     <string name="backup_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="backup_auth_failed">Contraseña incorrecta o archivo dañado.</string>
