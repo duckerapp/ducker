@@ -1,14 +1,20 @@
 package com.github.kr328.clash.service.util
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 val Context.importedDir: File
     get() = filesDir.resolve("imported")
 
 val Context.pendingDir: File
     get() = filesDir.resolve("pending")
+
+/** The app writes a draft's files only here: a profile replacement moves the whole `pending` directory (D-661). */
+fun <T> Context.writePending(uuid: UUID, write: (File) -> T): T =
+    BackupRuntime.profileWrite(this) { write(pendingDir.resolve(uuid.toString())) }
 
 val Context.processingDir: File
     get() = filesDir.resolve("processing")

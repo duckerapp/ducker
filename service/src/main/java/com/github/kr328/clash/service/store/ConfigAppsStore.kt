@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service.store
 
 import android.content.Context
+import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.service.model.UserRule
 import com.github.kr328.clash.service.util.PackageFilter
 import com.github.kr328.clash.service.util.ProviderInfo
@@ -13,8 +14,8 @@ import java.util.UUID
  * one package per line, beside the person's rules and for the same reason — the profile's directory is rebuilt at
  * every update. Written by «Приложения» in the app's process, read by the service at every build of the interface.
  */
-class ConfigAppsStore internal constructor(private val context: Context, private val dir: File) {
-    constructor(context: Context) : this(context, context.filesDir.resolve("config-apps"))
+class ConfigAppsStore internal constructor(private val context: Context, private val dir: File, private val gated: Boolean = false) {
+    constructor(context: Context) : this(context, context.filesDir.resolve("config-apps"), gated = true)
 
     /** `ducker-override-user: on` in the subscription's last download: its config apps stay as the provider set them. */
     fun locked(uuid: UUID): Boolean = ProviderInfo.read(context.importedDir.resolve(uuid.toString())).appsLocked
@@ -35,17 +36,19 @@ class ConfigAppsStore internal constructor(private val context: Context, private
             return
         }
 
-        dir.mkdirs()
+        guarded {
+            dir.mkdirs()
 
-        // Through a temporary file: the service may read it that very second.
-        val temp = File(dir, "$uuid.tmp")
+            // Through a temporary file: the service may read it that very second.
+            val temp = File(dir, "$uuid.tmp")
 
-        temp.writeText(packages.sorted().joinToString("\n"))
-        check(temp.renameTo(file(uuid))) { "Could not publish profile settings" }
+            temp.writeText(packages.sorted().joinToString("\n"))
+            check(temp.renameTo(file(uuid))) { "Could not publish profile settings" }
+        }
     }
 
     fun delete(uuid: UUID) {
-        file(uuid).delete()
+        guarded { file(uuid).delete() }
     }
 
     /**
@@ -58,6 +61,9 @@ class ConfigAppsStore internal constructor(private val context: Context, private
     }
 
     private fun file(uuid: UUID) = File(dir, uuid.toString())
+
+    /** The `dir` constructor is backup staging's own directory, outside the gate. */
+    private fun <T> guarded(block: () -> T): T = if (gated) BackupRuntime.profileWrite(context, block) else block()
 }
 
 /** The apps the person's rules name. */

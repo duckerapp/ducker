@@ -1,7 +1,9 @@
 package com.github.kr328.clash.service.backup
 
+import android.app.Application
 import android.content.Context
 import android.net.Uri
+import com.github.kr328.clash.common.compat.currentProcessName
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -130,6 +132,14 @@ object BackupRuntime {
         if (!crossProcessReady(context)) throw BackupBusyException()
         block()
     }
+
+    /**
+     * The gate inside the stores (D-661): an app write to profile files is refused while a backup runs. `:background`
+     * writes the same files only inside service operations, which [serviceClient] and [serviceJob] gate already.
+     */
+    internal fun <T> profileWrite(context: Context, block: () -> T): T =
+        if ((context.applicationContext as? Application)?.currentProcessName == "${context.packageName}:background") block()
+        else readProfileFiles(context, block)
 
     suspend fun <T> uiFileOperation(context: Context, block: suspend () -> T): T = uiAccess.use {
         if (!crossProcessReady(context)) throw BackupBusyException()

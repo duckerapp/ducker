@@ -22,7 +22,7 @@ import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.service.util.outOfSpace
 import com.github.kr328.clash.service.util.ProviderInfo
 import com.github.kr328.clash.service.util.SubscriptionMirrors
-import com.github.kr328.clash.service.util.pendingDir
+import com.github.kr328.clash.service.util.writePending
 import com.github.kr328.clash.service.util.sendOverrideChanged
 import com.github.kr328.clash.service.store.UserRulesStore
 import com.github.kr328.clash.service.store.ConfigAppsStore
@@ -414,9 +414,9 @@ class SubscriptionsViewModel : ViewModel() {
                             // download's on an update (`ProfileProcessor.fetchProfile`): the link may be blocked
                             // from the start. The own link's answer then decides, as on every update (D-345).
                             // The link's name waits there for a download without `profile-title` (D-506).
-                            if (mirrors.isNotEmpty() || given?.name != null) BackupRuntime.uiFileOperation(context) {
+                            if (mirrors.isNotEmpty() || given?.name != null) context.writePending(created) { draft ->
                                 ProviderInfo.write(
-                                    context.pendingDir.resolve(created.toString()),
+                                    draft,
                                     ProviderInfo(
                                         source = raw,
                                         mirrors = SubscriptionMirrors.resolve(raw, mirrors.joinToString(","), ""),
@@ -482,9 +482,7 @@ class SubscriptionsViewModel : ViewModel() {
                 val uuid = withProfile { create(Profile.Type.File, name) }.also { addUuid = it }
 
                 withContext(Dispatchers.IO) {
-                    BackupRuntime.uiFileOperation(context) {
-                        context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").writeText(text)
-                    }
+                    context.writePending(uuid) { it.resolve("config.yaml").writeText(text) }
                 }
 
                 commitNew(uuid)
@@ -1110,7 +1108,7 @@ class SubscriptionsViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                BackupRuntime.uiFileOperation(context) { withContext(Dispatchers.IO) { UserRulesStore(context).write(uuid, rules) } }
+                withContext(Dispatchers.IO) { UserRulesStore(context).write(uuid, rules) }
             } catch (_: BackupBusyException) {
                 return@launch
             }

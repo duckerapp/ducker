@@ -12,7 +12,7 @@ import com.github.kr328.clash.remote.Remote
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.outOfSpace
-import com.github.kr328.clash.service.util.pendingDir
+import com.github.kr328.clash.service.util.writePending
 import com.github.kr328.clash.service.util.sendOverrideChanged
 import com.github.kr328.clash.ui.subscriptions.shownName
 import com.github.kr328.clash.util.withClash
@@ -415,7 +415,7 @@ class ConfigViewModel : ViewModel() {
             val uuid = withProfile { create(Profile.Type.File, name) }
 
             withContext(Dispatchers.IO) {
-                writeAtomically(context.pendingDir.resolve(uuid.toString()).resolve("config.yaml"), text)
+                context.writePending(uuid) { writeAtomically(it.resolve("config.yaml"), text) }
             }
 
             withProfile { commit(uuid) }
