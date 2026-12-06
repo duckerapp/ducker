@@ -1597,6 +1597,9 @@ private enum class AirConnection(val waveScale: Float, val waveAlpha: Float) {
 private val AirPowerSize = 102.dp
 private val AirConnectionTopInset = 16.dp
 private val AirConnectionWaveSpring = spring<Float>(dampingRatio = 0.80f, stiffness = 180f)
+
+// 45 ms plus the wait for the next vsync lands on 50 ms at both 60 and 120 Hz: 20 frames a second.
+private const val AirWaveOffStepMs = 45L
 private const val AirPowerMaxDepth = 0.09f
 private const val AirPowerDepth = 0.05f
 private const val AirPowerLobes = 7
@@ -2084,7 +2087,11 @@ private fun AirConnectionWave(
 ) {
     val scale = animateFloatAsState(connection.waveScale, AirConnectionWaveSpring, label = "Wave scale")
     val opacity = animateFloatAsState(connection.waveAlpha, AirConnectionWaveSpring, label = "Wave opacity")
-    val angle = connectionRotation(48_000.takeIf { shown })
+    // Off has no other motion, so the faint wave alone would draw every vsync; 20 steps a second look the same (Q-155).
+    val angle = connectionRotation(
+        48_000.takeIf { shown },
+        if (connection == AirConnection.Off) AirWaveOffStepMs else 0L,
+    )
     // A tap turns the wave with the button (D-623 amendment); the turns add up, so a quick re-tap reverses mid-way.
     val turn = remember { Animatable(0f) }
     val lastOn = remember { booleanArrayOf(on) }
@@ -2116,9 +2123,9 @@ private fun AirConnectionWave(
 }
 
 @Composable
-internal fun connectionRotation(periodMillis: Int?): State<Float> {
+internal fun connectionRotation(periodMillis: Int?, stepMillis: Long = 0L): State<Float> {
     val angle = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(periodMillis) {
+    LaunchedEffect(periodMillis, stepMillis) {
         if (periodMillis == null) return@LaunchedEffect
         val context = coroutineContext
         snapshotFlow { context.motionScale }.collectLatest { durationScale ->
@@ -2129,6 +2136,7 @@ internal fun connectionRotation(periodMillis: Int?): State<Float> {
             while (isActive) {
                 val elapsed = time.advance(withFrameNanos { it }, durationScale)
                 angle.floatValue = (start + 360f * (elapsed % period) / period) % 360f
+                if (stepMillis > 0L) delay(stepMillis)
             }
         }
     }
