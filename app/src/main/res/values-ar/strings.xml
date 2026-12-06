@@ -842,6 +842,9 @@
     <string name="config_template_source_hint">القواعد والإعدادات كما أرسلها المزوّد</string>
     <string name="config_template_ducker_ru">ducker · روسيا</string>
     <string name="config_template_ducker_ru_hint">المواقع والتطبيقات الروسية مباشرةً، والباقي عبر VPN. يُؤخذ من الاشتراك الخوادم فقط</string>
+    <string name="config_template_ducker_ru_file_hint">المواقع والتطبيقات الروسية مباشرةً، والباقي عبر VPN. يُؤخذ من الملف الخوادم فقط</string>
+    <string name="config_template_own">YAML الخاص</string>
+    <string name="config_template_own_hint">يعمل الملف كما هو، بقواعده الخاصة</string>
     <string name="config_template_not_applied">لم يُطبَّق</string>
     <string name="config_template_failed">لم يُطبَّق: %1$s</string>
     <string name="config_template_applying">جارٍ التطبيق…</string>

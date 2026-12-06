@@ -806,6 +806,9 @@
     <string name="config_template_source_hint">Kurallar ve ayarlar sağlayıcının gönderdiği gibi</string>
     <string name="config_template_ducker_ru">ducker · Rusya</string>
     <string name="config_template_ducker_ru_hint">Rus siteleri ve uygulamaları doğrudan, geri kalanı VPN üzerinden. Abonelikten yalnızca sunucular alınır</string>
+    <string name="config_template_ducker_ru_file_hint">Rus siteleri ve uygulamaları doğrudan, geri kalanı VPN üzerinden. Dosyadan yalnızca sunucular alınır</string>
+    <string name="config_template_own">Kendi YAML’ınız</string>
+    <string name="config_template_own_hint">Dosya olduğu gibi, kendi kurallarıyla çalışır</string>
     <string name="config_template_not_applied">uygulanmadı</string>
     <string name="config_template_failed">Uygulanmadı: %1$s</string>
     <string name="config_template_applying">Uygulanıyor…</string>

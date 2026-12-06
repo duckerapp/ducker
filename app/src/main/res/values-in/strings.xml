@@ -797,6 +797,9 @@
     <string name="config_template_source_hint">Aturan dan pengaturan seperti yang dikirim penyedia</string>
     <string name="config_template_ducker_ru">ducker · Rusia</string>
     <string name="config_template_ducker_ru_hint">Situs dan aplikasi Rusia langsung, sisanya lewat VPN. Dari langganan hanya server yang diambil</string>
+    <string name="config_template_ducker_ru_file_hint">Situs dan aplikasi Rusia langsung, sisanya lewat VPN. Dari file hanya server yang diambil</string>
+    <string name="config_template_own">YAML sendiri</string>
+    <string name="config_template_own_hint">File berjalan apa adanya, dengan aturannya sendiri</string>
     <string name="config_template_not_applied">belum diterapkan</string>
     <string name="config_template_failed">Belum diterapkan: %1$s</string>
     <string name="config_template_applying">Menerapkan…</string>

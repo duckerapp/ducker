@@ -10,6 +10,7 @@ import com.github.kr328.clash.service.store.ConfigTemplateStore
 import com.github.kr328.clash.service.store.SOURCE_FILE
 import com.github.kr328.clash.service.util.ProviderInfo
 import com.github.kr328.clash.service.util.importedDir
+import com.github.kr328.clash.service.util.pendingDir
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -218,10 +219,53 @@ class TemplateSwitchTest {
 
         ProfileProcessor.release(context, pending)
         assertEquals("", requested.read(pending))
+    }
 
-        val file = ProfileManager(context).create(Profile.Type.File, "file")
+    private fun nodes(name: String) =
+        "proxies:\n  - {name: $name, type: ss, server: 10.0.2.2, port: 18388, cipher: aes-128-gcm, password: test}\n".toByteArray()
 
-        refused { ProfileProcessor.setTemplate(context, file, "ducker-ru", null) }
-        ProfileProcessor.release(context, file)
+    /** A local config's draft from [ProfileManager.patch], [write] into it, then the commit: a rename or a replaced file. */
+    private suspend fun commitLocal(uuid: UUID, name: String, write: (java.io.File) -> Unit = {}) {
+        ProfileManager(context).patch(uuid, name, "", 0, false, null)
+        write(context.pendingDir.resolve(uuid.toString()))
+        ProfileProcessor.apply(context, uuid)
+    }
+
+    /**
+     * S11 (D-664): a local config with servers only takes the template from its own file and back; a rename keeps the
+     * built config with its hand edit, and a replaced file is built again.
+     */
+    @Test
+    fun localConfigs(): Unit = runBlocking {
+        val own = nodes("Local A")
+        val uuid = ProfileManager(context).create(Profile.Type.File, "local")
+        context.pendingDir.resolve("$uuid/config.yaml").writeBytes(own)
+        ProfileProcessor.apply(context, uuid)
+        assertOwn(uuid, own)
+
+        ProfileProcessor.setTemplate(context, uuid, "ducker-ru", null)
+        assertTemplate(uuid, own)
+        assertTrue(String(config(uuid)).contains("Local A"))
+
+        val staged = context.cacheDir.resolve("staged.yaml").apply { writeBytes(config(uuid) + "# hand edit\n".toByteArray()) }
+        ProfileProcessor.saveConfig(context, uuid, staged)
+        commitLocal(uuid, "renamed")
+        assertTemplate(uuid, own)
+        assertTrue(String(config(uuid)).endsWith("# hand edit\n"))
+        assertEquals("renamed", ImportedDao().queryByUUID(uuid)?.name)
+
+        val other = nodes("Local B")
+        commitLocal(uuid, "renamed") {
+            it.resolve("config.yaml").writeBytes(other)
+            it.resolve(SOURCE_FILE).delete()
+        }
+        assertTemplate(uuid, other)
+        assertTrue(String(config(uuid)).contains("Local B"))
+        assertFalse(String(config(uuid)).contains("# hand edit"))
+
+        ProfileProcessor.setTemplate(context, uuid, "", null)
+        assertOwn(uuid, other)
+
+        ProfileProcessor.delete(context, uuid)
     }
 }

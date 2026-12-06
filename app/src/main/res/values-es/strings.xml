@@ -815,6 +815,9 @@
     <string name="config_template_source_hint">Reglas y ajustes tal como los envió tu proveedor</string>
     <string name="config_template_ducker_ru">ducker · Rusia</string>
     <string name="config_template_ducker_ru_hint">Los sitios y apps rusos van directos; el resto, por la VPN. De la suscripción solo se toman los servidores</string>
+    <string name="config_template_ducker_ru_file_hint">Los sitios y apps rusos van directos; el resto, por la VPN. Del archivo solo se toman los servidores</string>
+    <string name="config_template_own">YAML propio</string>
+    <string name="config_template_own_hint">El archivo funciona tal cual, con sus propias reglas</string>
     <string name="config_template_not_applied">sin aplicar</string>
     <string name="config_template_failed">Sin aplicar: %1$s</string>
     <string name="config_template_applying">Aplicando…</string>

@@ -140,9 +140,16 @@ object ProfileProcessor {
                 AgeKeys.apply()
 
                 val force = snapshot.type != Profile.Type.File
-                val template = templateOf(snapshot.type, ConfigTemplateStore(context).read(snapshot.uuid))
-                val subscriptionInfo =
-                    fetchProfile(context, snapshot.source, force, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), template)
+                val chosen = ConfigTemplateStore(context).read(snapshot.uuid)
+                val source = context.processingDir.resolve(SOURCE_FILE)
+                // A local config (D-664): built from its kept file by the chosen template, a commit (a rename) keeps it
+                // as it is, hand edits included. Else the kept file comes back first — the own mode gets it, another
+                // template builds from it; none kept: `config.yaml` is the file, and a replaced one is built again.
+                val kept = !force && chosen.isNotEmpty() && source.isFile && ProviderInfo.read(context.processingDir).template == chosen
+                if (!force && !kept && source.isFile) source.renameTo(context.processingDir.resolve("config.yaml"))
+
+                val subscriptionInfo = if (kept) null
+                else fetchProfile(context, snapshot.source, force, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), templateOf(chosen))
 
                 profileLock.withLock {
                     if (PendingDao().queryByUUID(snapshot.uuid) == snapshot) {
@@ -238,7 +245,7 @@ object ProfileProcessor {
                 } != null
 
                 val subscriptionInfo = try {
-                    val template = templateOf(snapshot.type, chosen)
+                    val template = templateOf(chosen)
 
                     fetchProfile(context, snapshot.source, !local, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), template) {
                         tries = it
@@ -327,7 +334,7 @@ object ProfileProcessor {
         }
 
         val subscriptionInfo = try {
-            val template = templateOf(from.type, ConfigTemplateStore(context).read(uuid))
+            val template = templateOf(ConfigTemplateStore(context).read(uuid))
 
             fetchProfile(context, target, true, null, brokenConfigAllowed(context, uuid, from.type), template)
         } catch (e: Exception) {
@@ -589,9 +596,9 @@ object ProfileProcessor {
         return subscriptionInfo
     }
 
-    /** The template [chosen] names, for a URL subscription: a file the person edits themselves (D-493). */
-    private fun templateOf(type: Profile.Type, chosen: String): ConfigTemplate? {
-        if (type != Profile.Type.Url || chosen.isEmpty()) return null
+    /** The template [chosen] names, for a URL subscription or a local config (D-664); none — its own config. */
+    private fun templateOf(chosen: String): ConfigTemplate? {
+        if (chosen.isEmpty()) return null
 
         return ConfigTemplate.byId(chosen) ?: throw IllegalArgumentException("Шаблон «$chosen» этой версии приложения неизвестен")
     }
@@ -628,10 +635,7 @@ object ProfileProcessor {
     suspend fun setTemplate(context: Context, uuid: UUID, id: String, callback: IFetchObserver?) {
         if (id.isNotEmpty()) requireNotNull(ConfigTemplate.byId(id)) { "Unsupported template $id" }
 
-        val type = ImportedDao().queryByUUID(uuid)?.type ?: PendingDao().queryByUUID(uuid)?.type
-            ?: throw IllegalArgumentException("profile $uuid not found")
-
-        require(id.isEmpty() || type == Profile.Type.Url) { "Templates are for URL subscriptions only" }
+        if (!ImportedDao().exists(uuid) && PendingDao().queryByUUID(uuid) == null) throw IllegalArgumentException("profile $uuid not found")
 
         val stored = withContext(NonCancellable) {
             profileLock.withLock {

@@ -47,26 +47,37 @@ private val OPTIONS = listOf(
     TemplateOption("ducker-ru", R.string.config_template_ducker_ru, R.string.config_template_ducker_ru_hint),
 )
 
+/** A local config's (D-664): its own mode is its file, and a template takes the servers from that file. */
+private val LOCAL_OPTIONS = listOf(
+    TemplateOption("", R.string.config_template_own, R.string.config_template_own_hint),
+    TemplateOption("ducker-ru", R.string.config_template_ducker_ru, R.string.config_template_ducker_ru_file_hint),
+)
+
+private fun options(local: Boolean) = if (local) LOCAL_OPTIONS else OPTIONS
+
 /**
  * What the subscription is set to, for its «⋯» line and the active card: the chosen template, and «не применено» when
  * the one in effect differs (a choice stored before the first download, or a crash between the swap and the choice).
  */
 @Composable
 internal fun templateLabel(profile: Profile): String {
-    val title = stringResource(OPTIONS.firstOrNull { it.id == profile.templateRequested }?.title ?: R.string.config_template_source)
+    val options = options(profile.local)
+    val title = stringResource((options.firstOrNull { it.id == profile.templateRequested } ?: options.first()).title)
 
     return if (profile.templateRequested == profile.template) title
     else title + stringResource(R.string.separator) + stringResource(R.string.config_template_not_applied)
 }
 
 /**
- * «Конфигурация» of one URL subscription. A choice runs at once and the sheet waits for it: closed by the view model on
- * success, kept with the reason on failure, and then the mark is back on what is in effect.
+ * «Конфигурация» of one subscription or local config. A choice runs at once and the sheet waits for it: closed by the
+ * view model on success, kept with the reason on failure, and then the mark is back on what is in effect.
  */
 @Composable
 internal fun ConfigTemplateSheet(
     open: Boolean,
     name: String,
+    /** A local config: its own words for the choices (D-664). */
+    local: Boolean,
     /** The choice stored for the subscription. */
     chosen: String,
     /** Being switched to; `null` — nothing running. */
@@ -92,7 +103,7 @@ internal fun ConfigTemplateSheet(
         val applying = stringResource(R.string.config_template_applying)
         if (air != null) {
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OPTIONS.forEach { option ->
+                options(local).forEach { option ->
                     val selected = option.id == marked
                     val running = option.id == switching
                     Column(
@@ -139,7 +150,7 @@ internal fun ConfigTemplateSheet(
                 .sheetSurface(RoundedCornerShape(20.dp))
                 .padding(vertical = 4.dp),
         ) {
-            OPTIONS.forEachIndexed { index, option ->
+            options(local).forEachIndexed { index, option ->
                 if (index > 0) {
                     HorizontalDivider(
                         Modifier.padding(start = TEXT_START, end = 16.dp),

@@ -846,6 +846,9 @@
     <string name="config_template_source_hint">Правила и настройки — как прислал провайдер</string>
     <string name="config_template_ducker_ru">ducker · Россия</string>
     <string name="config_template_ducker_ru_hint">Российские сайты и приложения — напрямую, остальное — через VPN. Из подписки берутся только серверы</string>
+    <string name="config_template_ducker_ru_file_hint">Российские сайты и приложения — напрямую, остальное — через VPN. Из файла берутся только серверы</string>
+    <string name="config_template_own">Свой YAML</string>
+    <string name="config_template_own_hint">Файл работает как есть, со своими правилами</string>
     <string name="config_template_not_applied">не применено</string>
     <string name="config_template_failed">Не применено: %1$s</string>
     <string name="config_template_applying">Применяю…</string>

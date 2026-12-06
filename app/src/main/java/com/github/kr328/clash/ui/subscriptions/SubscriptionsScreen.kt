@@ -352,6 +352,7 @@ fun SubscriptionsScreen(
                 MenuAction.Config,
                 MenuAction.Rename,
                 MenuAction.Export,
+                MenuAction.Template,
                 MenuAction.Rules,
                 MenuAction.Replace,
                 MenuAction.Favorite,

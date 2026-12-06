@@ -797,6 +797,9 @@
     <string name="config_template_source_hint">Quy tắc và cài đặt như nhà cung cấp gửi</string>
     <string name="config_template_ducker_ru">ducker · Nga</string>
     <string name="config_template_ducker_ru_hint">Trang web và ứng dụng Nga đi trực tiếp, phần còn lại qua VPN. Từ gói đăng ký chỉ lấy máy chủ</string>
+    <string name="config_template_ducker_ru_file_hint">Trang web và ứng dụng Nga đi trực tiếp, phần còn lại qua VPN. Từ tệp chỉ lấy máy chủ</string>
+    <string name="config_template_own">YAML của bạn</string>
+    <string name="config_template_own_hint">Tệp chạy nguyên trạng, với quy tắc riêng</string>
     <string name="config_template_not_applied">chưa áp dụng</string>
     <string name="config_template_failed">Chưa áp dụng: %1$s</string>
     <string name="config_template_applying">Đang áp dụng…</string>

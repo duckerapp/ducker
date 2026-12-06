@@ -2065,6 +2065,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                     ConfigTemplateSheet(
                         open = subscriptionsState.templateFor != null && profile != null,
                         name = profile?.shownName.orEmpty(),
+                        local = profile?.local == true,
                         chosen = profile?.templateRequested.orEmpty(),
                         switching = subscriptionsState.templateSwitching,
                         error = subscriptionsState.templateError,

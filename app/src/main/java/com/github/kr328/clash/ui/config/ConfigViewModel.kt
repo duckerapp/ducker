@@ -142,6 +142,8 @@ data class ConfigState(
     val name: String = "",
     /** Конфиг подписки: перекачается при обновлении — об этом предупреждаем. */
     val fromSubscription: Boolean = false,
+    /** Built by a template (D-664): a switch replaces it, so its hand edits are marked as a subscription's are. */
+    val generated: Boolean = false,
     val active: Boolean = false,
     /** Текст из файла; `null` — ещё читается. */
     val text: String? = null,
@@ -187,6 +189,7 @@ class ConfigViewModel : ViewModel() {
             uuid = profile.uuid,
             name = profile.shownName,
             fromSubscription = profile.type == Profile.Type.Url,
+            generated = profile.template.isNotEmpty(),
             active = profile.active,
         )
 
@@ -367,7 +370,7 @@ class ConfigViewModel : ViewModel() {
         val uuid = snapshot.uuid ?: return null
 
         try {
-            saveProfileConfig(context, uuid, text, profileGeneration, edited = snapshot.fromSubscription)
+            saveProfileConfig(context, uuid, text, profileGeneration, edited = snapshot.fromSubscription || snapshot.generated)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
 

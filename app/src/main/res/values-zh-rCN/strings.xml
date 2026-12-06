@@ -797,6 +797,9 @@
     <string name="config_template_source_hint">规则和设置与服务商提供的一致</string>
     <string name="config_template_ducker_ru">ducker · 俄罗斯</string>
     <string name="config_template_ducker_ru_hint">俄罗斯网站和应用直连，其余走 VPN。订阅只提供服务器</string>
+    <string name="config_template_ducker_ru_file_hint">俄罗斯网站和应用直连，其余走 VPN。文件只提供服务器</string>
+    <string name="config_template_own">自有 YAML</string>
+    <string name="config_template_own_hint">文件按原样运行，使用其自身规则</string>
     <string name="config_template_not_applied">未应用</string>
     <string name="config_template_failed">未应用：%1$s</string>
     <string name="config_template_applying">正在应用…</string>

@@ -25,6 +25,7 @@ import com.github.kr328.clash.ui.config.writeExport
 import com.github.kr328.clash.ui.config.ConfigFileTooLargeException
 import com.github.kr328.clash.ui.config.fileName
 import com.github.kr328.clash.ui.config.readFile
+import com.github.kr328.clash.ui.config.writeAtomically
 import com.github.kr328.clash.ui.proxy.ProxyListStore
 import com.github.kr328.clash.log.LogScrubber
 import com.github.kr328.clash.service.util.Failure
@@ -38,6 +39,7 @@ import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ruledApps
 import com.github.kr328.clash.service.model.UserRule
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.store.SOURCE_FILE
 import com.github.kr328.clash.service.store.Announcement
 import com.github.kr328.clash.service.store.AnnouncementStore
 import com.github.kr328.clash.service.util.SubscriptionHeaders
@@ -52,6 +54,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1308,17 +1311,26 @@ class SubscriptionsViewModel : ViewModel() {
         }
     }
 
-    /** «Заменить»: checked by the core, then saved as the editor saves (D-643). A failure leaves the old file. */
+    /**
+     * «Заменить»: checked by the core, then saved as the editor saves (D-643) — or, built by a template, rebuilt from the
+     * new file ([replaceSource]). A failure leaves the old file.
+     */
     fun replaceLocal(context: Context) {
         val local = _state.value.local?.takeIf { !it.busy } ?: return
         val (text, generation) = replacement ?: return
         val uuid = local.uuid
+        val built = _state.value.profiles.firstOrNull { it.uuid == uuid }?.takeIf { it.template.isNotEmpty() || it.templateRequested.isNotEmpty() }
         updateLocal(uuid) { it.copy(busy = true, error = "") }
 
         viewModelScope.launch {
             val error = try {
                 when (val invalid = validate(context, text)) {
-                    null -> {
+                    null -> if (built != null) {
+                        runCatching { replaceSource(context, built, text, generation) }.exceptionOrNull()?.let { e ->
+                            if (e is CancellationException || e is BackupBusyException) throw e
+                            templateFailure(context, e)
+                        }
+                    } else {
                         saveProfileConfig(context, uuid, text, generation, edited = false)
                         null
                     }
@@ -1338,20 +1350,47 @@ class SubscriptionsViewModel : ViewModel() {
                 replacement = null
                 // The editor's unsaved edit was of the old file.
                 withContext(Dispatchers.IO) { runCatching { ConfigDraft(context.noBackupFilesDir.resolve("config-draft")).drop(uuid.toString()) } }
-                val active = runCatching { withProfile { queryActive() } }.getOrNull()?.uuid == uuid
+                // A commit reloads the active config itself.
+                val active = built == null && runCatching { withProfile { queryActive() } }.getOrNull()?.uuid == uuid
                 if (active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
             }
+            // What runs: a template builds a config of another size than the file.
+            val size = if (error == null) withContext(Dispatchers.IO) { runCatching { configFile(context, uuid).length() }.getOrNull() } else null
             updateLocal(uuid) {
                 it.copy(
                     busy = false,
                     error = error.orEmpty(),
                     done = if (error == null) context.getString(R.string.local_replaced) else null,
-                    size = if (error == null) text.toByteArray().size.toLong() else it.size,
+                    size = size ?: it.size,
                 )
             }
             if (error == null) refresh(context)
         }
     }
+
+    /**
+     * A file replaced in template mode (D-664): the editor's save would write the built config. The new file goes into a
+     * draft as its `config.yaml`, without the kept one, and the commit builds it again; a failure drops the draft.
+     */
+    private suspend fun replaceSource(context: Context, profile: Profile, text: String, generation: String) =
+        BackupRuntime.uiFileOperation(context) {
+            if (BackupRuntime.generation(context) != generation) throw BackupBusyException()
+            val uuid = profile.uuid
+
+            withProfile {
+                patch(uuid, profile.name, profile.source, profile.interval, profile.followProvider, profile.ageSecretKey)
+                try {
+                    context.writePending(uuid) {
+                        writeAtomically(it.resolve("config.yaml"), text)
+                        it.resolve(SOURCE_FILE).delete()
+                    }
+                    commit(uuid)
+                } catch (e: Exception) {
+                    withContext(NonCancellable) { runCatching { release(uuid) } }
+                    throw e
+                }
+            }
+        }
 
     /** No system file window on this device (some TVs): the sheet says so. */
     fun localPickerUnavailable(context: Context) {
