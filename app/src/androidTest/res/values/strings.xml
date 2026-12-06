@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meta flavour's resValue points at these; the test APK does not see the app's own. -->
+<resources>
+    <string name="application_name_meta" translatable="false">Ducker tests</string>
+    <string name="launch_name_meta" translatable="false">Ducker tests</string>
+</resources>

@@ -17,6 +17,9 @@ android {
     buildFeatures {
         compose = true
     }
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 }
 
 dependencies {
@@ -68,6 +71,12 @@ dependencies {
     // ducker: проверка чистки журнала (инвариант 4) — только на JVM
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
+    // Frame-by-frame animation rows on a device: the test steps Compose's clock itself.
+    androidTestImplementation(composeBom)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    // The empty activity the compose rule hosts its content in; debug builds only.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 tasks.getByName("clean", type = Delete::class) {
