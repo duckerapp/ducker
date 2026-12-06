@@ -62,13 +62,27 @@ func TestWireGuardPreservesOptions(t *testing.T) {
 		t.Fatal("the core did not build a WireGuard outbound with UDP support")
 	}
 	defer cfg.Proxies["WireGuard"].Close()
-	if len(cfg.Rules) != 1 || cfg.Rules[0].RuleType() != C.MATCH || cfg.Rules[0].Adapter() != "WireGuard" {
-		t.Fatal("the dual-stack profile must route both families to WireGuard")
+	if len(cfg.Rules) != 1 || cfg.Rules[0].RuleType() != C.MATCH || cfg.Rules[0].Adapter() != wireGuardGroup {
+		t.Fatal("the dual-stack profile must route both families to the node's group")
+	}
+	// Rule mode lists only groups: without one the «Прокси» tab would be empty.
+	if got := members(t, cfg, wireGuardGroup); !reflect.DeepEqual(got, []string{"WireGuard(WireGuard)"}) {
+		t.Fatalf("%s: %v, want only the WireGuard node", wireGuardGroup, got)
 	}
 	if len(cfg.DNS.ProxyServerNameserver) != 0 {
 		t.Fatal("a literal endpoint does not need a bootstrap resolver")
 	}
 	assertWireGuardDNS(t, cfg, "WireGuard", "192.0.2.53:53", "[2001:db8:1::53]:53")
+
+	// With the template the node joins its groups and the profile's own group is dropped (D-493).
+	templated, templatedCfg := withTemplate(t, out)
+	defer templatedCfg.Proxies["WireGuard"].Close()
+	if got := members(t, templatedCfg, mainGroup); !reflect.DeepEqual(got, []string{autoGroup + "(Fallback)", "WireGuard(WireGuard)"}) {
+		t.Fatalf("%s: %v, want the WireGuard node", mainGroup, got)
+	}
+	if strings.Contains(templated, wireGuardGroup+"\n") || templatedCfg.Proxies[wireGuardGroup] != nil {
+		t.Fatal("the native profile's own group reached the template")
+	}
 }
 
 func TestWireGuardSingleFamily(t *testing.T) {
@@ -103,7 +117,7 @@ func TestWireGuardSingleFamily(t *testing.T) {
 			if len(cfg.Rules) != 2 || cfg.Rules[0].RuleType() != C.IPCIDR || cfg.Rules[0].Adapter() != "REJECT" || cfg.Rules[1].RuleType() != C.MATCH {
 				t.Fatal("the unavailable family must be rejected before the WireGuard catch-all")
 			}
-			for ip, want := range map[string]string{tc.unavailable: "REJECT", tc.available: "WireGuard"} {
+			for ip, want := range map[string]string{tc.unavailable: "REJECT", tc.available: wireGuardGroup} {
 				target := &C.Metadata{DstIP: netip.MustParseAddr(ip)}
 				var got string
 				for _, rule := range cfg.Rules {

@@ -91,7 +91,7 @@ func TestAmneziaWGBuildsPinnedEngines(t *testing.T) {
 				t.Fatal("the core did not build the AmneziaWG outbound")
 			}
 			defer proxy.Close()
-			if len(cfg.Rules) != 1 || cfg.Rules[0].RuleType() != C.MATCH || cfg.Rules[0].Adapter() != "AmneziaWG" {
+			if len(cfg.Rules) != 1 || cfg.Rules[0].RuleType() != C.MATCH || cfg.Rules[0].Adapter() != wireGuardGroup {
 				t.Fatal("expected all traffic to match the AmneziaWG outbound")
 			}
 			assertWireGuardDNS(t, cfg, "AmneziaWG", "192.0.2.53:53", "[2001:db8:1::53]:53")

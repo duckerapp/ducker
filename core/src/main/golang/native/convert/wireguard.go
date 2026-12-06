@@ -15,6 +15,10 @@ import (
 
 const wireGuardName = "WireGuard"
 
+// wireGuardGroup holds the single node. In rule mode the core lists only groups, so a profile
+// without one shows an empty «Прокси» tab and the first-select-group features find nothing.
+const wireGuardGroup = "Сервер"
+
 var errWireGuardProfile = errors.New("could not build the WireGuard or AmneziaWG profile")
 
 // ConvertWireGuard builds a standalone mihomo profile from a single-peer WireGuard or AmneziaWG file.
@@ -114,7 +118,8 @@ func ConvertWireGuard(content string) (string, error) {
 	if !has6 {
 		rules = append(rules, "IP-CIDR6,::/0,REJECT,no-resolve")
 	}
-	rules = append(rules, "MATCH,"+name)
+	rules = append(rules, "MATCH,"+wireGuardGroup)
+	groups := []map[string]any{{"name": wireGuardGroup, "type": "select", "proxies": []string{name}}}
 
 	root, err := proxyNode(proxy)
 	if err != nil {
@@ -122,7 +127,7 @@ func ConvertWireGuard(content string) (string, error) {
 	}
 	var document yaml.Node
 	if err := document.Encode(map[string]any{
-		"mode": "rule", "dns": dns, "proxies": []*yaml.Node{root}, "rules": rules,
+		"mode": "rule", "dns": dns, "proxies": []*yaml.Node{root}, "proxy-groups": groups, "rules": rules,
 	}); err != nil {
 		return "", errWireGuardProfile
 	}
