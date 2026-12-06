@@ -5,6 +5,7 @@ import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.service.backup.BackupBusyException
 import kotlinx.coroutines.cancelChildren
 import android.net.Uri
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import java.util.concurrent.TimeUnit
 import androidx.lifecycle.viewModelScope
@@ -39,6 +40,7 @@ import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import com.github.kr328.clash.ui.rules.Bypass
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1095,21 +1097,22 @@ class SubscriptionsViewModel : ViewModel() {
      */
     private fun saveRules(context: Context, change: (List<UserRule>) -> List<UserRule>) {
         val uuid = _state.value.rulesFor ?: return
-        val rules = change(_state.value.rules)
+        val previous = _state.value.rules
+        val rules = change(previous)
 
-        // A rule on a config's app takes it into the tunnel, its removal gives it back to the provider (D-473).
-        _state.update {
-            it.copy(
-                rules = rules,
-                ruleCounts = it.ruleCounts + (uuid to rules.size),
-                rulesBypass = it.rulesBypass?.copy(ruled = rules.ruledApps()),
-            )
-        }
+        showRules(uuid, rules)
 
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { UserRulesStore(context).write(uuid, rules) }
             } catch (_: BackupBusyException) {
+                return@launch
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                // The file keeps the previous rules: the list goes back to them unless it changed since.
+                if (_state.value.rules === rules) showRules(uuid, previous)
+                Toast.makeText(context.applicationContext, R.string.config_save_failed, Toast.LENGTH_SHORT).show()
+
                 return@launch
             }
 
@@ -1117,6 +1120,15 @@ class SubscriptionsViewModel : ViewModel() {
 
             if (active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
         }
+    }
+
+    // A rule on a config's app takes it into the tunnel, its removal gives it back to the provider (D-473).
+    private fun showRules(uuid: UUID, rules: List<UserRule>) = _state.update {
+        it.copy(
+            rules = rules,
+            ruleCounts = it.ruleCounts + (uuid to rules.size),
+            rulesBypass = it.rulesBypass?.copy(ruled = rules.ruledApps()),
+        )
     }
 
     fun askDelete(profile: Profile?) {

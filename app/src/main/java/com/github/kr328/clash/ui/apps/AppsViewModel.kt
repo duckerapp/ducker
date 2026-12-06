@@ -8,6 +8,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Process
+import android.widget.Toast
+import com.github.kr328.clash.R
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.cancelChildren
 import androidx.lifecycle.viewModelScope
@@ -241,6 +243,12 @@ class AppsViewModel : ViewModel() {
             BackupRuntime.uiFileOperation(context) { saveState(context) }
         } catch (_: BackupBusyException) {
             false
+        } catch (failure: Exception) {
+            if (failure is CancellationException) throw failure
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context.applicationContext, R.string.config_save_failed, Toast.LENGTH_SHORT).show()
+            }
+            false
         }
     }
 
@@ -254,9 +262,10 @@ class AppsViewModel : ViewModel() {
         // перезапускать его незачем.
         val changed = current.selected != saved || mode != savedMode || current.reversed != savedReversed
 
+        // The file first: if it fails, nothing of the choice is saved.
+        subscription?.let { if (current.reversed != savedReversed) ConfigAppsStore(context).write(it, current.reversed) }
         store.accessControlMode = mode
         store.accessControlPackages = current.selected
-        subscription?.let { if (current.reversed != savedReversed) ConfigAppsStore(context).write(it, current.reversed) }
 
         saved = current.selected
         savedMode = mode
