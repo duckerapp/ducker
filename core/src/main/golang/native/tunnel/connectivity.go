@@ -5,6 +5,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
@@ -186,6 +187,19 @@ func HealthCheckAuto() {
 
 // Сколько ядро отдаёт прошлый результат проверки группы из кэша — секунду — и запас.
 const recheckAfter = 1100 * time.Millisecond
+
+// RestartWireGuard restarts the WireGuard and AmneziaWG nodes of the current config on the current
+// network (F-818). The providers hold each node once: the profile's own `proxies` sit in `default`.
+// A replaced config's nodes stay alive until garbage collection with the same keys and are not here.
+func RestartWireGuard() {
+	var adapters []C.ProxyAdapter
+	for _, pd := range tunnel.Providers() {
+		for _, p := range pd.Proxies() {
+			adapters = append(adapters, p.Adapter())
+		}
+	}
+	outbound.RebindWireGuard(adapters...)
+}
 
 func HealthCheckAll() {
 	for _, g := range QueryProxyGroupNames(false) {
