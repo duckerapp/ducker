@@ -136,19 +136,25 @@ func closeConnections(ids C.c_string) {
 
 // Сессии мультиплекса — не соединения туннеля, closeAllConnections их не видит (D-105).
 // Оба вызова не ждут: сессия может держать замок клиента, пока дозванивается.
-// resetMux also restarts WireGuard sessions: their peer socket keeps a lingering old network (F-818).
 
 //export resetMux
 func resetMux() {
 	defer panicguard.Recover("resetMux", failExport)
 	runAsync("resetMux.worker", mux.ResetAll)
-	runAsync("resetMux.wireguard", tunnel.RestartWireGuard)
 }
 
 //export probeMux
 func probeMux() {
 	defer panicguard.Recover("probeMux", failExport)
 	runAsync("probeMux.worker", mux.ProbeAll)
+}
+
+// WireGuard and AmneziaWG keep their peer socket on a lingering old network (F-818). Does not wait.
+
+//export restartWireGuard
+func restartWireGuard() {
+	defer panicguard.Recover("restartWireGuard", failExport)
+	runAsync("restartWireGuard.worker", tunnel.RestartWireGuard)
 }
 
 //export probeProxy

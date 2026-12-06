@@ -268,6 +268,13 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeProbeMux(JNIEnv *env, jobje
     probeMux();
 }
 
+JNIEXPORT void JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeRestartWireGuard(JNIEnv *env, jobject thiz) {
+    TRACE_METHOD();
+
+    restartWireGuard();
+}
+
 JNIEXPORT jint JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetLogLevel(JNIEnv *env, jobject thiz,
                                                                  jstring level) {

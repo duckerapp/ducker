@@ -184,9 +184,8 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         // выгрузки её считает (F-517).
         if (previous == null) {
             Log.i("NetworkObserve best network null -> $best")
-            // WireGuard restarted its session while there was no network; its handshake retry would
-            // wait up to 5 s, so restart it again on this network (F-818).
-            Clash.resetMux()
+            // WireGuard waited for this network, see below (F-818).
+            Clash.restartWireGuard()
             return
         }
 
@@ -195,6 +194,9 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         // Сессии мультиплекса — отдельно: это не соединения туннеля, и без сброса новые
         // потоки уходили бы в канал через прежнюю сеть (D-105).
         Clash.resetMux()
+        // WireGuard keeps its peer socket on the old network. With no network a restart would only
+        // retry its connect and log each failure, so it waits for the next network (F-818).
+        if (best != null) Clash.restartWireGuard()
         Clash.closeAllConnections()
     }
 

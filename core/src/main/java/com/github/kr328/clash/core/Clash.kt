@@ -267,6 +267,14 @@ object Clash {
         Bridge.nativeProbeMux()
     }
 
+    /**
+     * Restart the sessions of the profile's WireGuard and AmneziaWG nodes on the current network (F-818):
+     * their peer socket stays on a lingering old network. Does not wait.
+     */
+    fun restartWireGuard() {
+        Bridge.nativeRestartWireGuard()
+    }
+
     fun healthCheckAll() {
         Bridge.nativeHealthCheckAll()
     }

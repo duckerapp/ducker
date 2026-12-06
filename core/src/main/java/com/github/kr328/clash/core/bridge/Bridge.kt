@@ -33,6 +33,7 @@ object Bridge {
     external fun nativeHealthCheckAuto()
     external fun nativeResetMux()
     external fun nativeProbeMux()
+    external fun nativeRestartWireGuard()
 
     external fun nativeProbeProxy(name: String, url: String, timeout: Int): String
 
