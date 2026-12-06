@@ -287,7 +287,7 @@ class BackupCodecTest {
     }
 
     private fun header(): ByteArray = ByteBuffer.allocate(40)
-        .put("DKB1".toByteArray()).putInt(0x01010100).putInt(100_000)
+        .put("DKB1".toByteArray()).putInt(0x01010100).putInt(BackupCodec.WRITE_ITERATIONS)
         .put(ByteArray(28) { it.toByte() }).array()
 
     private fun seal(compressed: ByteArray): ByteArray {

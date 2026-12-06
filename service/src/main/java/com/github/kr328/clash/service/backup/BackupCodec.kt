@@ -54,7 +54,8 @@ const val MAX_BACKUP_FILE_BYTES = 8 * 1024 * 1024
 @OptIn(ExperimentalSerializationApi::class)
 internal object BackupCodec {
     const val WRITE_ITERATIONS = 600_000
-    const val MIN_ITERATIONS = 100_000
+    // Q-156: every file ever written uses the write count, so nothing weaker is accepted.
+    const val MIN_ITERATIONS = WRITE_ITERATIONS
     const val MAX_ITERATIONS = 2_000_000
     const val MAX_FILE_BYTES = MAX_BACKUP_FILE_BYTES
     const val MAX_JSON_BYTES = 16 * 1024 * 1024
