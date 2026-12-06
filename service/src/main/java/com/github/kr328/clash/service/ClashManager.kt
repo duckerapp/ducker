@@ -14,6 +14,8 @@ import com.github.kr328.clash.core.model.*
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.Selection
 import com.github.kr328.clash.service.data.SelectionDao
+import com.github.kr328.clash.service.data.carriedSelections
+import com.github.kr328.clash.service.data.renamedFor
 import com.github.kr328.clash.service.model.LogSlice
 import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.service.clash.module.ShareModule
@@ -79,11 +81,11 @@ class ClashManager(private val context: Context) : IClashManager,
     override suspend fun queryProfileGroups(): List<ProfileGroup> = BackupRuntime.serviceClient(context) {
         val active = store.activeProfile ?: return@serviceClient emptyList()
 
-        val selected = SelectionDao().querySelections(active).associate { it.proxy to it.selected }
+        val groups = Clash.queryProfileGroups(context.importedDir.resolve(active.toString()).absolutePath)
+        val selected = SelectionDao().querySelections(active).renamedFor(groups.map { it.name }.toSet())
+            .associate { it.proxy to it.selected }
 
-        return@serviceClient Clash.queryProfileGroups(
-            context.importedDir.resolve(active.toString()).absolutePath
-        ).map { group ->
+        return@serviceClient groups.map { group ->
             // Ядро про сохранённый выбор не знает: в файле профиля его нет.
             group.copy(now = selected[group.name] ?: group.proxies.firstOrNull().orEmpty())
         }
@@ -146,7 +148,7 @@ class ClashManager(private val context: Context) : IClashManager,
                 ProfileProcessor.publishLock.withLock { Clash.load(dir).await() }
 
                 // Выбор узла показываем тот же, что применится при запуске.
-                SelectionDao().querySelections(active).forEach {
+                SelectionDao().carriedSelections(active, Clash.queryGroupNames(false).toSet()).forEach {
                     Clash.patchSelector(it.proxy, it.selected)
                 }
 

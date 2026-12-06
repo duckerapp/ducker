@@ -22,6 +22,7 @@ import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.Selection
 import com.github.kr328.clash.service.data.SelectionDao
+import com.github.kr328.clash.service.data.renamedFor
 import com.github.kr328.clash.service.model.MobileState
 import com.github.kr328.clash.service.model.NetworkKind
 import com.github.kr328.clash.service.store.ServiceStore
@@ -368,7 +369,11 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
             if (epoch.get() != started) return true
 
             // The same subscription on both sides keeps one pick per group: the list's node is in it now (D-423).
-            if (group.isNotEmpty() && node.isNotEmpty()) pick(group, node)
+            // Saved before D-658 renamed the built-in groups, the pick comes back under the new names.
+            if (group.isNotEmpty() && node.isNotEmpty()) {
+                val wifi = listOf(Selection(back, group, node)).renamedFor(Clash.queryGroupNames(false).toSet()).single()
+                pick(wifi.proxy, wifi.selected)
+            }
         }
 
         // Only once done: a switch that failed keeps what to bring back for its next try.

@@ -11,6 +11,7 @@ import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.service.keepGlobalOffDirect
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.SelectionDao
+import com.github.kr328.clash.service.data.carriedSelections
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.AgeKeys
 import com.github.kr328.clash.service.util.Failure
@@ -169,7 +170,7 @@ class ConfigurationModule(
 
                     // Only a group of this config that refuses the pick: the other template mode's groups keep theirs.
                     val groups = Clash.queryGroupNames(false).toSet()
-                    val remove = SelectionDao().querySelections(active.uuid)
+                    val remove = SelectionDao().carriedSelections(active.uuid, groups)
                         .filterNot { Clash.patchSelector(it.proxy, it.selected) }
                         .map { it.proxy }
                         .filter { it in groups }
