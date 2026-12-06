@@ -184,6 +184,9 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         // выгрузки её считает (F-517).
         if (previous == null) {
             Log.i("NetworkObserve best network null -> $best")
+            // WireGuard restarted its session while there was no network; its handshake retry would
+            // wait up to 5 s, so restart it again on this network (F-818).
+            Clash.resetMux()
             return
         }
 

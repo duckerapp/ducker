@@ -11,6 +11,7 @@ import (
 	"cfa/native/app"
 	"cfa/native/tunnel"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
 	mux "github.com/metacubex/sing-mux"
 )
 
@@ -136,11 +137,13 @@ func closeConnections(ids C.c_string) {
 
 // Сессии мультиплекса — не соединения туннеля, closeAllConnections их не видит (D-105).
 // Оба вызова не ждут: сессия может держать замок клиента, пока дозванивается.
+// resetMux also reopens WireGuard peer sockets: they keep a lingering old network (F-818).
 
 //export resetMux
 func resetMux() {
 	defer panicguard.Recover("resetMux", failExport)
 	runAsync("resetMux.worker", mux.ResetAll)
+	runAsync("resetMux.wireguard", outbound.RebindWireGuard)
 }
 
 //export probeMux
