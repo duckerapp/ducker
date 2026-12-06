@@ -48,6 +48,8 @@ internal fun DuckerFloatingSheet(
     compact: Boolean = false,
     titleStyle: TextStyle? = null,
     softShadow: Boolean = false,
+    /** See [DuckerSheet]'s `hintBesideAction`. */
+    hintBesideAction: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val floating = LocalAirPalette.current != null
@@ -70,6 +72,7 @@ internal fun DuckerFloatingSheet(
         floating = floating,
         floatingShadow = softShadow,
         expandable = expandable,
+        hintBesideAction = hintBesideAction,
         content = content,
     )
 }

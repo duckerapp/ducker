@@ -1588,6 +1588,7 @@ private fun ProfileMenu(
             else -> stringResource(R.string.local_config) + (local.size?.let { separator + sizeText(it) } ?: "")
         },
         titleAction = titleAction.takeIf { step == LocalStep.Menu },
+        hintBesideAction = true,
     ) {
         if (local != null && step != LocalStep.Menu) {
             LocalStepContent(local, sizeText, onExport, onPick, onReplace)

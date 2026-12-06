@@ -227,6 +227,11 @@ internal fun DuckerSheet(
     expandable: Boolean = false,
     centerTitle: Boolean = false,
     titleStyle: TextStyle? = null,
+    /**
+     * The hint is the title's second line, smaller, beside [titleAction] rather than under its whole height: the
+     * floating sheet's 48 dp action pushed it down (a local config's sheet, the owner, 06.12).
+     */
+    hintBesideAction: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A fullscreen Dialog owns input even when its sheet and scrim draw nothing.
@@ -834,6 +839,13 @@ internal fun DuckerSheet(
                                 val titleTextStyle = titleStyle
                                     ?: if (air != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall
                                 val titleWeight = if (air != null) null else FontWeight.Bold
+                                val beside = hintBesideAction && floating && titleAction != null && hint != null
+                                val hintText = @Composable { text: String, style: TextStyle ->
+                                    // A sheet may change its hint while it works («Добавить подписку»): a fade, not a cut.
+                                    Crossfade(text, label = "Sheet hint") { shown ->
+                                        Text(text = shown, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                                 if (title != null) Column(
                                     modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
                                     horizontalAlignment = if (centerTitle) Alignment.CenterHorizontally else Alignment.Start,
@@ -851,12 +863,19 @@ internal fun DuckerSheet(
                                             verticalAlignment = if (floating) Alignment.CenterVertically else Alignment.Top,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text(
-                                                text = title,
-                                                modifier = Modifier.weight(1f),
-                                                style = titleTextStyle,
-                                                fontWeight = titleWeight,
-                                            )
+                                            if (beside) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(text = title, style = titleTextStyle, fontWeight = titleWeight)
+                                                    hintText(hint!!, MaterialTheme.typography.bodySmall)
+                                                }
+                                            } else {
+                                                Text(
+                                                    text = title,
+                                                    modifier = Modifier.weight(1f),
+                                                    style = titleTextStyle,
+                                                    fontWeight = titleWeight,
+                                                )
+                                            }
                                             Box(
                                                 if (floating) Modifier else
                                                     Modifier.height(with(density) { MaterialTheme.typography.headlineSmall.lineHeight.toDp() }),
@@ -865,16 +884,7 @@ internal fun DuckerSheet(
                                         }
                                     }
 
-                                    if (hint != null) {
-                                        // A sheet may change its hint while it works («Добавить подписку»): a fade, not a cut.
-                                        Crossfade(hint, label = "Sheet hint") { shown ->
-                                            Text(
-                                                text = shown,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
+                                    if (hint != null && !beside) hintText(hint, MaterialTheme.typography.bodyMedium)
                                 }
 
                                 // A sheet opened from a tab would hand its cards the tab's backdrop, which lies under the
