@@ -157,6 +157,7 @@ import com.github.kr328.clash.ui.home.NodePicker
 import com.github.kr328.clash.ui.rules.RulesScreen
 import com.github.kr328.clash.ui.config.ConfigScreen
 import com.github.kr328.clash.ui.config.ConfigViewModel
+import com.github.kr328.clash.ui.config.ConfigResult
 import com.github.kr328.clash.ui.components.lowWindow
 import com.github.kr328.clash.ui.home.HomeViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -324,6 +325,17 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     /** «Файл» в окне добавления подписки: любой тип — у `.yaml` на телефоне часто нет своего. */
     private val pickSubscriptionFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) subscriptionsViewModel.addFile(this, uri)
+    }
+
+    /** Some TVs have no system file window (the Android 8 TV image): the screen that asked says so, not a crash. */
+    private fun launchFiles(unavailable: () -> Unit, launch: () -> Unit) = try {
+        launch()
+    } catch (_: ActivityNotFoundException) {
+        unavailable()
+    }
+
+    private fun pickSubscriptionFile() = launchFiles({ subscriptionsViewModel.addPickerUnavailable(this) }) {
+        pickSubscriptionFile.launch(arrayOf("*/*"))
     }
 
     private val pickBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1450,7 +1462,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                             },
                                             onFile = {
                                                 subscriptionsViewModel.showAdd(true)
-                                                pickSubscriptionFile.launch(arrayOf("*/*"))
+                                                pickSubscriptionFile()
                                             },
                                         ),
                                         backgroundNotice = backgroundNotice,
@@ -1683,7 +1695,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                 lifecycleScope.launch { copyReport(logsViewModel.clipReport(this@HomeActivity)) }
                             },
                             onShare = { shareLog() },
-                            onSave = { saveLog.launch("ducker-log.txt") },
+                            onSave = {
+                                launchFiles({ Toast.makeText(this@HomeActivity, R.string.backup_no_picker, Toast.LENGTH_SHORT).show() }) {
+                                    saveLog.launch("ducker-log.txt")
+                                }
+                            },
                             onClear = { logsViewModel.clear() },
                             onBack = closeLogs,
                             modifier = layerModifier(overlayInsets),
@@ -1734,7 +1750,10 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                             },
                             onExport = { text, bare ->
                                 configViewModel.prepareExport(text, bare)
-                                exportConfig.launch(configViewModel.exportName(this@HomeActivity, bare))
+                                launchFiles({
+                                    configViewModel.cancelExport()
+                                    configViewModel.show(ConfigResult.Invalid(getString(R.string.backup_no_picker), null))
+                                }) { exportConfig.launch(configViewModel.exportName(this@HomeActivity, bare)) }
                             },
                             onResult = { configViewModel.show(it) },
                             onDirty = { configViewModel.markDirty() },
@@ -2096,7 +2115,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         onValue = { subscriptionsViewModel.setInput(it) },
                         onPaste = { paste() },
                         onScan = { qrScanner.launch(false) },
-                        onFile = { pickSubscriptionFile.launch(arrayOf("*/*")) },
+                        onFile = { pickSubscriptionFile() },
                         onConfirm = { subscriptionsViewModel.add(this@HomeActivity) },
                         onDismiss = {
                             subscriptionsViewModel.cancelAdd(this@HomeActivity)

@@ -339,6 +339,9 @@ class SubscriptionsViewModel : ViewModel() {
         _state.update { if (show) it.reopened(addedLink).copy(adding = true, addError = "", added = false) else it.copy(adding = false) }
     }
 
+    /** «Файл»: no system file window on this device (some TVs); the add sheet says so. */
+    fun addPickerUnavailable(context: Context) = _state.update { it.copy(addError = context.getString(R.string.backup_no_picker)) }
+
     /** The add sheet has left the screen. */
     fun addClosed() {
         addedLink = null
