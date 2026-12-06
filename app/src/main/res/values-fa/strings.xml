@@ -822,4 +822,22 @@
     <string name="glass_blur_standard">معمولی</string>
     <string name="glass_image_pick">انتخاب تصویر دیگر</string>
     <string name="glass_image_pick_hint">هنگام پیمایش کارت‌ها ثابت می‌ماند</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">کانفیگ محلی</string>
+    <string name="rename">تغییر نام</string>
+    <string name="local_export">خروجی گرفتن</string>
+    <string name="local_export_whole">کامل</string>
+    <string name="local_export_bare">بدون سرورها</string>
+    <string name="local_export_unreadable">کانفیگ خوانده نشد. دوباره امتحان کنید</string>
+    <string name="local_replace">جایگزینی فایل</string>
+    <string name="local_replace_keeps">نام، قوانین و جایگاه در فهرست حفظ می‌شوند</string>
+    <string name="local_replace_confirm">جایگزینی</string>
+    <string name="local_replacing">در حال جایگزینی…</string>
+    <string name="local_replaced">فایل جایگزین شد</string>
+    <string name="local_replace_other">انتخاب فایل دیگر</string>
+    <string name="local_replace_links">این فهرست لینک است، نه کانفیگ. آن را با «+» به‌عنوان اشتراک اضافه کنید</string>
+    <string name="local_replace_invalid">هسته این فایل را نپذیرفت. فایل قبلی باقی ماند</string>
+    <string name="local_replace_failed">فایل جایگزین نشد. فایل قبلی باقی ماند؛ دوباره امتحان کنید</string>
+    <string name="delete_local_action">حذف کانفیگ</string>
+    <string name="delete_local_hint">کانفیگ همراه با قوانینش حذف می‌شود. اگر در حال استفاده باشد، VPN قطع می‌شود</string>
 </resources>

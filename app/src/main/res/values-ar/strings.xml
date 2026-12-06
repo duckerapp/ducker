@@ -857,4 +857,22 @@
     <string name="glass_blur_standard">عادي</string>
     <string name="glass_image_pick">اختيار صورة أخرى</string>
     <string name="glass_image_pick_hint">تبقى ثابتة أثناء تمرير البطاقات</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">إعداد محلي</string>
+    <string name="rename">إعادة التسمية</string>
+    <string name="local_export">تصدير</string>
+    <string name="local_export_whole">كاملًا</string>
+    <string name="local_export_bare">بدون خوادم</string>
+    <string name="local_export_unreadable">تعذّرت قراءة الإعداد. حاول مرة أخرى</string>
+    <string name="local_replace">استبدال الملف</string>
+    <string name="local_replace_keeps">يبقى الاسم والقواعد والموضع في القائمة</string>
+    <string name="local_replace_confirm">استبدال</string>
+    <string name="local_replacing">جارٍ الاستبدال…</string>
+    <string name="local_replaced">تم استبدال الملف</string>
+    <string name="local_replace_other">اختيار ملف آخر</string>
+    <string name="local_replace_links">هذه قائمة روابط وليست إعدادًا. أضفها كاشتراك عبر «+»</string>
+    <string name="local_replace_invalid">لم تقبل النواة هذا الملف. بقي الملف السابق</string>
+    <string name="local_replace_failed">تعذّر استبدال الملف. بقي الملف السابق؛ حاول مرة أخرى</string>
+    <string name="delete_local_action">حذف الإعداد</string>
+    <string name="delete_local_hint">يُحذف الإعداد مع قواعده. إذا كان قيد الاستخدام، ينقطع اتصال VPN</string>
 </resources>

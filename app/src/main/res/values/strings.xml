@@ -858,4 +858,22 @@
     <string name="glass_blur_standard">Standard</string>
     <string name="glass_image_pick">Pick another picture</string>
     <string name="glass_image_pick_hint">Stays still while the cards scroll over it</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Local config</string>
+    <string name="rename">Rename</string>
+    <string name="local_export">Export</string>
+    <string name="local_export_whole">Whole file</string>
+    <string name="local_export_bare">Without servers</string>
+    <string name="local_export_unreadable">Couldn’t read the config. Try again</string>
+    <string name="local_replace">Replace file</string>
+    <string name="local_replace_keeps">The name, rules and place in the list stay</string>
+    <string name="local_replace_confirm">Replace</string>
+    <string name="local_replacing">Replacing…</string>
+    <string name="local_replaced">File replaced</string>
+    <string name="local_replace_other">Choose another file</string>
+    <string name="local_replace_links">This is a list of links, not a config. Add it as a subscription with “+”</string>
+    <string name="local_replace_invalid">The core didn’t accept this file. The old one stays</string>
+    <string name="local_replace_failed">Couldn’t replace the file. The old one stays; try again</string>
+    <string name="delete_local_action">Delete config</string>
+    <string name="delete_local_hint">The config is deleted with its rules. If it’s in use, the VPN disconnects</string>
 </resources>

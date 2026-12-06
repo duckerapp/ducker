@@ -812,4 +812,22 @@
     <string name="glass_blur_standard">Tiêu chuẩn</string>
     <string name="glass_image_pick">Chọn ảnh khác</string>
     <string name="glass_image_pick_hint">Giữ nguyên khi cuộn các thẻ</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Cấu hình cục bộ</string>
+    <string name="rename">Đổi tên</string>
+    <string name="local_export">Xuất</string>
+    <string name="local_export_whole">Toàn bộ</string>
+    <string name="local_export_bare">Không có máy chủ</string>
+    <string name="local_export_unreadable">Không đọc được cấu hình. Hãy thử lại</string>
+    <string name="local_replace">Thay tệp</string>
+    <string name="local_replace_keeps">Tên, quy tắc và vị trí trong danh sách được giữ nguyên</string>
+    <string name="local_replace_confirm">Thay</string>
+    <string name="local_replacing">Đang thay…</string>
+    <string name="local_replaced">Đã thay tệp</string>
+    <string name="local_replace_other">Chọn tệp khác</string>
+    <string name="local_replace_links">Đây là danh sách liên kết, không phải cấu hình. Hãy thêm nó làm gói đăng ký bằng “+”</string>
+    <string name="local_replace_invalid">Lõi không chấp nhận tệp này. Tệp cũ được giữ nguyên</string>
+    <string name="local_replace_failed">Không thay được tệp. Tệp cũ được giữ nguyên; hãy thử lại</string>
+    <string name="delete_local_action">Xóa cấu hình</string>
+    <string name="delete_local_hint">Cấu hình sẽ bị xóa cùng các quy tắc của nó. Nếu đang dùng, VPN sẽ ngắt kết nối</string>
 </resources>

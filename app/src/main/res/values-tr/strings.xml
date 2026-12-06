@@ -821,4 +821,22 @@
     <string name="glass_blur_standard">Standart</string>
     <string name="glass_image_pick">Başka resim seç</string>
     <string name="glass_image_pick_hint">Kartlar kaydırılırken sabit kalır</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Yerel yapılandırma</string>
+    <string name="rename">Yeniden adlandır</string>
+    <string name="local_export">Dışa aktar</string>
+    <string name="local_export_whole">Tamamı</string>
+    <string name="local_export_bare">Sunucular olmadan</string>
+    <string name="local_export_unreadable">Yapılandırma okunamadı. Tekrar deneyin</string>
+    <string name="local_replace">Dosyayı değiştir</string>
+    <string name="local_replace_keeps">Ad, kurallar ve listedeki yer korunur</string>
+    <string name="local_replace_confirm">Değiştir</string>
+    <string name="local_replacing">Değiştiriliyor…</string>
+    <string name="local_replaced">Dosya değiştirildi</string>
+    <string name="local_replace_other">Başka dosya seç</string>
+    <string name="local_replace_links">Bu bir bağlantı listesi, yapılandırma değil. “+” ile abonelik olarak ekleyin</string>
+    <string name="local_replace_invalid">Çekirdek bu dosyayı kabul etmedi. Eskisi korundu</string>
+    <string name="local_replace_failed">Dosya değiştirilemedi. Eskisi korundu; tekrar deneyin</string>
+    <string name="delete_local_action">Yapılandırmayı sil</string>
+    <string name="delete_local_hint">Yapılandırma kurallarıyla birlikte silinir. Kullanımdaysa VPN bağlantısı kesilir</string>
 </resources>

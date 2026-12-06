@@ -147,7 +147,8 @@ fun EditSubscriptionDialog(
 
     DuckerFloatingSheet(
         open = open,
-        title = stringResource(R.string.edit_subscription),
+        // A local config's sheet holds its rules and config; here is only its name (D-664).
+        title = stringResource(if (local) R.string.rename else R.string.edit_subscription),
         busy = busy,
         softShadow = true,
         onDismiss = onDismiss,
@@ -232,7 +233,7 @@ fun EditSubscriptionDialog(
         } else null
         val personalRules = stringResource(R.string.rules_title) + if (rules > 0) separator + formatCount(rules) else ""
         val config = stringResource(R.string.config_open)
-        if (air) {
+        if (air && !local) {
             AirSubscriptionEditActions(
                 showInterval = !local,
                 interval = interval,
@@ -249,8 +250,8 @@ fun EditSubscriptionDialog(
             if (addresses != null) {
                 AirSubscriptionAddresses(addresses, enabled = !busy, onAddresses)
             }
-        } else {
-            if (!local) Labeled(stringResource(R.string.subscription_interval)) {
+        } else if (!local) {
+            Labeled(stringResource(R.string.subscription_interval)) {
                 IntervalPicker(
                     interval = interval,
                     follow = follow,
@@ -272,7 +273,7 @@ fun EditSubscriptionDialog(
                 busyText = stringResource(R.string.saving),
                 busy = busy,
                 // Пустое имя — не ошибка: вернётся название провайдера, а без него — домен (D-117).
-                enabled = link.isNotBlank(),
+                enabled = local || link.isNotBlank(),
                 onClick = onConfirm,
                 modifier = Modifier.focusRequester(save),
             )

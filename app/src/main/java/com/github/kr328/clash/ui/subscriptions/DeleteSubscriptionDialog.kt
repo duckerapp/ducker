@@ -21,6 +21,8 @@ fun DeleteSubscriptionDialog(
     open: Boolean,
     name: String,
     busy: Boolean,
+    /** A local config (D-664): it has no link to lose. */
+    local: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
@@ -28,7 +30,7 @@ fun DeleteSubscriptionDialog(
     DuckerConfirmSheet(
         open = open,
         title = stringResource(R.string.delete_subscription, name.isolated()),
-        description = stringResource(R.string.delete_subscription_hint),
+        description = stringResource(if (local) R.string.delete_local_hint else R.string.delete_subscription_hint),
         confirmLabel = stringResource(R.string.delete),
         busyLabel = stringResource(R.string.deleting),
         busy = busy,

@@ -2,6 +2,7 @@ package com.github.kr328.clash.ui.config
 
 import android.content.Context
 import com.github.kr328.clash.service.backup.BackupPreferenceValues
+import com.github.kr328.clash.service.backup.BackupBusyException
 import com.github.kr328.clash.service.backup.BackupRuntime
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -301,9 +302,8 @@ class ConfigViewModel : ViewModel() {
     /** Имя файла по умолчанию: имя подписки или файла, «без серверов» — с пометкой. */
     fun exportName(context: Context, bare: Boolean): String {
         val name = _state.value.name
-        val base = (if (_state.value.file != null) name.substringBeforeLast('.').ifEmpty { name } else name).replace('/', '_')
 
-        return (if (bare) context.getString(R.string.config_export_bare_name, base) else base) + ".yaml"
+        return exportFileName(context, if (_state.value.file != null) name.substringBeforeLast('.').ifEmpty { name } else name, bare)
     }
 
     /**
@@ -314,18 +314,8 @@ class ConfigViewModel : ViewModel() {
         val (text, bare) = takeExport() ?: return
 
         op { _, _ ->
-            val out = if (bare) withContext(Dispatchers.Default) {
-                runCatching { withoutServers(text) }.getOrNull()
-            } ?: return@op ConfigResult.Invalid(context.getString(R.string.config_export_failed), null)
-            else text
-            val written = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(out.toByteArray()) } != null
-                }.getOrDefault(false)
-            }
-
-            if (written) ConfigResult.Exported(withContext(Dispatchers.IO) { fileName(context, uri) })
-            else ConfigResult.Invalid(context.getString(R.string.config_export_failed), null)
+            writeExport(context, uri, text, bare)?.let { ConfigResult.Exported(it) }
+                ?: ConfigResult.Invalid(context.getString(R.string.config_export_failed), null)
         }
     }
 
@@ -376,22 +366,12 @@ class ConfigViewModel : ViewModel() {
 
         val uuid = snapshot.uuid ?: return null
 
-        // Staged here, put in place by the service: under the lock its updates publish under, so an update running
-        // meanwhile leaves the edit instead of replacing it unasked (D-643). The same storage, so a rename.
-        val staged = context.cacheDir.resolve("config-save").resolve("$uuid.yaml")
         try {
-            BackupRuntime.uiFileOperation(context) {
-                if (BackupRuntime.generation(context) != profileGeneration) throw com.github.kr328.clash.service.backup.BackupBusyException()
-                withContext(Dispatchers.IO) { writeAtomically(staged, text) }
-                withProfile { saveConfig(uuid, staged.absolutePath) }
-                withContext(Dispatchers.IO) { if (snapshot.fromSubscription) ConfigEdits.mark(context, uuid) }
-            }
+            saveProfileConfig(context, uuid, text, profileGeneration, edited = snapshot.fromSubscription)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
 
             return if (context.outOfSpace) ConfigResult.NoSpace else ConfigResult.SaveFailed
-        } finally {
-            withContext(NonCancellable + Dispatchers.IO) { staged.delete() }
         }
 
         if (snapshot.active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
@@ -457,48 +437,87 @@ class ConfigViewModel : ViewModel() {
         }
     }
 
-    /** Ошибка ядра или `null`, если конфиг разбирается. */
-    private suspend fun validate(context: Context, text: String): ConfigResult? {
-        val dir = try {
-            withContext(Dispatchers.IO) {
-                context.cacheDir.resolve("config-check").also {
-                    it.mkdirs()
-                    it.resolve("config.yaml").writeText(text)
-                }
+}
+
+/** Ошибка ядра или `null`, если конфиг разбирается: the editor's checks and «Заменить файл» (D-664). */
+internal suspend fun validate(context: Context, text: String): ConfigResult? {
+    val dir = try {
+        withContext(Dispatchers.IO) {
+            context.cacheDir.resolve("config-check").also {
+                it.mkdirs()
+                it.resolve("config.yaml").writeText(text)
             }
-        } catch (e: IOException) {
-            if (context.outOfSpace) return ConfigResult.NoSpace
-
-            throw e
         }
+    } catch (e: IOException) {
+        if (context.outOfSpace) return ConfigResult.NoSpace
 
-        val error = try {
-            withClash { validateConfig(dir.absolutePath) }
-        } finally {
-            withContext(Dispatchers.IO) { dir.deleteRecursively() }
-        }
-
-        return error.takeIf { it.isNotEmpty() }
-            ?.let { ConfigResult.Invalid(it, LINE.find(it)?.groupValues?.get(1)?.toIntOrNull()) }
+        throw e
     }
 
-    private fun writeAtomically(file: File, text: String) {
-        val parent = file.parentFile ?: throw IOException("Config directory missing")
-        if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Cannot create config directory")
-        val temp = File(parent, "${file.name}.tmp")
-        try {
-            FileOutputStream(temp).use {
-                it.write(text.toByteArray(Charsets.UTF_8))
-                it.fd.sync()
-            }
-            if (!temp.renameTo(file)) throw IOException("Cannot replace config file")
-        } finally {
-            temp.delete()
-        }
+    val error = try {
+        withClash { validateConfig(dir.absolutePath) }
+    } finally {
+        withContext(Dispatchers.IO) { dir.deleteRecursively() }
     }
 
-    private companion object {
-        val LINE = Regex("line (\\d+)")
+    return error.takeIf { it.isNotEmpty() }
+        ?.let { ConfigResult.Invalid(it, LINE.find(it)?.groupValues?.get(1)?.toIntOrNull()) }
+}
+
+private val LINE = Regex("line (\\d+)")
+
+/**
+ * [text] becomes profile [uuid]'s config: the editor's «Сохранить» and «Заменить файл» (D-664). Staged here, put in
+ * place by the service: under the lock its updates publish under, so an update running meanwhile leaves the edit
+ * instead of replacing it unasked (D-643). The same storage, so a rename. [generation] is the profiles' when the text
+ * was taken: a restore since then refuses it. [edited] marks a subscription's config as edited by hand (D-125).
+ */
+internal suspend fun saveProfileConfig(context: Context, uuid: UUID, text: String, generation: String, edited: Boolean) {
+    val staged = context.cacheDir.resolve("config-save").resolve("$uuid.yaml")
+    try {
+        BackupRuntime.uiFileOperation(context) {
+            if (BackupRuntime.generation(context) != generation) throw BackupBusyException()
+            withContext(Dispatchers.IO) { writeAtomically(staged, text) }
+            withProfile { saveConfig(uuid, staged.absolutePath) }
+            withContext(Dispatchers.IO) { if (edited) ConfigEdits.mark(context, uuid) }
+        }
+    } finally {
+        withContext(NonCancellable + Dispatchers.IO) { staged.delete() }
+    }
+}
+
+/** «Файлом» (D-124, D-664): [text] into [uri], without its servers when [bare]. The file's name; `null` — not written. */
+internal suspend fun writeExport(context: Context, uri: Uri, text: String, bare: Boolean): String? {
+    val out = if (bare) withContext(Dispatchers.Default) { runCatching { withoutServers(text) }.getOrNull() } ?: return null
+    else text
+    val written = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(out.toByteArray()) } != null
+        }.getOrDefault(false)
+    }
+
+    return if (written) withContext(Dispatchers.IO) { fileName(context, uri) } else null
+}
+
+/** The suggested name of an exported config: [base], marked when it is without servers. */
+internal fun exportFileName(context: Context, base: String, bare: Boolean): String {
+    val safe = base.replace('/', '_')
+
+    return (if (bare) context.getString(R.string.config_export_bare_name, safe) else safe) + ".yaml"
+}
+
+internal fun writeAtomically(file: File, text: String) {
+    val parent = file.parentFile ?: throw IOException("Config directory missing")
+    if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Cannot create config directory")
+    val temp = File(parent, "${file.name}.tmp")
+    try {
+        FileOutputStream(temp).use {
+            it.write(text.toByteArray(Charsets.UTF_8))
+            it.fd.sync()
+        }
+        if (!temp.renameTo(file)) throw IOException("Cannot replace config file")
+    } finally {
+        temp.delete()
     }
 }
 

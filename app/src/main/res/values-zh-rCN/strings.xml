@@ -812,4 +812,22 @@
     <string name="glass_blur_standard">标准</string>
     <string name="glass_image_pick">选择其他图片</string>
     <string name="glass_image_pick_hint">卡片滚动时保持静止</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">本地配置</string>
+    <string name="rename">重命名</string>
+    <string name="local_export">导出</string>
+    <string name="local_export_whole">完整</string>
+    <string name="local_export_bare">不含服务器</string>
+    <string name="local_export_unreadable">无法读取配置，请重试</string>
+    <string name="local_replace">替换文件</string>
+    <string name="local_replace_keeps">名称、规则和列表中的位置保持不变</string>
+    <string name="local_replace_confirm">替换</string>
+    <string name="local_replacing">正在替换…</string>
+    <string name="local_replaced">文件已替换</string>
+    <string name="local_replace_other">选择其他文件</string>
+    <string name="local_replace_links">这是链接列表，不是配置。请用“+”将其添加为订阅</string>
+    <string name="local_replace_invalid">内核不接受此文件，已保留原文件</string>
+    <string name="local_replace_failed">无法替换文件，已保留原文件，请重试</string>
+    <string name="delete_local_action">删除配置</string>
+    <string name="delete_local_hint">配置会连同其规则一起删除。若正在使用，VPN 将断开</string>
 </resources>

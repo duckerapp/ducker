@@ -830,4 +830,22 @@
     <string name="glass_blur_standard">Estándar</string>
     <string name="glass_image_pick">Elegir otra imagen</string>
     <string name="glass_image_pick_hint">Permanece fija al desplazar las tarjetas</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Configuración local</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="local_export">Exportar</string>
+    <string name="local_export_whole">Completo</string>
+    <string name="local_export_bare">Sin servidores</string>
+    <string name="local_export_unreadable">No se pudo leer la configuración. Inténtalo de nuevo</string>
+    <string name="local_replace">Reemplazar archivo</string>
+    <string name="local_replace_keeps">El nombre, las reglas y el lugar en la lista se mantienen</string>
+    <string name="local_replace_confirm">Reemplazar</string>
+    <string name="local_replacing">Reemplazando…</string>
+    <string name="local_replaced">Archivo reemplazado</string>
+    <string name="local_replace_other">Elegir otro archivo</string>
+    <string name="local_replace_links">Es una lista de enlaces, no una configuración. Añádela como suscripción con “+”</string>
+    <string name="local_replace_invalid">El núcleo no aceptó este archivo. Se mantiene el anterior</string>
+    <string name="local_replace_failed">No se pudo reemplazar el archivo. Se mantiene el anterior; inténtalo de nuevo</string>
+    <string name="delete_local_action">Eliminar configuración</string>
+    <string name="delete_local_hint">La configuración se elimina junto con sus reglas. Si está en uso, la VPN se desconecta</string>
 </resources>

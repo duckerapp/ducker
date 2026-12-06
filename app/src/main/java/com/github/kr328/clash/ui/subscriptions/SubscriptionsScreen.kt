@@ -82,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.github.kr328.clash.ui.components.DuckerFloatingSheet
 import com.github.kr328.clash.ui.components.LocalFloatingSheet
 import com.github.kr328.clash.ui.components.SheetButton
+import com.github.kr328.clash.ui.components.SheetCreepingProgress
 import com.github.kr328.clash.ui.components.sheetButton
 import com.github.kr328.clash.ui.components.sheetSurface
 import com.github.kr328.clash.ui.theme.AirSheetGroupShape
@@ -195,6 +196,7 @@ import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.log.LogScrubber
 import com.github.kr328.clash.service.util.Failure
 import com.github.kr328.clash.ui.components.formatBytes
+import com.github.kr328.clash.common.util.formatBytes
 import com.github.kr328.clash.ui.components.formatDate
 import com.github.kr328.clash.ui.components.overscrollFor
 import com.github.kr328.clash.ui.components.screenInsets
@@ -244,6 +246,18 @@ fun SubscriptionsScreen(
     onSeeAnnouncements: (UUID?) -> Unit = {},
     /** Runs an action behind the lock (the reason names it in the system dialog). */
     guard: (reason: Int, action: () -> Unit) -> Unit = { _, action -> action() },
+    /** «Конфиг» in a local config's menu: its editor (D-664). */
+    onConfig: (Profile) -> Unit = {},
+    /** The “⋯” of a subscription opened, or closed (`null`): a local config's sheet gets its state (D-664). */
+    onLocalMenu: (Profile?) -> Unit = {},
+    /** A local config's sheet goes on to a step, or back to its menu. */
+    onLocalStep: (LocalStep) -> Unit = {},
+    /** «Целиком» (`false`) or «Без серверов» (`true`): the system save window. */
+    onLocalExport: (bare: Boolean) -> Unit = {},
+    /** «Заменить файл»: the system window to choose the file. */
+    onLocalPick: () -> Unit = {},
+    /** «Заменить»: the chosen file goes in place of the config. */
+    onLocalReplace: () -> Unit = {},
 ) {
     val list = rememberLazyListState()
     val bounce = overscrollFor(list)
@@ -282,6 +296,7 @@ fun SubscriptionsScreen(
     val openMenu = { profile: Profile ->
         menuFor = profile
         menuOpen = true
+        onLocalMenu(profile)
     }
 
     // QR ссылки (этап 10): панель живёт в композиции, пока уезжает вниз.
@@ -332,7 +347,16 @@ fun SubscriptionsScreen(
         ProfileMenu(
             open = menuOpen,
             name = profile.shownName,
-            actions = listOfNotNull(
+            // A local config's own set (D-664): nothing to update, share or send, and the config is its whole content.
+            actions = if (profile.local) listOf(
+                MenuAction.Config,
+                MenuAction.Rename,
+                MenuAction.Export,
+                MenuAction.Rules,
+                MenuAction.Replace,
+                MenuAction.Favorite,
+                MenuAction.Delete,
+            ) else listOfNotNull(
                 MenuAction.Update.takeIf { !profile.local },
                 MenuAction.Edit,
                 MenuAction.Template.takeIf { profile.type == Profile.Type.Url },
@@ -348,10 +372,27 @@ fun SubscriptionsScreen(
             ),
             favorite = profile.uuid in state.favorites,
             template = templateLabel(profile),
-            onAction = { action ->
+            local = state.local?.takeIf { profile.local && it.uuid == profile.uuid },
+            rules = state.ruleCounts[profile.uuid] ?: 0,
+            onExport = onLocalExport,
+            onPick = onLocalPick,
+            onReplace = onLocalReplace,
+            onAction = onAction@{ action ->
+                // These go on inside the sheet, which stays open across the system window.
+                when (action) {
+                    MenuAction.Export -> return@onAction guard(R.string.local_export) { onLocalStep(LocalStep.Export) }
+                    MenuAction.Replace -> return@onAction guard(R.string.local_replace) {
+                        onLocalStep(LocalStep.Replace)
+                        onLocalPick()
+                    }
+                    else -> Unit
+                }
                 afterMenu = when (action) {
                     MenuAction.Update -> ({ onUpdate(profile.uuid) })
-                    MenuAction.Edit -> ({ onEdit(profile) })
+                    MenuAction.Edit, MenuAction.Rename -> ({ onEdit(profile) })
+                    MenuAction.Config -> ({ onConfig(profile) })
+                    MenuAction.Rules -> ({ onRules(profile) })
+                    MenuAction.Export, MenuAction.Replace -> null
                     MenuAction.Template -> ({ onTemplate(profile) })
                     MenuAction.Renew -> ({ renew?.let(onOpenLink) })
                     MenuAction.Support -> ({ support?.let(onOpenLink) })
@@ -367,6 +408,7 @@ fun SubscriptionsScreen(
             onDismiss = { menuOpen = false },
             onClosed = {
                 menuFor = null
+                onLocalMenu(null)
                 afterMenu?.invoke()
                 afterMenu = null
             },
@@ -1473,6 +1515,12 @@ private enum class MenuAction(val icon: ImageVector, val label: Int) {
     SendTv(Symbols.Send, R.string.send_tv_title),
     Favorite(Symbols.StarOutline, R.string.favorite),
     Delete(Symbols.DeleteOutline, R.string.delete_subscription_action),
+    // A local config's (D-664).
+    Config(Symbols.Code, R.string.config_open),
+    Rename(Symbols.Edit, R.string.rename),
+    Export(Symbols.IosShare, R.string.local_export),
+    Rules(Symbols.Tune, R.string.rules_title),
+    Replace(Symbols.FileOpen, R.string.local_replace),
 }
 
 /** The same actions apply to active and inactive subscriptions. */
@@ -1487,6 +1535,13 @@ private fun ProfileMenu(
     onAction: (MenuAction) -> Unit,
     onDismiss: () -> Unit,
     onClosed: () -> Unit,
+    /** A local config's sheet (D-664): its size under the name, and the step it went on to. */
+    local: LocalSheet? = null,
+    /** How many own rules: beside «Мои правила». */
+    rules: Int = 0,
+    onExport: (bare: Boolean) -> Unit = {},
+    onPick: () -> Unit = {},
+    onReplace: () -> Unit = {},
 ) {
     val favoriteIcon = if (favorite) Symbols.Star else MenuAction.Favorite.icon
     val favoriteLabel = stringResource(if (favorite) R.string.unfavorite else R.string.favorite)
@@ -1502,16 +1557,45 @@ private fun ProfileMenu(
         }
     } else null
 
+    val step = local?.step ?: LocalStep.Menu
+    val separator = stringResource(R.string.separator)
+    val context = LocalContext.current
+    val sizeText = { bytes: Long -> context.formatBytes(bytes) }
+    val deleteLabel = stringResource(if (local != null) R.string.delete_local_action else MenuAction.Delete.label)
+    val actionLabel = @Composable { action: MenuAction ->
+        when {
+            action == MenuAction.Favorite -> favoriteLabel
+            action == MenuAction.Delete -> deleteLabel
+            action == MenuAction.Rules && rules > 0 -> stringResource(action.label) + separator + formatCount(rules)
+            else -> stringResource(action.label)
+        }
+    }
+
     DuckerFloatingSheet(
         open = open,
-        title = name.isolated(),
-        busy = false,
+        title = when (step) {
+            LocalStep.Menu -> name.isolated()
+            LocalStep.Export -> stringResource(R.string.local_export)
+            LocalStep.Replace -> stringResource(R.string.local_replace)
+        },
+        busy = local?.busy == true,
         onDismiss = onDismiss,
         onClosed = onClosed,
-        titleAction = titleAction,
+        hint = when {
+            local == null -> null
+            step == LocalStep.Replace -> stringResource(R.string.local_replace_keeps)
+            step == LocalStep.Export -> null
+            else -> stringResource(R.string.local_config) + (local.size?.let { separator + sizeText(it) } ?: "")
+        },
+        titleAction = titleAction.takeIf { step == LocalStep.Menu },
     ) {
-        if (LocalFloatingSheet.current) {
-            val quick = listOf(MenuAction.Update, MenuAction.Edit, MenuAction.Share, MenuAction.SendTv).filter(actions::contains)
+        if (local != null && step != LocalStep.Menu) {
+            LocalStepContent(local, sizeText, onExport, onPick, onReplace)
+        } else if (LocalFloatingSheet.current) {
+            val quick = listOf(
+                MenuAction.Update, MenuAction.Config, MenuAction.Edit, MenuAction.Rename, MenuAction.Export,
+                MenuAction.Share, MenuAction.SendTv,
+            ).filter(actions::contains)
             if (quick.size > 1) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     quick.forEach { action ->
@@ -1533,15 +1617,17 @@ private fun ProfileMenu(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                val rows = listOf(MenuAction.Template, MenuAction.Renew, MenuAction.Support, MenuAction.Announcements)
-                    .filter(actions::contains)
+                val rows = listOf(
+                    MenuAction.Template, MenuAction.Rules, MenuAction.Replace, MenuAction.Renew, MenuAction.Support,
+                    MenuAction.Announcements,
+                ).filter(actions::contains)
                 if (rows.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
                         rows.forEachIndexed { index, action ->
                             if (index > 0) SubscriptionSheetDivider()
                             SubscriptionSheetRow(
                                 action.icon,
-                                stringResource(action.label),
+                                actionLabel(action),
                                 onClick = { onAction(action) },
                                 detail = template.takeIf { action == MenuAction.Template },
                                 compact = true,
@@ -1563,7 +1649,7 @@ private fun ProfileMenu(
                 }
 
                 SheetButton(
-                    text = stringResource(MenuAction.Delete.label),
+                    text = deleteLabel,
                     busyText = "",
                     busy = false,
                     enabled = true,
@@ -1576,7 +1662,7 @@ private fun ProfileMenu(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (action in actions) {
                     val icon = if (action == MenuAction.Favorite) favoriteIcon else action.icon
-                    val label = if (action == MenuAction.Favorite) favoriteLabel else stringResource(action.label)
+                    val label = actionLabel(action)
                     if (action == MenuAction.Delete) {
                         MenuLine(icon, label, MaterialTheme.colorScheme.error) { onAction(action) }
                     } else {
@@ -1592,6 +1678,108 @@ private fun ProfileMenu(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * A local config's sheet after «Экспорт» or «Заменить файл» (D-664): the sheet stays open across the system window, and
+ * how it went shows here, as «Добавить» shows its outcome.
+ */
+@Composable
+private fun LocalStepContent(
+    local: LocalSheet,
+    sizeText: (Long) -> String,
+    onExport: (bare: Boolean) -> Unit,
+    onPick: () -> Unit,
+    onReplace: () -> Unit,
+) {
+    val floating = LocalFloatingSheet.current
+    val enabled = !local.busy
+    // The rows as the menu's own: a group on the floating sheet, cards in the list form.
+    val rows = @Composable { items: List<Triple<ImageVector, String, Pair<String?, () -> Unit>>> ->
+        if (floating) {
+            Column(Modifier.fillMaxWidth().sheetSurface(AirSheetGroupShape)) {
+                items.forEachIndexed { index, (icon, text, action) ->
+                    if (index > 0) SubscriptionSheetDivider()
+                    SubscriptionSheetRow(icon, text, onClick = action.second, enabled = enabled, detail = action.first, compact = true)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items.forEach { (icon, text, action) ->
+                    Card(
+                        Modifier.fillMaxWidth(),
+                        surfaceModifier = Modifier.clip(MaterialTheme.shapes.large).clickable(
+                            enabled = enabled, interactionSource = null, indication = paneIndication(), role = Role.Button,
+                            onClick = action.second,
+                        ),
+                        ownClick = true,
+                    ) {
+                        MenuLine(icon, text, detail = action.first, onClick = null)
+                    }
+                }
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        when (local.step) {
+            LocalStep.Export -> {
+                rows(
+                    listOf(
+                        Triple(Symbols.FileDownload, stringResource(R.string.local_export_whole), null to { onExport(false) }),
+                        Triple(Symbols.VisibilityOff, stringResource(R.string.local_export_bare), null to { onExport(true) }),
+                    ),
+                )
+                if (local.error.isNotEmpty()) FailureText(local.error)
+                else if (local.busy || local.done != null) {
+                    SheetCreepingProgress(busy = floating && local.busy) { shown ->
+                        SheetButton(
+                            text = stringResource(R.string.saving),
+                            busyText = stringResource(R.string.saving),
+                            busy = local.busy,
+                            enabled = true,
+                            progress = shown,
+                            onClick = {},
+                            doneText = local.done,
+                        )
+                    }
+                }
+            }
+
+            LocalStep.Replace -> {
+                if (local.picked.isNotEmpty()) {
+                    // The chosen file; a tap chooses another.
+                    rows(listOf(Triple(Symbols.FileOpen, local.picked, sizeText(local.pickedSize).takeIf { local.pickedSize > 0 } to onPick)))
+                }
+                if (local.error.isNotEmpty()) {
+                    FailureText(local.error)
+                    SheetButton(
+                        text = stringResource(R.string.local_replace_other),
+                        busyText = "",
+                        busy = false,
+                        enabled = enabled,
+                        tonal = true,
+                        icon = Symbols.FileOpen,
+                        onClick = onPick,
+                    )
+                } else if (local.picked.isNotEmpty()) {
+                    SheetCreepingProgress(busy = floating && local.busy) { shown ->
+                        SheetButton(
+                            text = stringResource(R.string.local_replace_confirm),
+                            busyText = stringResource(R.string.local_replacing),
+                            busy = local.busy,
+                            enabled = true,
+                            progress = shown,
+                            onClick = { if (local.done == null) onReplace() },
+                            doneText = local.done,
+                        )
+                    }
+                }
+            }
+
+            LocalStep.Menu -> Unit
         }
     }
 }

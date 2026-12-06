@@ -327,12 +327,24 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         if (uri != null) subscriptionsViewModel.addFile(this, uri)
     }
 
+    /** A local config's «Экспорт» (D-664): the place and name of the file; the sheet stays open meanwhile. */
+    private val exportLocalConfig = registerForActivityResult(ActivityResultContracts.CreateDocument("application/yaml")) { uri ->
+        subscriptionsViewModel.exportLocal(this, uri)
+    }
+
+    /** A local config's «Заменить файл»: any type, as «Файл» when adding. */
+    private val pickLocalConfig = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        subscriptionsViewModel.pickReplacement(this, uri)
+    }
+
     /** Some TVs have no system file window (the Android 8 TV image): the screen that asked says so, not a crash. */
     private fun launchFiles(unavailable: () -> Unit, launch: () -> Unit) = try {
         launch()
     } catch (_: ActivityNotFoundException) {
         unavailable()
     }
+
+    private fun launchLocal(launch: () -> Unit) = launchFiles({ subscriptionsViewModel.localPickerUnavailable(this) }, launch)
 
     private fun pickSubscriptionFile() = launchFiles({ subscriptionsViewModel.addPickerUnavailable(this) }) {
         pickSubscriptionFile.launch(arrayOf("*/*"))
@@ -1370,6 +1382,16 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                                             }
                                         },
                                         guard = ::guard,
+                                        onConfig = { guard(R.string.config_open) { configViewModel.open(this@HomeActivity, it) } },
+                                        onLocalMenu = { subscriptionsViewModel.openLocal(this@HomeActivity, it) },
+                                        onLocalStep = { subscriptionsViewModel.localStep(it) },
+                                        onLocalExport = { bare ->
+                                            subscriptionsViewModel.prepareLocalExport(this@HomeActivity, bare)?.let { name ->
+                                                launchLocal { exportLocalConfig.launch(name) }
+                                            }
+                                        },
+                                        onLocalPick = { launchLocal { pickLocalConfig.launch(arrayOf("*/*")) } },
+                                        onLocalReplace = { subscriptionsViewModel.replaceLocal(this@HomeActivity) },
                                         onSeeAnnouncements = { subscriptionsViewModel.seeAnnouncements(this@HomeActivity, it) },
                                         modifier = Modifier.consumeWindowInsets(insets),
                                         contentPadding = insets,
@@ -1911,9 +1933,14 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
                 // Панель удаления, как добавления и правки, живёт в композиции, пока уезжает вниз (D-118).
                 var deleteShown by remember { mutableStateOf(false) }
+                // Kept from the opening, as [editLocal]: the text must not change while the sheet leaves.
+                var deleteLocal by remember { mutableStateOf(false) }
 
                 LaunchedEffect(subscriptionsState.deleting) {
-                    if (subscriptionsState.deleting != null) deleteShown = true
+                    val deleting = subscriptionsState.deleting ?: return@LaunchedEffect
+
+                    deleteShown = true
+                    deleteLocal = subscriptionsState.profiles.firstOrNull { it.uuid == deleting }?.local == true
                 }
 
                 if (deleteShown) {
@@ -1921,6 +1948,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                         open = subscriptionsState.deleting != null,
                         name = subscriptionsState.deletingName,
                         busy = subscriptionsState.deleteBusy,
+                        local = deleteLocal,
                         onConfirm = {
                             subscriptionsState.deleting?.let {
                                 subscriptionsViewModel.delete(this@HomeActivity, it)

@@ -831,4 +831,22 @@
     <string name="glass_blur_standard">Standard</string>
     <string name="glass_image_pick">Choisir une autre image</string>
     <string name="glass_image_pick_hint">Reste fixe pendant le défilement des cartes</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Configuration locale</string>
+    <string name="rename">Renommer</string>
+    <string name="local_export">Exporter</string>
+    <string name="local_export_whole">En entier</string>
+    <string name="local_export_bare">Sans serveurs</string>
+    <string name="local_export_unreadable">Impossible de lire la configuration. Réessayez</string>
+    <string name="local_replace">Remplacer le fichier</string>
+    <string name="local_replace_keeps">Le nom, les règles et la place dans la liste sont conservés</string>
+    <string name="local_replace_confirm">Remplacer</string>
+    <string name="local_replacing">Remplacement…</string>
+    <string name="local_replaced">Fichier remplacé</string>
+    <string name="local_replace_other">Choisir un autre fichier</string>
+    <string name="local_replace_links">C’est une liste de liens, pas une configuration. Ajoutez-la comme abonnement avec « + »</string>
+    <string name="local_replace_invalid">Le noyau n’a pas accepté ce fichier. L’ancien est conservé</string>
+    <string name="local_replace_failed">Impossible de remplacer le fichier. L’ancien est conservé ; réessayez</string>
+    <string name="delete_local_action">Supprimer la configuration</string>
+    <string name="delete_local_hint">La configuration est supprimée avec ses règles. Si elle est utilisée, le VPN se déconnecte</string>
 </resources>

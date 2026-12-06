@@ -860,4 +860,22 @@
     <string name="glass_blur_standard">Обычное</string>
     <string name="glass_image_pick">Выбрать другую картинку</string>
     <string name="glass_image_pick_hint">Стоит на месте, карточки едут поверх</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Локальный конфиг</string>
+    <string name="rename">Переименовать</string>
+    <string name="local_export">Экспорт</string>
+    <string name="local_export_whole">Целиком</string>
+    <string name="local_export_bare">Без серверов</string>
+    <string name="local_export_unreadable">Конфиг не прочитался. Попробуйте ещё раз</string>
+    <string name="local_replace">Заменить файл</string>
+    <string name="local_replace_keeps">Название, правила и место в списке останутся</string>
+    <string name="local_replace_confirm">Заменить</string>
+    <string name="local_replacing">Заменяю…</string>
+    <string name="local_replaced">Файл заменён</string>
+    <string name="local_replace_other">Выбрать другой файл</string>
+    <string name="local_replace_links">Это список ссылок, а не конфиг. Добавьте его как подписку через «+»</string>
+    <string name="local_replace_invalid">Ядро не приняло этот файл. Остался прежний</string>
+    <string name="local_replace_failed">Файл не заменился, остался прежний. Попробуйте ещё раз</string>
+    <string name="delete_local_action">Удалить конфиг</string>
+    <string name="delete_local_hint">Конфиг удалится вместе со своими правилами. Если он активен, VPN отключится</string>
 </resources>

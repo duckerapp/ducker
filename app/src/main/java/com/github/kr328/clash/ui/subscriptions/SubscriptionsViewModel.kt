@@ -13,7 +13,15 @@ import com.github.kr328.clash.core.model.FetchStatus
 import com.github.kr328.clash.service.remote.IFetchObserver
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
+import com.github.kr328.clash.ui.config.ConfigDraft
 import com.github.kr328.clash.ui.config.ConfigEdits
+import com.github.kr328.clash.ui.config.ConfigResult
+import com.github.kr328.clash.ui.config.configFile
+import com.github.kr328.clash.ui.config.exportFileName
+import com.github.kr328.clash.ui.config.readConfigText
+import com.github.kr328.clash.ui.config.saveProfileConfig
+import com.github.kr328.clash.ui.config.validate
+import com.github.kr328.clash.ui.config.writeExport
 import com.github.kr328.clash.ui.config.ConfigFileTooLargeException
 import com.github.kr328.clash.ui.config.fileName
 import com.github.kr328.clash.ui.config.readFile
@@ -57,6 +65,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
+
+/** What a local config's “⋯” shows (D-664): the menu, or a step it went on to without closing. */
+data class LocalSheet(
+    val uuid: UUID,
+    /** The config file's size in bytes; `null` — not read (yet). */
+    val size: Long? = null,
+    val step: LocalStep = LocalStep.Menu,
+    val busy: Boolean = false,
+    /** How the step ended: «Сохранено в «X»», «Файл заменён»; the button says it after a check mark. */
+    val done: String? = null,
+    val error: String = "",
+    /** «Заменить файл»: the chosen file's name and size; empty — none chosen. */
+    val picked: String = "",
+    val pickedSize: Long = 0,
+)
+
+enum class LocalStep { Menu, Export, Replace }
 
 data class SubscriptionsState(
     /** In screen order: the active one, then favourites, then the rest (stage 19, package 4). */
@@ -162,6 +187,8 @@ data class SubscriptionsState(
     val announcements: List<Announcement> = emptyList(),
     /** Up to when each subscription's announcements have been seen, by its number. */
     val announcementsSeen: Map<String, Long> = emptyMap(),
+    /** A local config's “⋯” (D-664); `null` — it is closed or another subscription's. */
+    val local: LocalSheet? = null,
 ) {
     /** Not seen yet: it came after its sheet was last opened, and not before the history began. */
     fun fresh(announcement: Announcement): Boolean =
@@ -463,14 +490,7 @@ class SubscriptionsViewModel : ViewModel() {
             _state.update { it.copy(busy = true, addError = "", addProgress = 0f, addBackup = false) }
 
             val result = runCatching {
-                val text = try {
-                    withContext(Dispatchers.IO) { readFile(context, uri) }?.removePrefix("\uFEFF")
-                } catch (_: ConfigFileTooLargeException) {
-                    // `readFile` words it for the editor.
-                    throw Told(context.getString(R.string.add_file_too_large))
-                } ?: throw Told(context.getString(R.string.config_file_unreadable))
-
-                if ('\u0000' in text) throw Told(context.getString(R.string.file_not_subscription))
+                val text = readPicked(context, uri)
 
                 if (!CONFIG.containsMatchIn(text)) {
                     // Said here, not after “Добавить”: the field would promise to add all of it.
@@ -507,6 +527,20 @@ class SubscriptionsViewModel : ViewModel() {
 
             finishAdd(context, result)
         }
+    }
+
+    /** A chosen file's text, or [Told] why it is none: «Файл» when adding and «Заменить файл» (D-664). */
+    private suspend fun readPicked(context: Context, uri: Uri): String {
+        val text = try {
+            withContext(Dispatchers.IO) { readFile(context, uri) }?.removePrefix("\uFEFF")
+        } catch (_: ConfigFileTooLargeException) {
+            // `readFile` words it for the editor.
+            throw Told(context.getString(R.string.add_file_too_large))
+        } ?: throw Told(context.getString(R.string.config_file_unreadable))
+
+        if ('\u0000' in text) throw Told(context.getString(R.string.file_not_subscription))
+
+        return text
     }
 
     /**
@@ -1166,6 +1200,163 @@ class SubscriptionsViewModel : ViewModel() {
 
             refresh(context)
         }
+    }
+
+    /** «Заменить файл»: the chosen text, checked, and the profiles' generation when it was read (D-664). */
+    private var replacement: Pair<String, String>? = null
+
+    /** «Экспорт»: without servers, while the system window is open. */
+    private var exportBare = false
+
+    /** The “⋯” of [profile] opened, or closed (`null`): a local config's sheet (D-664) shows its file's size. */
+    fun openLocal(context: Context, profile: Profile?) {
+        replacement = null
+        if (profile == null || !profile.local) {
+            _state.update { it.copy(local = null) }
+
+            return
+        }
+
+        val uuid = profile.uuid
+        _state.update { it.copy(local = LocalSheet(uuid)) }
+        viewModelScope.launch {
+            val size = withContext(Dispatchers.IO) { runCatching { configFile(context, uuid).takeIf { it.isFile }?.length() }.getOrNull() }
+            updateLocal(uuid) { it.copy(size = size) }
+        }
+    }
+
+    private fun updateLocal(uuid: UUID, change: (LocalSheet) -> LocalSheet) =
+        _state.update { state -> state.local?.takeIf { it.uuid == uuid }?.let { state.copy(local = change(it)) } ?: state }
+
+    /** The sheet goes on to [step] or back to its menu; a step starts clean. Not while one is working. */
+    fun localStep(step: LocalStep) {
+        val local = _state.value.local?.takeIf { !it.busy } ?: return
+        replacement = null
+        updateLocal(local.uuid) { it.copy(step = step, done = null, error = "", picked = "", pickedSize = 0) }
+    }
+
+    /** «Целиком» or «Без серверов» chosen; the system window opens next with the name this returns. */
+    fun prepareLocalExport(context: Context, bare: Boolean): String? {
+        val local = _state.value.local?.takeIf { !it.busy } ?: return null
+        exportBare = bare
+        updateLocal(local.uuid) { it.copy(done = null, error = "") }
+        val name = _state.value.profiles.firstOrNull { it.uuid == local.uuid }?.shownName.orEmpty()
+
+        return exportFileName(context, name.ifEmpty { context.getString(R.string.subscription_default_name) }, bare)
+    }
+
+    /** The system window gave a place ([uri]) for the export, or was closed (`null`): then the choice stays. */
+    fun exportLocal(context: Context, uri: Uri?) {
+        val uuid = _state.value.local?.uuid ?: return
+        if (uri == null) return
+        val bare = exportBare
+        updateLocal(uuid) { it.copy(busy = true, done = null, error = "") }
+
+        viewModelScope.launch {
+            val (done, error) = try {
+                val text = BackupRuntime.uiFileOperation(context) {
+                    withContext(Dispatchers.IO) { configFile(context, uuid).inputStream().use(::readConfigText) }
+                }
+                writeExport(context, uri, text, bare)?.let { context.getString(R.string.config_exported, it) to "" }
+                    ?: (null to context.getString(R.string.config_export_failed))
+            } catch (_: BackupBusyException) {
+                null to context.getString(R.string.backup_busy)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null to context.getString(R.string.local_export_unreadable)
+            }
+            updateLocal(uuid) { it.copy(busy = false, done = done, error = error) }
+        }
+    }
+
+    /**
+     * «Заменить файл»: the system window gave a file ([uri]), checked as «Файл» checks one when adding; closed (`null`)
+     * before anything was chosen, the sheet goes back to its menu.
+     */
+    fun pickReplacement(context: Context, uri: Uri?) {
+        val local = _state.value.local?.takeIf { !it.busy } ?: return
+        if (uri == null) {
+            if (local.picked.isEmpty() && local.error.isEmpty()) localStep(LocalStep.Menu)
+
+            return
+        }
+
+        replacement = null
+        updateLocal(local.uuid) { it.copy(busy = true, done = null, error = "", picked = "", pickedSize = 0) }
+
+        viewModelScope.launch {
+            val generation = BackupRuntime.generation(context)
+            val read = try {
+                val text = readPicked(context, uri)
+                // A link list is a subscription, not a config to put in its place.
+                if (!CONFIG.containsMatchIn(text)) throw Told(context.getString(R.string.local_replace_links))
+                Result.success(text)
+            } catch (e: Told) {
+                Result.failure(e)
+            }
+            val name = withContext(Dispatchers.IO) { fileName(context, uri) }
+            read.onSuccess { replacement = it to generation }
+            updateLocal(local.uuid) {
+                it.copy(
+                    busy = false,
+                    picked = name,
+                    pickedSize = read.getOrNull()?.toByteArray()?.size?.toLong() ?: 0,
+                    error = read.exceptionOrNull()?.message.orEmpty(),
+                )
+            }
+        }
+    }
+
+    /** «Заменить»: checked by the core, then saved as the editor saves (D-643). A failure leaves the old file. */
+    fun replaceLocal(context: Context) {
+        val local = _state.value.local?.takeIf { !it.busy } ?: return
+        val (text, generation) = replacement ?: return
+        val uuid = local.uuid
+        updateLocal(uuid) { it.copy(busy = true, error = "") }
+
+        viewModelScope.launch {
+            val error = try {
+                when (val invalid = validate(context, text)) {
+                    null -> {
+                        saveProfileConfig(context, uuid, text, generation, edited = false)
+                        null
+                    }
+                    ConfigResult.NoSpace -> context.getString(com.github.kr328.clash.service.R.string.no_space)
+                    is ConfigResult.Invalid -> context.getString(R.string.local_replace_invalid) + "\n" + invalid.message
+                    else -> context.getString(R.string.local_replace_failed)
+                }
+            } catch (_: BackupBusyException) {
+                context.getString(R.string.backup_busy)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                context.getString(if (context.outOfSpace) com.github.kr328.clash.service.R.string.no_space else R.string.local_replace_failed)
+            }
+
+            if (error == null) {
+                replacement = null
+                // The editor's unsaved edit was of the old file.
+                withContext(Dispatchers.IO) { runCatching { ConfigDraft(context.noBackupFilesDir.resolve("config-draft")).drop(uuid.toString()) } }
+                val active = runCatching { withProfile { queryActive() } }.getOrNull()?.uuid == uuid
+                if (active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
+            }
+            updateLocal(uuid) {
+                it.copy(
+                    busy = false,
+                    error = error.orEmpty(),
+                    done = if (error == null) context.getString(R.string.local_replaced) else null,
+                    size = if (error == null) text.toByteArray().size.toLong() else it.size,
+                )
+            }
+            if (error == null) refresh(context)
+        }
+    }
+
+    /** No system file window on this device (some TVs): the sheet says so. */
+    fun localPickerUnavailable(context: Context) {
+        val uuid = _state.value.local?.uuid ?: return
+        updateLocal(uuid) { it.copy(busy = false, error = context.getString(R.string.backup_no_picker)) }
     }
 
     fun setSendHwid(context: Context, enabled: Boolean) {

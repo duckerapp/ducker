@@ -4,7 +4,6 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
-import java.lang.reflect.InvocationTargetException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,12 +13,7 @@ import kotlin.test.assertTrue
 class ConfigWriteTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private fun write(file: File, text: String) {
-        val method = ConfigViewModel::class.java.getDeclaredMethod("writeAtomically", File::class.java, String::class.java)
-        method.isAccessible = true
-        try { method.invoke(ConfigViewModel(), file, text) }
-        catch (e: InvocationTargetException) { throw e.targetException }
-    }
+    private fun write(file: File, text: String) = writeAtomically(file, text)
 
     @Test
     fun `failed rename throws preserves destination and removes temporary secrets`() {

@@ -812,4 +812,22 @@
     <string name="glass_blur_standard">Standar</string>
     <string name="glass_image_pick">Pilih gambar lain</string>
     <string name="glass_image_pick_hint">Tetap diam saat kartu digulir</string>
+    <!-- A local config's own “⋯” (D-664). -->
+    <string name="local_config">Konfigurasi lokal</string>
+    <string name="rename">Ganti nama</string>
+    <string name="local_export">Ekspor</string>
+    <string name="local_export_whole">Utuh</string>
+    <string name="local_export_bare">Tanpa server</string>
+    <string name="local_export_unreadable">Konfigurasi tidak dapat dibaca. Coba lagi</string>
+    <string name="local_replace">Ganti file</string>
+    <string name="local_replace_keeps">Nama, aturan, dan posisi di daftar tetap</string>
+    <string name="local_replace_confirm">Ganti</string>
+    <string name="local_replacing">Mengganti…</string>
+    <string name="local_replaced">File diganti</string>
+    <string name="local_replace_other">Pilih file lain</string>
+    <string name="local_replace_links">Ini daftar tautan, bukan konfigurasi. Tambahkan sebagai langganan dengan “+”</string>
+    <string name="local_replace_invalid">Inti tidak menerima file ini. File lama tetap dipakai</string>
+    <string name="local_replace_failed">File tidak dapat diganti. File lama tetap dipakai; coba lagi</string>
+    <string name="delete_local_action">Hapus konfigurasi</string>
+    <string name="delete_local_hint">Konfigurasi dihapus bersama aturannya. Jika sedang dipakai, VPN terputus</string>
 </resources>
