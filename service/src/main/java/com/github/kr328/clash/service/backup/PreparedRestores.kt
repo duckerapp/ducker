@@ -21,10 +21,12 @@ internal class PreparedRestores(
     private var current: Copy? = null
     private var expiry: Job? = null
 
+    /** [dir] already holds every config, so the copy drops the YAML strings: publication reads only the rest. */
     fun replace(token: String, dir: File, payload: BackupPayload) {
         discard()
         val expiresAt = now() + lifetimeMs
-        current = Copy(token, dir, payload, expiresAt)
+        val kept = payload.copy(profiles = payload.profiles.map { it.copy(yaml = "", sourceYaml = null) })
+        current = Copy(token, dir, kept, expiresAt)
         expiry = scope.launch {
             delay((expiresAt - now()).coerceAtLeast(0))
             requests.withLock { discard(token) }

@@ -5,7 +5,6 @@ import java.io.RandomAccessFile
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -33,6 +32,23 @@ class BackupMemoryTest {
         assertEquals(BackupError.PayloadTooLarge, failure.error)
     }
 
+    @Test fun `the prepared copy keeps everything but the staged YAML`() = runBlocking {
+        val profile = BackupProfile(
+            id = "00000000-0000-0000-0000-000000000001", name = "Main", kind = BackupProfileKind.Url,
+            yaml = "mode: rule", url = "https://example.invalid/sub", sourceYaml = "proxies: []",
+            selections = listOf(BackupSelection("Main", "Node")), manuallyEdited = true,
+        )
+        val full = payload.copy(profiles = listOf(profile), activeProfile = profile.id)
+        val requests = Mutex()
+        val prepared = PreparedRestores(requests, this, { 0L })
+        requests.withLock {
+            prepared.replace("checked", temp.newFolder(), full)
+            val kept = prepared.requireCopy("checked").payload
+            assertEquals(full.copy(profiles = listOf(profile.copy(yaml = "", sourceYaml = null))), kept)
+            prepared.discard()
+        }
+    }
+
     @Test fun `the timer drops an abandoned copy and removes its staging files`() {
         val dir = temp.newFolder()
         dir.resolve("staged.yaml").writeText("mode: rule")
@@ -53,7 +69,7 @@ class BackupMemoryTest {
         requests.withLock {
             prepared.replace("checked", dir, payload)
             clock = 599_999L
-            assertSame(payload, prepared.requireCopy("checked").payload)
+            assertEquals(payload, prepared.requireCopy("checked").payload)
             clock = 600_000L
             val failure = assertFailsWith<IllegalStateException> { prepared.requireCopy("checked") }
             assertEquals(BackupFailure.Expired, BackupFailure.from(failure))
@@ -71,7 +87,7 @@ class BackupMemoryTest {
             prepared.replace("new", next, payload)
             prepared.discard("old")
             assertFalse(old.exists())
-            assertSame(payload, prepared.requireCopy("new").payload)
+            assertEquals(payload, prepared.requireCopy("new").payload)
             prepared.release()
             assertTrue(next.exists())
             val failure = assertFailsWith<IllegalStateException> { prepared.requireCopy("new") }

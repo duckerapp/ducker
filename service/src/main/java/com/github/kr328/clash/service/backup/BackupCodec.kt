@@ -40,7 +40,9 @@ internal class BackupException(val error: BackupError, val field: String? = null
     if (field == null) error.name else "${error.name} ($field)",
 )
 
-const val MAX_BACKUP_FILE_BYTES = 16 * 1024 * 1024
+// D-655 amendment (D-661 item 5): 16 MiB of JSON holds the largest realistic set, and gzip shrinks YAML
+// well below this file cap. Both bound the memory a restore check takes in the VPN process.
+const val MAX_BACKUP_FILE_BYTES = 8 * 1024 * 1024
 
 /**
  * DKB1 header (40 bytes): magic, KDF ID, cipher ID, compression ID, reserved byte,
@@ -55,7 +57,7 @@ internal object BackupCodec {
     const val MIN_ITERATIONS = 100_000
     const val MAX_ITERATIONS = 2_000_000
     const val MAX_FILE_BYTES = MAX_BACKUP_FILE_BYTES
-    const val MAX_JSON_BYTES = 32 * 1024 * 1024
+    const val MAX_JSON_BYTES = 16 * 1024 * 1024
 
     private const val HEADER_BYTES = 40
     private const val TAG_BYTES = 16
