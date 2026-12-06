@@ -68,8 +68,8 @@ internal class ProxySearch(query: String) {
             val previous = result
             result = when {
                 nodes.isEmpty() -> null
-                previous != null && previous.proxies === nodes && previous.now == group.now &&
-                    previous.icon == group.icon && previous.selectable == group.selectable -> previous
+                // Lists by identity, every other field structurally, so a new field cannot go stale.
+                previous != null && previous.proxies === nodes && previous == group.copy(proxies = nodes) -> previous
                 else -> group.copy(proxies = nodes)
             }
             source = group
