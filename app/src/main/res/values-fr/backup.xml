@@ -43,6 +43,7 @@
     <string name="backup_write_failed">Impossible d’enregistrer le fichier. Essayez un autre emplacement.</string>
     <string name="backup_no_picker">Le sélecteur de fichiers Android est indisponible.</string>
     <string name="backup_busy">Une autre opération de sauvegarde est en cours. Réessayez dans un instant.</string>
+    <string name="backup_vpn_busy">Une sauvegarde est en cours. Réessayez dans un instant.</string>
     <string name="backup_expired">La sauvegarde vérifiée a expiré. Sélectionnez le fichier et vérifiez-le de nouveau.</string>
     <string name="backup_vpn_stop_failed">Impossible d’arrêter le VPN. Déconnectez-le et réessayez.</string>
     <string name="backup_failed">L’opération de sauvegarde a échoué. Réessayez.</string>

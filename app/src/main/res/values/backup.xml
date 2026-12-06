@@ -43,6 +43,7 @@
     <string name="backup_write_failed">Couldn’t save the file. Try another location.</string>
     <string name="backup_no_picker">The Android file picker is unavailable.</string>
     <string name="backup_busy">Another backup operation is in progress. Try again shortly.</string>
+    <string name="backup_vpn_busy">Backup operation in progress. Try again shortly.</string>
     <string name="backup_expired">The checked copy has expired. Select the file and check it again.</string>
     <string name="backup_vpn_stop_failed">Couldn’t stop the VPN. Disconnect it and try again.</string>
     <string name="backup_failed">The backup operation failed. Try again.</string>

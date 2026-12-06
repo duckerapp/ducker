@@ -204,6 +204,7 @@ import com.github.kr328.clash.ui.subscriptions.UpdateEditedDialog
 import com.github.kr328.clash.ui.subscriptions.local
 import com.github.kr328.clash.ui.theme.DuckerTheme
 import com.github.kr328.clash.util.startClashService
+import com.github.kr328.clash.util.ServiceStart
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.common.util.providerLink
 import com.github.kr328.clash.service.StopNotice
@@ -406,7 +407,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            startClashService()
+            if (startClashService() == ServiceStart.Busy) backupBusy()
         } else {
             // В разрешении отказали — кнопку надо отпустить, иначе она останется
             // не нажимаемой до истечения таймаута.
@@ -2532,7 +2533,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         viewModel.markToggling(!running)
 
         if (running) {
-            stopClashService()
+            if (!stopClashService()) backupBusy()
 
             return
         }
@@ -2568,8 +2569,18 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
                 return@launch
             }
 
-            startClashService()?.let { askVpn(it) }
+            when (val start = startClashService()) {
+                is ServiceStart.NeedsVpn -> askVpn(start.request)
+                ServiceStart.Busy -> backupBusy()
+                ServiceStart.Started -> Unit
+            }
         }
+    }
+
+    /** A backup operation holds the service: say so and release the power button (D-661). */
+    private fun backupBusy() {
+        viewModel.cancelToggling()
+        Toast.makeText(this, R.string.backup_vpn_busy, Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -2719,7 +2730,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
             if (!appsViewModel.save(this@HomeActivity)) return@launch
             if (!Remote.broadcasts.clashRunning) return@launch
 
-            stopClashService()
+            if (!stopClashService()) return@launch backupBusy()
 
             // Ждём остановки, но не вечно: если служба почему-то не отчиталась, лучше
             // попробовать поднять туннель заново, чем молча оставить его выключенным.
@@ -2731,7 +2742,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
             // Разрешение на VPN могли отозвать в системных настройках, пока приложение
             // работало: тогда служба вернёт запрос, и его надо показать.
-            startClashService()?.let { vpnPermission.launch(it) }
+            when (val start = startClashService()) {
+                is ServiceStart.NeedsVpn -> vpnPermission.launch(start.request)
+                ServiceStart.Busy -> backupBusy()
+                ServiceStart.Started -> Unit
+            }
         }
     }
 

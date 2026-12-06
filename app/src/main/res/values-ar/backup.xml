@@ -46,6 +46,7 @@
     <string name="backup_write_failed">تعذّر حفظ الملف. جرّب مكانًا آخر.</string>
     <string name="backup_no_picker">منتقي الملفات في Android غير متاح.</string>
     <string name="backup_busy">هناك عملية نسخ احتياطي أخرى قيد التنفيذ. أعد المحاولة بعد قليل.</string>
+    <string name="backup_vpn_busy">عملية النسخ الاحتياطي قيد التنفيذ. أعد المحاولة بعد قليل.</string>
     <string name="backup_expired">انتهت صلاحية النسخة التي تم فحصها. اختر الملف وأعد فحصه.</string>
     <string name="backup_vpn_stop_failed">تعذّر إيقاف VPN. اقطع الاتصال وحاول مجددًا.</string>
     <string name="backup_failed">فشلت عملية النسخ الاحتياطي. حاول مجددًا.</string>

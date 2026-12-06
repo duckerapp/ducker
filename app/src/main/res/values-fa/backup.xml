@@ -42,6 +42,7 @@
     <string name="backup_write_failed">ذخیرهٔ فایل ممکن نبود. محل دیگری را امتحان کنید.</string>
     <string name="backup_no_picker">انتخابگر فایل Android در دسترس نیست.</string>
     <string name="backup_busy">عملیات دیگری برای نسخه پشتیبان در حال انجام است. کمی بعد دوباره امتحان کنید.</string>
+    <string name="backup_vpn_busy">عملیات نسخه پشتیبان در حال انجام است. کمی بعد دوباره امتحان کنید.</string>
     <string name="backup_expired">اعتبار نسخهٔ بررسی‌شده پایان یافته است. فایل را انتخاب و دوباره بررسی کنید.</string>
     <string name="backup_vpn_stop_failed">توقف VPN ممکن نبود. اتصال را قطع کنید و دوباره امتحان کنید.</string>
     <string name="backup_failed">عملیات نسخه پشتیبان ناموفق بود. دوباره امتحان کنید.</string>

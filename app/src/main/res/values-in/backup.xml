@@ -41,6 +41,7 @@
     <string name="backup_write_failed">Berkas tidak dapat disimpan. Coba lokasi lain.</string>
     <string name="backup_no_picker">Pemilih berkas Android tidak tersedia.</string>
     <string name="backup_busy">Operasi cadangan lain sedang berlangsung. Coba lagi sebentar.</string>
+    <string name="backup_vpn_busy">Pencadangan sedang berlangsung. Coba lagi sebentar.</string>
     <string name="backup_expired">Cadangan yang diperiksa sudah kedaluwarsa. Pilih berkas dan periksa kembali.</string>
     <string name="backup_vpn_stop_failed">VPN tidak dapat dihentikan. Putuskan koneksi, lalu coba lagi.</string>
     <string name="backup_failed">Operasi cadangan gagal. Coba lagi.</string>

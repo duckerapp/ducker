@@ -11,6 +11,8 @@ import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.backup.BackupBusyException
 import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.util.startClashService
+import com.github.kr328.clash.util.ServiceStart
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.util.stopClashService
 
 /** Shared command behavior; the concrete component supplies the access policy. */
@@ -53,17 +55,19 @@ abstract class ControlActivity : Activity() {
     }
 
     private fun startClash() {
-        if (startClashService() != null) {
-            toast(R.string.external_vpn_denied)
-            startActivity(HomeActivity::class.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return
+        when (startClashService()) {
+            is ServiceStart.NeedsVpn -> {
+                toast(R.string.external_vpn_denied)
+                startActivity(HomeActivity::class.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            ServiceStart.Busy -> Log.w("External start refused: backup operation in progress")
+            ServiceStart.Started -> toast(R.string.external_started)
         }
-        toast(R.string.external_started)
     }
 
     private fun stopClash() {
-        stopClashService()
-        toast(R.string.external_stopped)
+        if (stopClashService()) toast(R.string.external_stopped)
+        else Log.w("External stop refused: backup operation in progress")
     }
 
     protected fun toast(id: Int) = Toast.makeText(this, id, Toast.LENGTH_LONG).show()

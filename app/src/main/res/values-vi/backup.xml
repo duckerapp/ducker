@@ -41,6 +41,7 @@
     <string name="backup_write_failed">Không lưu được tệp. Hãy thử vị trí khác.</string>
     <string name="backup_no_picker">Trình chọn tệp của Android không khả dụng.</string>
     <string name="backup_busy">Một thao tác sao lưu khác đang chạy. Hãy thử lại sau ít phút.</string>
+    <string name="backup_vpn_busy">Đang có thao tác sao lưu. Hãy thử lại sau ít phút.</string>
     <string name="backup_expired">Bản sao lưu đã kiểm tra hết hiệu lực. Hãy chọn tệp và kiểm tra lại.</string>
     <string name="backup_vpn_stop_failed">Không thể dừng VPN. Hãy ngắt kết nối rồi thử lại.</string>
     <string name="backup_failed">Thao tác sao lưu thất bại. Hãy thử lại.</string>

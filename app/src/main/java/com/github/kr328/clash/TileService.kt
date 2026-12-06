@@ -15,6 +15,8 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.constants.Permissions
 import com.github.kr328.clash.remote.StatusClient
 import com.github.kr328.clash.util.startClashService
+import com.github.kr328.clash.util.ServiceStart
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.service.R
 
@@ -33,15 +35,19 @@ class TileService : TileService() {
                 // Если запуск не удастся, сообщение от службы вернёт её обратно.
                 showPending(true, com.github.kr328.clash.R.string.tile_connecting)
 
-                // Ненулевой ответ — это запрос разрешения на VPN. Показать его из плитки
+                // NeedsVpn — это запрос разрешения на VPN. Показать его из плитки
                 // нельзя, поэтому открываем приложение: иначе нажатие просто ничего
                 // не делает, и кажется, что плитка сломана.
-                if (startClashService() != null) openApp()
+                when (startClashService()) {
+                    is ServiceStart.NeedsVpn -> openApp()
+                    ServiceStart.Busy -> backupBusy()
+                    ServiceStart.Started -> Unit
+                }
             }
             Tile.STATE_ACTIVE -> {
                 showPending(false, com.github.kr328.clash.R.string.tile_disconnecting)
 
-                stopClashService()
+                if (!stopClashService()) backupBusy()
             }
         }
     }
@@ -92,6 +98,12 @@ class TileService : TileService() {
             @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
+    }
+
+    /** A backup operation holds the service: back to the real state, not "connecting" (D-661). */
+    private fun backupBusy() {
+        Log.w("Tile toggle refused: backup operation in progress")
+        updateTile()
     }
 
     /**

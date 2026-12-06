@@ -12,26 +12,34 @@ import com.github.kr328.clash.service.backup.BackupBusyException
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.sendBroadcastSelf
 
-fun Context.startClashService(): Intent? {
-    if (!BackupRuntime.crossProcessReady(this)) return null
+sealed interface ServiceStart {
+    data object Started : ServiceStart
+    /** A backup operation holds the service: nothing was asked of it (D-661). */
+    data object Busy : ServiceStart
+    class NeedsVpn(val request: Intent) : ServiceStart
+}
+
+fun Context.startClashService(): ServiceStart {
+    if (!BackupRuntime.crossProcessReady(this)) return ServiceStart.Busy
     val vpnRequest = VpnService.prepare(this)
     if (vpnRequest != null)
-        return vpnRequest
+        return ServiceStart.NeedsVpn(vpnRequest)
 
     // The latest ask wins over a stop the starting service has not heard yet.
     try {
         ServiceStore(this).stopRequestedAt = 0
     } catch (_: BackupBusyException) {
-        return null
+        return ServiceStart.Busy
     }
 
     startForegroundServiceCompat(TunService::class.intent)
 
-    return null
+    return ServiceStart.Started
 }
 
-fun Context.stopClashService() {
-    if (!BackupRuntime.crossProcessReady(this)) return
+/** False when a backup operation holds the service and the stop was not sent (D-661). */
+fun Context.stopClashService(): Boolean {
+    if (!BackupRuntime.crossProcessReady(this)) return false
     // Asked off: no restore brings the tunnel back. With the service not up yet the request reaches nobody, and the
     // mark left by an update made the next start restore it seconds after a stop (F-423).
     try {
@@ -40,8 +48,9 @@ fun Context.stopClashService() {
             stopRequestedAt = System.currentTimeMillis()
         }
     } catch (_: BackupBusyException) {
-        return
+        return false
     }
 
     sendBroadcastSelf(Intent(Intents.ACTION_CLASH_REQUEST_STOP))
+    return true
 }

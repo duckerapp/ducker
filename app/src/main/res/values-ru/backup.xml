@@ -45,6 +45,7 @@
     <string name="backup_write_failed">Не удалось записать файл. Попробуйте сохранить копию в другом месте.</string>
     <string name="backup_no_picker">В Android недоступен выбор файлов.</string>
     <string name="backup_busy">Уже выполняется операция с резервной копией. Попробуйте ещё раз чуть позже.</string>
+    <string name="backup_vpn_busy">Идёт работа с резервной копией. Попробуйте чуть позже.</string>
     <string name="backup_expired">Проверенная копия больше недоступна. Выберите файл и проверьте его снова.</string>
     <string name="backup_vpn_stop_failed">Не удалось остановить VPN. Отключите его и попробуйте снова.</string>
     <string name="backup_failed">Операция с резервной копией завершилась ошибкой. Попробуйте снова.</string>

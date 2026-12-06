@@ -42,6 +42,7 @@
     <string name="backup_write_failed">Dosya kaydedilemedi. Başka bir konum deneyin.</string>
     <string name="backup_no_picker">Android dosya seçici kullanılamıyor.</string>
     <string name="backup_busy">Başka bir yedekleme işlemi sürüyor. Biraz sonra tekrar deneyin.</string>
+    <string name="backup_vpn_busy">Yedekleme işlemi sürüyor. Biraz sonra tekrar deneyin.</string>
     <string name="backup_expired">Doğrulanan yedeğin süresi doldu. Dosyayı seçip yeniden doğrulayın.</string>
     <string name="backup_vpn_stop_failed">VPN durdurulamadı. Bağlantıyı kesin ve yeniden deneyin.</string>
     <string name="backup_failed">Yedekleme işlemi başarısız oldu. Tekrar deneyin.</string>
