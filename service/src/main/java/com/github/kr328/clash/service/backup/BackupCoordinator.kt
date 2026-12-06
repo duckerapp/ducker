@@ -3,6 +3,9 @@ package com.github.kr328.clash.service.backup
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import com.github.kr328.clash.common.store.asStoreProvider
 import com.github.kr328.clash.common.util.backgroundScope
@@ -57,6 +60,10 @@ internal class BackupCoordinator(private val context: Context, private val unloa
                     try {
                         recoverService(context, journal)
                         journal.finish(RestoreOwner.Ui)
+                    } catch (failure: Exception) {
+                        // An export changes nothing and the VPN is still running: reopen instead of restarting.
+                        journal.afterFailedCompletion()
+                        throw failure
                     } finally {
                         end()
                     }
@@ -102,6 +109,11 @@ internal class BackupCoordinator(private val context: Context, private val unloa
                         selected.dir.deleteRecursively()
                         try {
                             complete(record)
+                        } catch (failure: Exception) {
+                            // Past publication the VPN is already stopped. Startup recovery
+                            // (MainApplication → BackupRuntime.recoverService) retries the rollback.
+                            if (journal.afterFailedCompletion()) restartForRecovery()
+                            throw failure
                         } finally {
                             end()
                         }
@@ -177,6 +189,12 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         val record = journal.record
         if (record == null || record.serviceDone) BackupRuntime.serviceAccess.open()
         if (record == null) context.sendBroadcastSelf(Intent(BackupRuntime.DATA_CHANGED))
+    }
+
+    // ponytail: a fixed delay lets the failure reach the UI before the process ends; the UI's
+    // BIND_AUTO_CREATE binding brings `:background` back. A reply callback from kaidl would make it exact.
+    private fun restartForRecovery() {
+        Handler(Looper.getMainLooper()).postDelayed({ Process.killProcess(Process.myPid()) }, RESTART_DELAY_MS)
     }
 
     private suspend fun makeSnapshot(ui: BackupUiSnapshot): BackupPayload {
@@ -274,6 +292,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         private val requests = Mutex()
         private val prepared = PreparedRestores(requests, backgroundScope("PreparedRestore"), SystemClock::elapsedRealtime)
         private const val STOP_TIMEOUT_MS = 60_000L
+        private const val RESTART_DELAY_MS = 1_000L
 
         suspend fun recoverService(context: Context, journal: BackupJournal) {
             val record = journal.record ?: return

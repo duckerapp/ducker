@@ -47,6 +47,36 @@ class BackupRestoreTest {
         }
     }
 
+    @Test fun aFailedRollbackKeepsItsRecordForStartupRecovery() {
+        val root = temp.newFolder()
+        val journal = BackupJournal(root)
+        val prepared = journal.begin().copy(phase = RestorePhase.Prepared)
+        journal.write(prepared)
+        File(journal.work, "room-old").writeText("previous")
+
+        // recoverService threw before finishing the service half: only a restart may retry the rollback.
+        assertTrue(journal.afterFailedCompletion())
+        assertEquals(prepared, journal.record)
+        assertEquals("previous", File(journal.work, "room-old").readText())
+
+        // The service half is done, the UI's is not: its own watcher finishes it, nothing restarts.
+        journal.write(prepared.copy(serviceDone = true))
+        assertFalse(journal.afterFailedCompletion())
+        assertNotNull(journal.record)
+    }
+
+    @Test fun aFailureBeforePublicationReopensWithoutRestart() {
+        val root = temp.newFolder()
+        val journal = BackupJournal(root)
+        journal.begin()
+        File(journal.work, "ui-portable").writeText("{}")
+
+        assertFalse(journal.afterFailedCompletion())
+        assertNull(journal.record)
+        assertFalse(journal.work.exists())
+        assertFalse(journal.afterFailedCompletion())
+    }
+
     @Test fun drainWaitsForEveryInFlightOperationAndRejectsLateEntries() {
         val access = BackupAccess()
         assertTrue(access.enter())

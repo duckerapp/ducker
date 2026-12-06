@@ -69,6 +69,19 @@ internal class BackupJournal(private val root: File) {
         check(root.resolve("restore").delete())
         work.deleteRecursively()
     }
+
+    /**
+     * After a completion threw. A record still freezing published nothing, so it goes and the gates can reopen.
+     * True: a replacement that reached publication and whose service half is unfinished; only startup recovery
+     * may finish it, so `:background` has to restart.
+     */
+    fun afterFailedCompletion(): Boolean {
+        val current = record ?: return false
+        if (current.phase != RestorePhase.Freezing) return !current.serviceDone
+        check(root.resolve("restore").delete())
+        work.deleteRecursively()
+        return false
+    }
 }
 
 internal enum class RestoreOwner { Service, Ui }
