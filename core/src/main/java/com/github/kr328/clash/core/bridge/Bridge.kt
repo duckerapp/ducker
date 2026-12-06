@@ -78,6 +78,7 @@ object Bridge {
     external fun nativeSetSubscriptionMirrors(plan: String?)
     external fun nativeConvertAndApplyTemplate(content: String, template: String, directHost: String): String
     external fun nativeConvertWithSources(source: String, template: String, directHost: String): String
+    external fun nativeConvertWireGuard(content: String): String
     external fun nativeSetAgeSecretKey(key: String?)
     external fun nativeSetUserRules(rules: String): Int
     external fun nativeValidateConfig(path: String): String

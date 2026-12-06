@@ -6,6 +6,7 @@ import android.net.Uri
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.backgroundScope
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.core.bridge.ClashException
 import com.github.kr328.clash.core.model.FetchStatus
 import com.github.kr328.clash.service.clash.module.MobileModule
 import com.github.kr328.clash.service.data.Imported
@@ -119,7 +120,7 @@ object ProfileProcessor {
         val supportUrl: String,
     ) : Exception(Failure.HWID + reason)
 
-    suspend fun apply(context: Context, uuid: UUID, callback: IFetchObserver? = null) {
+    suspend fun apply(context: Context, uuid: UUID, callback: IFetchObserver? = null, wireGuard: Boolean = false) {
         withContext(NonCancellable) {
             withProcessingLock(context) {
                 val snapshot = profileLock.withLock {
@@ -127,6 +128,7 @@ object ProfileProcessor {
                         PendingDao().queryByUUID(uuid) ?: throw IllegalArgumentException("profile $uuid not found")
 
                     pending.enforceFieldValid()
+                    if (wireGuard) check(pending.type == Profile.Type.File && pending.source.isEmpty() && !ImportedDao().exists(uuid))
 
                     context.processingDir.deleteRecursively()
                     context.processingDir.mkdirs()
@@ -135,6 +137,11 @@ object ProfileProcessor {
                         .copyRecursively(context.processingDir, overwrite = true)
 
                     pending
+                }
+
+                if (wireGuard) {
+                    val config = context.processingDir.resolve("config.yaml")
+                    config.writeText(Clash.convertWireGuard(config.readText()))
                 }
 
                 AgeKeys.apply()
@@ -148,8 +155,14 @@ object ProfileProcessor {
                 val kept = !force && chosen.isNotEmpty() && source.isFile && ProviderInfo.read(context.processingDir).template == chosen
                 if (!force && !kept && source.isFile) source.renameTo(context.processingDir.resolve("config.yaml"))
 
-                val subscriptionInfo = if (kept) null
-                else fetchProfile(context, snapshot.source, force, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), templateOf(chosen))
+                val subscriptionInfo = try {
+                    if (kept) null
+                    else fetchProfile(context, snapshot.source, force, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), templateOf(chosen))
+                } catch (e: ClashException) {
+                    // Validation errors from the YAML parser can quote the generated config.
+                    if (wireGuard) throw ClashException("Could not validate the generated WireGuard or AmneziaWG configuration")
+                    throw e
+                }
 
                 profileLock.withLock {
                     if (PendingDao().queryByUUID(snapshot.uuid) == snapshot) {

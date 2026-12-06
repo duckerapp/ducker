@@ -115,7 +115,8 @@ published by `.github/workflows/pages.yaml`.
   `StopNotice` (why the VPN stopped when nobody asked it to; `CrashRecorder` posts it when the
   tunnel's process crashes, with a Connect button).
 - **Binder implementations:** `ClashManager` (the core) and `ProfileManager` (profiles).
-  `ProfileProcessor` downloads, validates and commits a profile.
+  `ProfileProcessor` downloads, validates and commits a profile. It converts WireGuard and AmneziaWG
+  file drafts to mihomo YAML before validation.
 - **`clash/ClashRuntime.kt`** with `clash/module/*Module.kt`: `Tun`, `Configuration`,
   `NetworkObserve`, `AppListCache`, `AppInstall` (an app the filter names, installed while the tunnel is up: under
   Android's lockdown the interface is rebuilt for it), `StaticNotification`, `DynamicNotification`, `Lockdown`,

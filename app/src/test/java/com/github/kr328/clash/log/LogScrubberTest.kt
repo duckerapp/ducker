@@ -11,6 +11,22 @@ import kotlin.test.assertFalse
  */
 class LogScrubberTest {
     @Test
+    fun `WireGuard keys are hidden in source YAML and IPC diagnostics`() {
+        for (fields in listOf(
+            listOf("private-key", "public-key", "pre-shared-key", "header-protection-key"),
+            listOf("PrivateKey", "PublicKey", "PresharedKey", "HeaderProtectionKey"),
+            listOf("private_key", "public_key", "preshared_key", "header_protection_key"),
+        )) {
+            for (separator in listOf(": ", "=")) {
+                val value = if (separator == "=") "a7".repeat(32) else "p6ur".repeat(10) + "p6s="
+                val input = fields.joinToString("\n") { "$it$separator$value" }
+                val expected = fields.joinToString("\n") { "$it${separator}<hidden>" }
+                assertEquals(expected, LogScrubber.scrub(input))
+            }
+        }
+    }
+
+    @Test
     fun `many DNS failures in one diagnostic source do not recurse on the JVM stack`() {
         val input = "[DNS] 77.88.8.8:53 failed: read udp 10.0.0.2:4000->77.88.8.8:53: EOF\n"
         val expected = "[DNS] 77.88.8.8:53 failed: read udp 10.0.0.2:4000-><ip>:53: EOF\n"

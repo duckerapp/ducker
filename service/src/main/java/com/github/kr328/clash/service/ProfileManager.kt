@@ -185,8 +185,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
         ProfileProcessor.setTemplate(context, uuid, template, callback)
     }
 
-    override suspend fun commit(uuid: UUID, callback: IFetchObserver?): Unit = BackupRuntime.serviceClient(context) {
-        ProfileProcessor.apply(context, uuid, callback)
+    override suspend fun commit(uuid: UUID, callback: IFetchObserver?, wireGuard: Boolean): Unit = BackupRuntime.serviceClient(context) {
+        ProfileProcessor.apply(context, uuid, callback, wireGuard)
 
         scheduleUpdate(uuid, false)
     }

@@ -224,8 +224,8 @@ object LogScrubber {
      * ссылки (`key=value`) — ещё и до `&` и `#`: дальше другие параметры и имя узла.
      */
     private val SECRET_FIELD = Regex(
-        """(?i)\b(password|secret|token|psk|uuid|private-key|auth-str|username|api-key|hwid|auth|obfsParam""" +
-            """|public-key|short-id|pbk|sid)""" +
+        """(?i)\b(password|secret|token|psk|uuid|auth-str|username|api-key|hwid|auth|obfsParam|short-id|pbk|sid""" +
+            """|(?:private|public|pre[-_]?shared|header[-_]?protection)[-_]?key)""" +
             """(['"]?[ \t]*[:=][ \t]*)"""
     )
 

@@ -1,0 +1,289 @@
+package convert
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net"
+	"net/netip"
+	"strconv"
+	"strings"
+
+	"github.com/metacubex/sing/common/metadata"
+	"go.yaml.in/yaml/v3"
+)
+
+const wireGuardName = "WireGuard"
+
+var errWireGuardProfile = errors.New("could not build the WireGuard or AmneziaWG profile")
+
+// ConvertWireGuard builds a standalone mihomo profile from a single-peer WireGuard or AmneziaWG file.
+// Errors contain only fixed field labels and line numbers. The file may contain private keys.
+func ConvertWireGuard(content string) (string, error) {
+	iface, peer, err := readWireGuard(content)
+	if err != nil {
+		return "", err
+	}
+
+	if !wireGuardKey(iface["privatekey"], false) {
+		return "", errors.New("[Interface] PrivateKey must be a nonzero 32-byte WireGuard key in base64")
+	}
+	if !wireGuardKey(peer["publickey"], false) {
+		return "", errors.New("[Peer] PublicKey must be a nonzero 32-byte WireGuard key in base64")
+	}
+	if key := peer["presharedkey"]; key != "" && !wireGuardKey(key, true) {
+		return "", errors.New("[Peer] PresharedKey must be a 32-byte WireGuard key in base64")
+	}
+
+	addresses, err := wireGuardAddresses(iface["address"])
+	if err != nil {
+		return "", err
+	}
+	has4, has6 := addresses["ip"] != "", addresses["ipv6"] != ""
+	allowed, err := wireGuardAllowedIPs(peer["allowedips"], has4, has6)
+	if err != nil {
+		return "", err
+	}
+	server, port, err := wireGuardEndpoint(peer["endpoint"])
+	if err != nil {
+		return "", err
+	}
+	// The single-peer shorthand derives AllowedIPs from local addresses. An explicit peer
+	// carries both defaults even when the file only configures one local address family.
+	peerOption := map[string]any{
+		"server": server, "port": port, "public-key": peer["publickey"], "allowed-ips": allowed,
+	}
+	if key := peer["presharedkey"]; key != "" {
+		peerOption["pre-shared-key"] = key
+	}
+	proxy := map[string]any{
+		"type": "wireguard", "private-key": iface["privatekey"],
+		"server": server, "port": port,
+		"udp": true, "peers": []map[string]any{peerOption},
+	}
+	for key, address := range addresses {
+		proxy[key] = address
+	}
+	if value := iface["mtu"]; value != "" {
+		mtu, err := strconv.ParseUint(value, 10, 16)
+		if err != nil || mtu < 68 || has6 && mtu < 1280 {
+			return "", errors.New("[Interface] MTU must be between 68 and 65535 for IPv4, or 1280 and 65535 with IPv6")
+		}
+		proxy["mtu"] = int(mtu)
+	}
+	if value := peer["persistentkeepalive"]; value != "" {
+		if strings.EqualFold(value, "off") {
+			value = "0"
+		}
+		keepalive, err := strconv.ParseUint(value, 10, 16)
+		if err != nil {
+			return "", errors.New("[Peer] PersistentKeepalive must be between 0 and 65535 seconds")
+		}
+		proxy["persistent-keepalive"] = int(keepalive)
+	}
+	mtu, _ := proxy["mtu"].(int)
+	amnezia, err := amneziaWGOptions(iface, mtu)
+	if err != nil {
+		return "", err
+	}
+	name := wireGuardName
+	if amnezia != nil {
+		name = "AmneziaWG"
+		proxy["amnezia-wg-option"] = amnezia
+	}
+	proxy["name"] = name
+	nameservers, err := wireGuardDNS(iface["dns"], has4, has6, name)
+	if err != nil {
+		return "", err
+	}
+	if len(buildable([]map[string]any{proxy})) == 0 {
+		return "", errWireGuardProfile
+	}
+
+	// Only endpoint hostnames need the underlying resolver to bring up the tunnel.
+	dns := map[string]any{
+		"enable": true, "ipv6": true, "nameserver": nameservers, "default-nameserver": nameservers,
+	}
+	if _, err := netip.ParseAddr(server); err != nil {
+		dns["proxy-server-nameserver"] = []string{"system://"}
+	}
+	rules := make([]string, 0, 2)
+	if !has4 {
+		rules = append(rules, "IP-CIDR,0.0.0.0/0,REJECT,no-resolve")
+	}
+	if !has6 {
+		rules = append(rules, "IP-CIDR6,::/0,REJECT,no-resolve")
+	}
+	rules = append(rules, "MATCH,"+name)
+
+	root, err := proxyNode(proxy)
+	if err != nil {
+		return "", errWireGuardProfile
+	}
+	var document yaml.Node
+	if err := document.Encode(map[string]any{
+		"mode": "rule", "dns": dns, "proxies": []*yaml.Node{root}, "rules": rules,
+	}); err != nil {
+		return "", errWireGuardProfile
+	}
+	out, err := encode(&document)
+	if err != nil {
+		return "", errWireGuardProfile
+	}
+	return out, nil
+}
+
+func readWireGuard(content string) (iface, peer map[string]string, err error) {
+	var section map[string]string
+	var fields map[string]bool
+	content = strings.TrimPrefix(content, "\ufeff")
+	for index, line := range strings.Split(content, "\n") {
+		lineNumber := index + 1
+		line, _, _ = strings.Cut(line, "#")
+		line = strings.TrimSpace(line)
+		switch strings.ToLower(line) {
+		case "":
+			continue
+		case "[interface]":
+			if iface != nil || peer != nil {
+				return nil, nil, fmt.Errorf("line %d: expected one [Interface] before [Peer]", lineNumber)
+			}
+			iface = make(map[string]string)
+			section, fields = iface, map[string]bool{"privatekey": true, "address": true, "dns": true, "mtu": true}
+			continue
+		case "[peer]":
+			if iface == nil || peer != nil {
+				return nil, nil, fmt.Errorf("line %d: expected one [Peer] after [Interface]", lineNumber)
+			}
+			peer = make(map[string]string)
+			section, fields = peer, map[string]bool{
+				"publickey": true, "presharedkey": true, "allowedips": true, "endpoint": true, "persistentkeepalive": true,
+			}
+			continue
+		}
+		if section == nil || strings.HasPrefix(line, "[") {
+			return nil, nil, fmt.Errorf("line %d: expected [Interface] or [Peer]", lineNumber)
+		}
+		key, value, found := strings.Cut(line, "=")
+		key, value = strings.ToLower(strings.TrimSpace(key)), strings.TrimSpace(value)
+		var amneziaKind amneziaFieldKind
+		if peer == nil {
+			amneziaKind = amneziaWGFieldKind(key)
+		}
+		optionalPacket := amneziaKind == amneziaSignature || amneziaKind == amneziaLegacySignature
+		if !found || key == "" || (value == "" && !optionalPacket) {
+			return nil, nil, fmt.Errorf("line %d: expected a setting in the form Name = Value", lineNumber)
+		}
+		if !fields[key] && amneziaKind == 0 {
+			return nil, nil, fmt.Errorf("line %d: unsupported WireGuard or AmneziaWG setting; use a single-peer client file without extra options", lineNumber)
+		}
+		if _, present := section[key]; present {
+			return nil, nil, fmt.Errorf("line %d: duplicate WireGuard setting; keep one value or comma-separated list", lineNumber)
+		}
+		section[key] = value
+	}
+	if iface == nil || peer == nil {
+		return nil, nil, errors.New("expected a WireGuard file with one [Interface] and one [Peer]")
+	}
+	return iface, peer, nil
+}
+
+func wireGuardKey(value string, allowZero bool) bool {
+	if len(value) != base64.StdEncoding.EncodedLen(32) {
+		return false
+	}
+	decoded, err := base64.StdEncoding.Strict().DecodeString(value)
+	return err == nil && len(decoded) == 32 && (allowZero || [32]byte(decoded) != [32]byte{})
+}
+
+func wireGuardAddresses(value string) (map[string]string, error) {
+	addresses := make(map[string]string, 2)
+	for _, item := range strings.Split(value, ",") {
+		item = strings.TrimSpace(item)
+		prefix, err := netip.ParsePrefix(item)
+		addr := prefix.Addr()
+		if err != nil {
+			addr, _ = netip.ParseAddr(item) // A bare address keeps the native host-prefix default.
+		}
+		if !addr.IsGlobalUnicast() || addr.Is4In6() || addr.Zone() != "" {
+			return nil, errors.New("[Interface] Address must contain a usable IPv4 or IPv6 address, optionally with a prefix")
+		}
+		field := "ip"
+		if addr.Is6() {
+			field = "ipv6"
+		}
+		if addresses[field] != "" {
+			return nil, errors.New("[Interface] Address supports one IPv4 and one IPv6 address")
+		}
+		addresses[field] = item
+	}
+	return addresses, nil
+}
+
+func wireGuardAllowedIPs(value string, has4, has6 bool) ([]string, error) {
+	var allowed []string
+	var default4, default6 bool
+	for _, item := range strings.Split(value, ",") {
+		item = strings.TrimSpace(item)
+		prefix, err := netip.ParsePrefix(item)
+		if err != nil || prefix.Bits() != 0 || prefix.Addr() != prefix.Masked().Addr() {
+			return nil, errors.New("[Peer] AllowedIPs must use default routes (0.0.0.0/0 or ::/0); selective routes are unsupported")
+		}
+		if prefix.Addr().Is4() {
+			default4 = true
+		} else {
+			default6 = true
+		}
+		allowed = append(allowed, item)
+	}
+	if has4 && !default4 || has6 && !default6 {
+		return nil, errors.New("[Peer] AllowedIPs needs a default route for each address family in [Interface] Address")
+	}
+	return allowed, nil
+}
+
+func wireGuardEndpoint(value string) (string, int, error) {
+	invalid := errors.New("[Peer] Endpoint must be a hostname or IP with a port from 1 to 65535; put IPv6 in brackets")
+	host, port, err := net.SplitHostPort(value)
+	if err != nil {
+		return "", 0, invalid
+	}
+	number, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || number == 0 {
+		return "", 0, invalid
+	}
+	bracketed := strings.HasPrefix(value, "[")
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if addr.IsUnspecified() || addr.IsMulticast() || addr.Zone() != "" || addr.Is6() != bracketed {
+			return "", 0, invalid
+		}
+	} else if bracketed || !metadata.IsDomainName(host) || host == "." {
+		return "", 0, invalid
+	}
+	return host, int(number), nil
+}
+
+func wireGuardDNS(value string, has4, has6 bool, proxyName string) ([]string, error) {
+	if value == "" {
+		switch {
+		case has4 && has6:
+			value = "1.0.0.1, 2606:4700:4700::1001"
+		case has4:
+			value = "1.0.0.1"
+		default:
+			value = "2606:4700:4700::1001"
+		}
+	}
+	var nameservers []string
+	for _, item := range strings.Split(value, ",") {
+		addr, err := netip.ParseAddr(strings.TrimSpace(item))
+		if err != nil || !addr.IsGlobalUnicast() || addr.Is4In6() || addr.Zone() != "" {
+			return nil, errors.New("[Interface] DNS supports unicast IP addresses only; DNS search domains are unsupported")
+		}
+		if addr.Is4() && !has4 || addr.Is6() && !has6 {
+			return nil, errors.New("[Interface] DNS needs a tunnel Address of the same IP family")
+		}
+		nameservers = append(nameservers, "udp://"+net.JoinHostPort(addr.String(), "53")+"#"+proxyName)
+	}
+	return nameservers, nil
+}

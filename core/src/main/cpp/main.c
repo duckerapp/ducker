@@ -488,6 +488,18 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeConvertWithSources(JNIEnv *
     return new_string(response);
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeConvertWireGuard(JNIEnv *env,
+                                                                    jobject thiz,
+                                                                    jstring content) {
+    TRACE_METHOD();
+
+    scoped_string source = get_string(content);
+    scoped_string response = convertWireGuard(source);
+
+    return new_string(response);
+}
+
 JNIEXPORT void JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetSubscriptionHeaders(JNIEnv *env,
                                                                            jobject thiz,

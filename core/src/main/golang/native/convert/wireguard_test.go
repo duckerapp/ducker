@@ -1,0 +1,190 @@
+package convert
+
+import (
+	"bytes"
+	"encoding/base64"
+	"fmt"
+	"net/netip"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/dns"
+)
+
+func wireGuardFixture() (source, private, public, psk string) {
+	private = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))
+	public = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
+	psk = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{3}, 32))
+	source = fmt.Sprintf(`[Interface]
+PrivateKey = %s
+Address = 192.0.2.7/24, 2001:db8:1::7/64
+DNS = 192.0.2.53, 2001:db8:1::53
+MTU = 1380
+
+[Peer]
+PublicKey = %s
+PresharedKey = %s
+Endpoint = [2001:db8:2::1]:51820
+AllowedIPs = ::/0, 0.0.0.0/0
+PersistentKeepalive = 25
+`, private, public, psk)
+	return source, private, public, psk
+}
+
+func TestWireGuardPreservesOptions(t *testing.T) {
+	source, private, public, psk := wireGuardFixture()
+	source = "\ufeff# example\n" + strings.ReplaceAll(source, "[Interface]", "[interface] # local")
+	out, err := ConvertWireGuard(strings.ReplaceAll(source, "\n", "\r\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := config.UnmarshalRawConfig([]byte(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []map[string]any{{
+		"name": "WireGuard", "type": "wireguard", "private-key": private, "udp": true,
+		"server": "2001:db8:2::1", "port": 51820,
+		"ip": "192.0.2.7/24", "ipv6": "2001:db8:1::7/64", "mtu": 1380, "persistent-keepalive": 25,
+		"peers": []any{map[string]any{
+			"server": "2001:db8:2::1", "port": 51820, "public-key": public, "pre-shared-key": psk,
+			"allowed-ips": []any{"::/0", "0.0.0.0/0"},
+		}},
+	}}
+	if !reflect.DeepEqual(raw.Proxy, want) {
+		t.Fatal("converted WireGuard options differ from the source")
+	}
+	cfg := parseCore(t, out)
+	if proxy := cfg.Proxies["WireGuard"]; proxy == nil || proxy.Type() != C.WireGuard || !proxy.SupportUDP() {
+		t.Fatal("the core did not build a WireGuard outbound with UDP support")
+	}
+	defer cfg.Proxies["WireGuard"].Close()
+	if len(cfg.Rules) != 1 || cfg.Rules[0].RuleType() != C.MATCH || cfg.Rules[0].Adapter() != "WireGuard" {
+		t.Fatal("the dual-stack profile must route both families to WireGuard")
+	}
+	if len(cfg.DNS.ProxyServerNameserver) != 0 {
+		t.Fatal("a literal endpoint does not need a bootstrap resolver")
+	}
+	assertWireGuardDNS(t, cfg, "WireGuard", "192.0.2.53:53", "[2001:db8:1::53]:53")
+}
+
+func TestWireGuardSingleFamily(t *testing.T) {
+	_, private, public, _ := wireGuardFixture()
+	for _, tc := range []struct {
+		name, address, allowed, unavailable, available, dns string
+	}{
+		{"IPv4 only", "192.0.2.7", "0.0.0.0/0", "2001:db8::1", "192.0.2.53", "1.0.0.1:53"},
+		{"IPv4 with both defaults", "192.0.2.7/32", "0.0.0.0/0, ::/0", "2001:db8::1", "192.0.2.53", "1.0.0.1:53"},
+		{"IPv6 only", "2001:db8:1::7/64", "::/0", "192.0.2.53", "2001:db8::1", "[2606:4700:4700::1001]:53"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf("[Interface]\nPrivateKey=%s\nAddress=%s\n[Peer]\nPublicKey=%s\nAllowedIPs=%s\nEndpoint=peer.example:51820\nPersistentKeepalive=off", private, tc.address, public, tc.allowed)
+			out, err := ConvertWireGuard(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := config.UnmarshalRawConfig([]byte(out))
+			if err != nil {
+				t.Fatal(err)
+			}
+			peer := raw.Proxy[0]["peers"].([]any)[0].(map[string]any)
+			var wantAllowed []any
+			for _, route := range strings.Split(tc.allowed, ", ") {
+				wantAllowed = append(wantAllowed, route)
+			}
+			if !reflect.DeepEqual(peer["allowed-ips"], wantAllowed) || raw.Proxy[0]["persistent-keepalive"] != 0 {
+				t.Fatal("AllowedIPs or disabled keepalive changed")
+			}
+			cfg := parseCore(t, out)
+			defer cfg.Proxies["WireGuard"].Close()
+			if len(cfg.Rules) != 2 || cfg.Rules[0].RuleType() != C.IPCIDR || cfg.Rules[0].Adapter() != "REJECT" || cfg.Rules[1].RuleType() != C.MATCH {
+				t.Fatal("the unavailable family must be rejected before the WireGuard catch-all")
+			}
+			for ip, want := range map[string]string{tc.unavailable: "REJECT", tc.available: "WireGuard"} {
+				target := &C.Metadata{DstIP: netip.MustParseAddr(ip)}
+				var got string
+				for _, rule := range cfg.Rules {
+					if matched, proxy := rule.Match(target, C.RuleMatchHelper{}); matched {
+						got = proxy
+						break
+					}
+				}
+				if got != want {
+					t.Fatalf("destination %s matched %s, expected %s", ip, got, want)
+				}
+			}
+			if bootstrap := cfg.DNS.ProxyServerNameserver; len(bootstrap) != 1 || bootstrap[0].Net != "system" {
+				t.Fatal("the endpoint hostname needs the system bootstrap resolver")
+			}
+			assertWireGuardDNS(t, cfg, "WireGuard", tc.dns)
+		})
+	}
+}
+
+func assertWireGuardDNS(t *testing.T, cfg *config.Config, proxyName string, addresses ...string) {
+	t.Helper()
+	resolver := cfg.DNS
+	if !resolver.Enable || !resolver.IPv6 || len(resolver.Fallback) != 0 || len(resolver.DirectNameServer) != 0 {
+		t.Fatal("expected DNS with IPv6 support and no direct resolver or fallback")
+	}
+	for _, nameservers := range [][]dns.NameServer{resolver.NameServer, resolver.DefaultNameserver} {
+		if len(nameservers) != len(addresses) {
+			t.Fatal("wrong number of tunnel DNS servers")
+		}
+		for i, ns := range nameservers {
+			if ns.Addr != addresses[i] || ns.ProxyName != proxyName || ns.Net != "" {
+				t.Fatalf("expected UDP DNS through %s at %s", proxyName, addresses[i])
+			}
+		}
+	}
+}
+
+func TestWireGuardRejectsUnsupportedAndMalformedFiles(t *testing.T) {
+	source, private, public, psk := wireGuardFixture()
+	const marker = "synthetic-private-input"
+	for _, tc := range []struct{ name, old, replacement, message string }{
+		{"no native sections", source, "ss://" + marker, "expected [Interface] or [Peer]"},
+		{"repeated interface", "[Peer]", "[Interface]\n[Peer]", "expected one [Interface]"},
+		{"second peer", "[Peer]", "[Peer]\n[Peer] # " + marker, "expected one [Peer]"},
+		{"wrong section", "[Peer]", "[" + marker + "]", "expected [Interface] or [Peer]"},
+		{"malformed setting", "MTU = 1380", marker, "Name = Value"},
+		{"duplicate key", "MTU = 1380", "MTU = 1380\nmtu = " + marker, "duplicate"},
+		{"private key", private, marker, "PrivateKey"},
+		{"loose base64", private, private[:42] + "F=", "PrivateKey"},
+		{"short public key", public, "AQ==", "PublicKey"},
+		{"invalid preshared key", psk, marker, "PresharedKey"},
+		{"missing endpoint", "Endpoint = [2001:db8:2::1]:51820\n", "", "Endpoint"},
+		{"unbracketed IPv6", "[2001:db8:2::1]", "2001:db8:2::1", "Endpoint"},
+		{"wrong endpoint port", "51820", "65536", "Endpoint"},
+		{"bad address", "192.0.2.7/24", marker, "Address"},
+		{"too many addresses", "192.0.2.7/24", "192.0.2.7/24, 192.0.2.8/24", "Address supports one"},
+		{"selective route", "0.0.0.0/0", "192.0.2.0/24", "selective routes"},
+		{"missing family route", "::/0, ", "", "default route for each address family"},
+		{"noncanonical default", "0.0.0.0/0", "192.0.2.1/0", "default routes"},
+		{"DNS search domain", "192.0.2.53", marker + ".example", "DNS search domains"},
+		{"DNS family unavailable", "192.0.2.7/24, ", "", "DNS needs a tunnel Address"},
+		{"low IPv6 MTU", "1380", "1200", "MTU"},
+		{"invalid keepalive", "= 25", "= -1", "PersistentKeepalive"},
+		{"unsupported table", "MTU = 1380", "Table = " + marker, "unsupported WireGuard or AmneziaWG setting"},
+		{"unsupported hook", "MTU = 1380", "PostUp = " + marker, "unsupported WireGuard or AmneziaWG setting"},
+		{"unknown field", "MTU = 1380", marker + " = " + private, "unsupported WireGuard or AmneziaWG setting"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := ConvertWireGuard(strings.Replace(source, tc.old, tc.replacement, 1))
+			if err == nil || out != "" {
+				t.Fatal("expected rejection with an empty result")
+			}
+			for _, sensitive := range []string{marker, private, public, psk, "2001:db8:2::1"} {
+				if strings.Contains(err.Error(), sensitive) {
+					t.Fatal("error contains source data")
+				}
+			}
+			if !strings.Contains(err.Error(), tc.message) {
+				t.Fatalf("expected %q in error, got %q", tc.message, err)
+			}
+		})
+	}
+}

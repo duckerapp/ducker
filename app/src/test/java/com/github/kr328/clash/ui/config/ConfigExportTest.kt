@@ -41,6 +41,19 @@ class ConfigExportTest {
             "listeners: [{name: in, type: tuic, token: [QA_SECRET], private_key: QA_SECRET}]\n",
             "proxies :\n  - {name: node, password: QA_SECRET}\n",
             "proxies: [\n{ name: node, password: QA_SECRET }\n]\n",
+            """
+                proxies:
+                  - name: AmneziaWG
+                    type: wireguard
+                    private-key: QA_SECRET
+                    peers:
+                      - server: peer.invalid
+                        public-key: QA_SECRET
+                        pre-shared-key: QA_SECRET
+                    amnezia-wg-option:
+                      header-protection-key: QA_SECRET
+                rules: [MATCH,AmneziaWG]
+            """.trimIndent(),
             "proxy-providers: {sub: {url: 'https://panel.invalid/QA_SECRET'}}\n",
             "dns: {nameserver: ['https://dns.invalid/dns-query?key=QA_SECRET']}\n",
             "rule-providers: {r: {url: 'https://user:QA_SECRET@rules.invalid/list.yaml'}}\n",

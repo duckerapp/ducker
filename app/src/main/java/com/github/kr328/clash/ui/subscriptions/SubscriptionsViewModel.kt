@@ -55,6 +55,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -481,11 +482,7 @@ class SubscriptionsViewModel : ViewModel() {
         }
     }
 
-    /**
-     * «Файл» (этап 13, пакет 5). Конфиг mihomo сразу становится своим конфигом — как «В подписки»
-     * в редакторе (D-124): ядро разбирает в тексте только ссылки, и целый конфиг через поле оно
-     * отвергло бы. Ссылки из файла — в поле, как «Вставить»: дальше человек жмёт «Добавить».
-     */
+    /** Config files become local profiles. Link lists go into the field for review before adding. */
     fun addFile(context: Context, uri: Uri) {
         if (_state.value.busy) return
 
@@ -494,8 +491,9 @@ class SubscriptionsViewModel : ViewModel() {
 
             val result = runCatching {
                 val text = readPicked(context, uri)
+                val wireGuard = isWireGuardFile(text)
 
-                if (!CONFIG.containsMatchIn(text)) {
+                if (!wireGuard && !CONFIG.containsMatchIn(text)) {
                     // Said here, not after “Добавить”: the field would promise to add all of it.
                     if (text.length > LIST_LIMIT) throw Told(context.getString(R.string.add_list_too_large))
 
@@ -507,13 +505,20 @@ class SubscriptionsViewModel : ViewModel() {
                 val file = withContext(Dispatchers.IO) { fileName(context, uri) }
                 val name = file.substringBeforeLast('.').ifEmpty { file }
                     .ifEmpty { context.getString(R.string.subscription_default_name) }
-                val uuid = withProfile { create(Profile.Type.File, name) }.also { addUuid = it }
+                val uuid = withContext(NonCancellable) { withProfile { create(Profile.Type.File, name) } }
 
-                withContext(Dispatchers.IO) {
-                    context.writePending(uuid) { it.resolve("config.yaml").writeText(text) }
+                try {
+                    ensureActive()
+                    addUuid = uuid
+                    withContext(Dispatchers.IO) {
+                        context.writePending(uuid) { it.resolve("config.yaml").writeText(text) }
+                    }
+                } catch (e: Exception) {
+                    withContext(NonCancellable) { runCatching { withProfile { release(uuid) } } }
+                    throw e
                 }
 
-                commitNew(uuid)
+                commitNew(uuid, wireGuard = wireGuard)
 
                 true
             }
@@ -553,7 +558,7 @@ class SubscriptionsViewModel : ViewModel() {
      * link from the provider's page ([activate], D-163, D-211) is chosen over another one too: it is
      * added to be turned on.
      */
-    private suspend fun commitNew(uuid: UUID, activate: Boolean = false) {
+    private suspend fun commitNew(uuid: UUID, activate: Boolean = false, wireGuard: Boolean = false) {
         // Ядро сообщает ход загрузки (D-212). Доля только растёт: запасной путь через встроенный
         // шаблон начинает счёт заново, а заливке пятиться незачем.
         val report = IFetchObserver { status ->
@@ -563,8 +568,8 @@ class SubscriptionsViewModel : ViewModel() {
             backupTry(status)?.let { backup -> _state.update { it.copy(addBackup = backup) } }
         }
 
-        runCatching { withProfile { commit(uuid, report) } }.onFailure { failure ->
-            runCatching { withProfile { delete(uuid) } }
+        runCatching { withProfile { commit(uuid, report, wireGuard) } }.onFailure { failure ->
+            withContext(NonCancellable) { runCatching { withProfile { delete(uuid) } } }
             throw failure
         }
 
@@ -1508,6 +1513,12 @@ private fun templateFailure(context: Context, error: Throwable): String {
     val reason = if (failure.kind == Failure.Kind.BadConfig) LogScrubber.scrub(failure.detail) else failure.text(context)
 
     return context.getString(R.string.config_template_failed, reason.ifBlank { Failure(Failure.Kind.Unknown).text(context) })
+}
+
+internal fun isWireGuardFile(text: String): Boolean {
+    // Only the first meaningful line can be a header. A later one could be part of a YAML scalar.
+    val header = text.lineSequence().map { it.substringBefore('#').trim() }.firstOrNull { it.isNotEmpty() }
+    return header.equals("[Interface]", ignoreCase = true) || header.equals("[Peer]", ignoreCase = true)
 }
 
 private fun Throwable.shown(context: Context): String {

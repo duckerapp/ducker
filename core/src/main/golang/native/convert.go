@@ -47,3 +47,14 @@ func convertWithSources(source, template, directHost C.c_string) *C.char {
 
 	return marshalJson(convertResult{Yaml: out})
 }
+
+//export convertWireGuard
+func convertWireGuard(content C.c_string) *C.char {
+	defer panicguard.Recover("convertWireGuard", failExport)
+	out, err := convert.ConvertWireGuard(C.GoString(content))
+	if err != nil {
+		return marshalJson(convertResult{Error: err.Error()})
+	}
+
+	return marshalJson(convertResult{Yaml: out})
+}

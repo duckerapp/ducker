@@ -447,6 +447,14 @@ object Clash {
         return result.yaml
     }
 
+    fun convertWireGuard(content: String): String {
+        val result = CoreJson.decodeFromString(ConvertResult.serializer(), Bridge.nativeConvertWireGuard(content))
+
+        if (result.error.isNotEmpty()) throw ClashException(result.error)
+
+        return result.yaml
+    }
+
     fun setSubscriptionHeaders(headers: Map<String, String>) {
         Bridge.nativeSetSubscriptionHeaders(
             if (headers.isEmpty()) null
