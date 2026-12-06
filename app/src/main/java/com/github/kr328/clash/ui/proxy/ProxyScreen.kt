@@ -56,6 +56,9 @@ import androidx.compose.ui.focus.FocusDirection
 import com.github.kr328.clash.ui.components.tabEntry
 import com.github.kr328.clash.ui.components.keepFocus
 import com.github.kr328.clash.ui.components.logoModel
+import com.github.kr328.clash.ui.components.OWN_MARK_ICON
+import com.github.kr328.clash.ui.components.ownMark
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import android.content.Context
@@ -971,10 +974,15 @@ private fun GroupHeader(
                 var failed by remember(group.icon) { mutableStateOf(false) }
                 val icon = remember(group.icon) { logoModel(group.icon) }
 
-                if (icon != null && !failed) {
-                    // Air: 30 dp keeps the picture's top level with the name's capitals (the owner, 30.11).
+                // Air: 30 dp keeps the picture's top level with the name's capitals (the owner, 30.11).
+                val size = if (air != null) 30.dp else 34.dp
+
+                if (group.icon == OWN_MARK_ICON) {
+                    Image(bitmap = ownMark(size), contentDescription = null,
+                        modifier = Modifier.size(size).clip(MaterialTheme.shapes.small))
+                } else if (icon != null && !failed) {
                     AsyncImage(model = icon, contentDescription = null,
-                        modifier = Modifier.size(if (air != null) 30.dp else 34.dp), onError = { failed = true })
+                        modifier = Modifier.size(size), onError = { failed = true })
                 } else {
                     Icon(Symbols.Language, contentDescription = null,
                         modifier = Modifier.size(28.dp), tint = air?.graphite ?: MaterialTheme.colorScheme.primary)

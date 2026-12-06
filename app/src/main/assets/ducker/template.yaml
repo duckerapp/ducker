@@ -744,6 +744,8 @@ proxy-groups:
 
   - name: Основной сервер
     type: select
+    # Not a URL: Ducker draws its own duck here, black or white to match the theme.
+    icon: ducker:mark
     url: https://connectivitycheck.gstatic.com/generate_204
     expected-status: 204
     interval: 1800

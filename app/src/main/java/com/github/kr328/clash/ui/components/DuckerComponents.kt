@@ -400,13 +400,8 @@ internal fun logoModel(logo: String?): Any? {
 @Composable
 fun BrandAvatar(logo: String?, modifier: Modifier = Modifier) {
     // Если провайдер логотип не прислал или он не загрузился — свой (D-45), под тему
-    // приложения (D-94): чёрная утка на светлом фоне, белая на тёмном. Тему приложение
-    // держит само, поэтому ресурсы `-night` за ней не успевают — смотрим на палитру.
-    val own = smoothResource(
-        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) R.drawable.ducker_mark_dark
-        else R.drawable.ducker_mark_light,
-        52.dp,
-    )
+    // приложения (D-94).
+    val own = ownMark(52.dp)
 
     val model = remember(logo) { logoModel(logo) }
     var failed by remember(model) { mutableStateOf(false) }
@@ -433,6 +428,20 @@ fun BrandAvatar(logo: String?, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surfaceVariant),
     )
 }
+
+/** The group icon value that asks for [ownMark] instead of a picture: the built-in template's main group. */
+internal const val OWN_MARK_ICON = "ducker:mark"
+
+/**
+ * Ducker's duck for the current theme (D-94): black on a light tile, white on a dark one. The app keeps its theme
+ * itself, so `-night` resources lag behind it; the palette decides.
+ */
+@Composable
+internal fun ownMark(size: Dp): ImageBitmap = smoothResource(
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) R.drawable.ducker_mark_dark
+    else R.drawable.ducker_mark_light,
+    size,
+)
 
 /**
  * A square raster drawn small without jagged edges, [size] across. Android draws a bitmap with bilinear filtering and no
