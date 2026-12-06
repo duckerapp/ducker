@@ -81,14 +81,14 @@ jobs:
       # The core wrapper's own tests, with the race detector. `native/app/dns.go` needs Android, so an overlay puts a
       # stub in its place (F-204); the root package `cfa/native` needs the NDK's headers and is left out.
       - name: Prepare patched Go sources
-        run: ./gradlew --no-daemon :core:prepareSingTun
+        run: ./gradlew --no-daemon :core:preparePatchedGo
 
       - name: Test the core wrapper
         working-directory: core/src/foss/golang
         env:
           CGO_ENABLED: "1"
         run: |
-          patched="$GITHUB_WORKSPACE/core/build/intermediates/patched-sing-tun"
+          patched="$GITHUB_WORKSPACE/core/build/intermediates/patched-go"
           python3 - "$patched" <<'PY'
           import json, os, sys
           from pathlib import Path

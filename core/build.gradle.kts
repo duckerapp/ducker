@@ -38,6 +38,11 @@ val singTunPatch = file("sing-tun/system-listener.patch")
 val singTunDnsPatch = file("sing-tun/stale-fakeip.patch")
 val mihomoDnsPatch = file("mihomo/dns-transition.patch")
 val mihomo = goModuleDir.resolve("clash")
+/** The mihomo commit the DNS transition patch was reviewed against. */
+val mihomoPin = "5a64ea5eeefc0e596e2852580f3b55af429f5ffd"
+val mihomoHead = providers.exec {
+    commandLine("git", "-C", mihomo.absolutePath, "rev-parse", "HEAD")
+}.standardOutput.asText.map { it.trim() }
 val mihomoDnsFiles = listOf(
     "component/fakeip/pool.go",
     "component/resolver/enhancer.go",
@@ -47,14 +52,17 @@ val mihomoDnsFiles = listOf(
     "listener/sing_tun/server.go",
     "tunnel/tunnel.go",
 )
-val patchedGo = layout.buildDirectory.dir("intermediates/patched-sing-tun")
+val patchedGo = layout.buildDirectory.dir("intermediates/patched-go")
 val patchedGoMod = patchedGo.map { it.file("foss.mod") }
 val patchedMihomoOverlay = patchedGo.map { it.file("mihomo-overlay.json") }
 
-val prepareSingTun by tasks.registering {
+/** Patches private copies of sing-tun and of the mihomo files in [mihomoDnsFiles] for the Go build. */
+val preparePatchedGo by tasks.registering {
     inputs.files(singTunPatch, singTunDnsPatch, mihomoDnsPatch)
     inputs.files(mihomoDnsFiles.map(mihomo::resolve))
     inputs.files(goModuleDir.resolve("go.mod"), goModuleDir.resolve("go.sum"))
+    // A new mihomo commit can change what the patch relies on without touching its context lines.
+    inputs.property("mihomoHead", mihomoHead)
     outputs.dir(patchedGo)
 
     doLast {
@@ -65,6 +73,7 @@ val prepareSingTun by tasks.registering {
         }.standardOutput.asText.get()
         val module = JsonSlurper().parseText(moduleJson) as Map<*, *>
         check(module["Version"] == "v0.4.29") { "Review the system listener patch for the new sing-tun pin" }
+        check(mihomoHead.get() == mihomoPin) { "Review mihomo/dns-transition.patch for the new mihomo pin" }
 
         // Go refuses overlays within the module cache. Patch a private build copy instead.
         val output = patchedGo.get().asFile
@@ -182,7 +191,7 @@ androidComponents.onVariants { variant ->
             description = "Собирает libclash.so для $abi (${variant.name})"
 
             workingDir = goModuleDir
-            dependsOn(prepareSingTun)
+            dependsOn(preparePatchedGo)
 
             // Профильная оптимизация (D-79): файла нет — флаг не ставится.
             val pgoProfile = file("src/main/golang/native/default.pgo")
