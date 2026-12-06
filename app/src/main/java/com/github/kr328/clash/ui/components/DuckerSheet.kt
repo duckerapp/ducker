@@ -231,12 +231,17 @@ internal fun DuckerSheet(
 ) {
     // A fullscreen Dialog owns input even when its sheet and scrim draw nothing.
     var windowMounted by remember { mutableStateOf(open) }
+    // A sheet first composed closed never showed, so it has nothing to report closed (D-661).
+    var everMounted by remember { mutableStateOf(open) }
     val closed by rememberUpdatedState(onClosed)
     if (!open && !windowMounted) {
-        LaunchedEffect(Unit) { closed() }
+        if (everMounted) LaunchedEffect(Unit) { closed() }
         return
     }
-    if (open && !windowMounted) SideEffect { windowMounted = true }
+    if (open && !windowMounted) SideEffect {
+        windowMounted = true
+        everMounted = true
+    }
 
     // Пока подписка загружается, панель не закрывается ни свайпом, ни «назад», ни касанием
     // мимо: иначе человек не узнает, чем кончилось.
