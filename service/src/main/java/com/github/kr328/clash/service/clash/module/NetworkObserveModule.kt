@@ -209,7 +209,8 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
 
     private fun notifyDnsChange() = synchronized(reconcileLock) {
         val selected = networkInfos.asSequence().minByOrNull { networkToInt(it) }
-        // A newly available network may still be waiting for its link properties.
+        // A newly available network may still be waiting for its link properties. A confirmed empty list is
+        // published: the previous network's servers are not this one's (D-648).
         val servers = if (selected == null) emptyList() else selected.value.dnsList ?: return@synchronized
         val dnsList = servers.map { it.asSocketAddressText(53) }
         val prevDnsList = curDnsList
