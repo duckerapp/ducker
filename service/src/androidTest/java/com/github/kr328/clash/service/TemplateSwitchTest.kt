@@ -77,7 +77,7 @@ class TemplateSwitchTest {
         assertEquals("ducker-ru", info(uuid).template)
         assertEquals("ducker-ru", requested.read(uuid))
         assertArrayEquals(source, dir(uuid).resolve(SOURCE_FILE).readBytes())
-        assertTrue(String(config(uuid)).contains("Основной профиль"))
+        assertTrue(String(config(uuid)).contains("Основной сервер"))
     }
 
     private fun assertOwn(uuid: UUID, config: ByteArray) {
@@ -161,7 +161,7 @@ class TemplateSwitchTest {
 
         val reason = refused { ProfileProcessor.setTemplate(context, own, "ducker-ru", null) }
 
-        assertTrue(reason, reason.contains("Основной профиль"))
+        assertTrue(reason, reason.contains("Основной сервер"))
         assertOwn(own, ownConfig)
 
         val templated = add("full-proxies.yaml", "ducker-ru")
