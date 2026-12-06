@@ -36,7 +36,7 @@
  
 --- a/component/resolver/enhancer.go
 +++ b/component/resolver/enhancer.go
-@@ -1,8 +1,48 @@
+@@ -1,8 +1,50 @@
  package resolver
  
 -import "net/netip"
@@ -50,7 +50,9 @@
 +
 +var DefaultHostMapper atomic.TypedValue[Enhancer]
 +
-+const recentFakeIPLimit = 32768
++// Per address family. Fake-IP answers live for fake-ip-ttl (1 s by default),
++// so an app rarely still uses an address after 4096 newer ones.
++const recentFakeIPLimit = 4096
 +
 +// A DNS query on a retired resolver may still finish. Remember the address
 +// even then, and leave the rest of the retired pool available for real IPs.
