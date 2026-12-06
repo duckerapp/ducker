@@ -18,22 +18,18 @@ x-anchors:
     - fe80::/10
     - ff00::/8
 
-  dns_ru: &dns_ru
-    - 77.88.8.8
-    - 77.88.8.1
-
   dns_direct: &dns_direct
     - system
     - 77.88.8.8
     - 77.88.8.1
 
   dns_proxy: &dns_proxy
-    - tcp://1.1.1.1#Основной профиль
+    - tcp://1.1.1.1#Основной сервер
 
   pr_http: &pr_http
     type: http
     interval: 259200
-    proxy: Основной профиль
+    proxy: Основной сервер
 
   rp_classical: &rp_classical
     <<: *pr_http
@@ -739,14 +735,14 @@ dns:
     "+.lan,+.local,+.home.arpa,+.routerlogin.net":
       - system
     "rule-set:youtube,category-ban-ru,whatsapp_domains,telegram_domains,discord_domains": *dns_proxy
-    "rule-set:meta_domains,instagram,instagram_ads,twitter_domains,google-play": *dns_proxy
-    "rule-set:geosite-ru,custom-direct,torrent-trackers,tiktok,ru-direct-inline": *dns_ru
-    "+.fcm.googleapis.com,+.fcm-xmpp.googleapis.com,+.mtalk.google.com": *dns_ru
-    "time.google.com,+.pool.ntp.org,time.android.com,time.apple.com": *dns_ru
+    "rule-set:meta_domains,instagram,instagram_ads,twitter_domains,google-play,tiktok": *dns_proxy
+    "rule-set:geosite-ru,custom-direct,torrent-trackers,ru-direct-inline": *dns_direct
+    "+.fcm.googleapis.com,+.fcm-xmpp.googleapis.com,+.mtalk.google.com": *dns_direct
+    "time.google.com,+.pool.ntp.org,time.android.com,time.apple.com": *dns_direct
 
 proxy-groups:
 
-  - name: Основной профиль
+  - name: Основной сервер
     type: select
     url: https://connectivitycheck.gstatic.com/generate_204
     expected-status: 204
@@ -757,19 +753,9 @@ proxy-groups:
     exclude-type: "Direct|Reject|RejectDrop|Pass|Compatible"
     empty-fallback: REJECT
     proxies:
-      - ⚡ AUTO
+      - ⚡ Auto
 
-  - name: Без VPN
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Direct.png
-    type: select
-    url: https://connectivitycheck.gstatic.com/generate_204
-    expected-status: 204
-    interval: 300
-    hidden: true
-    proxies:
-      - DIRECTv4
-
-  - name: ⚡ AUTO
+  - name: ⚡ Auto
     <<: *hc_auto
     type: fallback
     url: https://connectivitycheck.gstatic.com/generate_204
@@ -778,16 +764,6 @@ proxy-groups:
     exclude-type: "Direct|Reject|RejectDrop|Pass|Compatible"
     empty-fallback: REJECT
     exclude-filter: *no_service
-
-  - name: "Google Поиск"
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png
-    type: select
-    url: https://connectivitycheck.gstatic.com/generate_204
-    expected-status: 204
-    interval: 300
-    proxies:
-      - Основной профиль
-      - Без VPN
 
 rule-providers:
   geosite-private:
@@ -812,6 +788,8 @@ rule-providers:
     payload:
       - PROCESS-NAME,com.frostwire.android
       - PROCESS-NAME,com.vuze.android.remote
+      - PROCESS-NAME,ru.zona
+      - PROCESS-NAME,mobi.zona.lite
   torrent-websites:
     <<: *rp_domain
     url: https://cdn.jsdelivr.net/gh/legiz-ru/mihomo-rule-sets@main/other/torrent-websites.mrs
@@ -1025,17 +1003,17 @@ sub-rules:
   quic:
     - RULE-SET,doh-bypass,REJECT
     - RULE-SET,category-doh,REJECT
-    - RULE-SET,custom-direct,Без VPN
+    - RULE-SET,custom-direct,DIRECTv4
     - RULE-SET,category-ban-ru,REJECT
-    - RULE-SET,ru-direct-inline,Без VPN
-    - RULE-SET,geosite-ru,Без VPN
-    - RULE-SET,geoip-ru,Без VPN,no-resolve
+    - RULE-SET,ru-direct-inline,DIRECTv4
+    - RULE-SET,geosite-ru,DIRECTv4
+    - RULE-SET,geoip-ru,DIRECTv4,no-resolve
     - MATCH,REJECT
 
 rules:
   - DST-PORT,853,REJECT
-  - RULE-SET,geoip-private,Без VPN,no-resolve
-  - RULE-SET,geosite-private,Без VPN
+  - RULE-SET,geoip-private,DIRECTv4,no-resolve
+  - RULE-SET,geosite-private,DIRECTv4
 
 
   - SUB-RULE,(AND,((NETWORK,udp),(DST-PORT,443))),quic
@@ -1045,55 +1023,55 @@ rules:
   - RULE-SET,doh-bypass,REJECT
   - RULE-SET,category-doh,REJECT
 
-  - DOMAIN-SUFFIX,pool.ntp.org,Без VPN
-  - DOMAIN,time.android.com,Без VPN
-  - DOMAIN,time.google.com,Без VPN
-  - DST-PORT,123,Без VPN
+  - DOMAIN-SUFFIX,pool.ntp.org,DIRECTv4
+  - DOMAIN,time.android.com,DIRECTv4
+  - DOMAIN,time.google.com,DIRECTv4
+  - DST-PORT,123,DIRECTv4
 
-  - OR,((DST-PORT,5228-5230),(DOMAIN-KEYWORD,mtalk),(DOMAIN-SUFFIX,fcm.googleapis.com),(DOMAIN-SUFFIX,fcm-xmpp.googleapis.com)),Без VPN
-  - RULE-SET,custom-direct,Без VPN
-  - RULE-SET,torrent-trackers,Без VPN
-  - RULE-SET,tiktok,Без VPN
-  - DOMAIN-KEYWORD,fundingpips,Без VPN
-  - DOMAIN-KEYWORD,fundednext,Без VPN
-  - DOMAIN-SUFFIX,chatbot.com,Без VPN
+  - OR,((DST-PORT,5228-5230),(DOMAIN-KEYWORD,mtalk),(DOMAIN-SUFFIX,fcm.googleapis.com),(DOMAIN-SUFFIX,fcm-xmpp.googleapis.com)),DIRECTv4
+  - RULE-SET,custom-direct,DIRECTv4
+  - RULE-SET,torrent-trackers,DIRECTv4
+  - DOMAIN-KEYWORD,fundingpips,DIRECTv4
+  - DOMAIN-KEYWORD,fundednext,DIRECTv4
+  - DOMAIN-SUFFIX,chatbot.com,DIRECTv4
 
-  - RULE-SET,telegram_domains,Основной профиль
-  - RULE-SET,telegram_ips,Основной профиль,no-resolve
-  - RULE-SET,telegram_additional_ips,Основной профиль,no-resolve
-  - RULE-SET,youtube,Основной профиль
-  - RULE-SET,whatsapp_domains,Основной профиль
-  - RULE-SET,meta_domains,Основной профиль
-  - RULE-SET,meta_ips,Основной профиль,no-resolve
-  - RULE-SET,instagram,Основной профиль
-  - RULE-SET,instagram_ads,Основной профиль
-  - RULE-SET,twitter_domains,Основной профиль
-  - RULE-SET,twitter_ips,Основной профиль,no-resolve
-  - RULE-SET,google-play,Основной профиль
-  - DOMAIN-SUFFIX,habr.com,Основной профиль
-  - DOMAIN-SUFFIX,happ.su,Основной профиль
-  - RULE-SET,category-ban-ru,Основной профиль
-  - RULE-SET,torrent-websites,Основной профиль
-  - DOMAIN,www.google.com,Google Поиск
-  - DOMAIN,google.com,Google Поиск
-  - DOMAIN-SUFFIX,google.ru,Google Поиск
-  - AND,((NETWORK,udp),(DST-PORT,19200-19500/50000-65535),(RULE-SET,cloudflare_ips,no-resolve)),Основной профиль
-  - AND,((NETWORK,udp),(DST-PORT,50000-65535),(RULE-SET,discord_voiceips,no-resolve)),Основной профиль
-  - RULE-SET,discord_domains,Основной профиль
+  - RULE-SET,telegram_domains,Основной сервер
+  - RULE-SET,telegram_ips,Основной сервер,no-resolve
+  - RULE-SET,telegram_additional_ips,Основной сервер,no-resolve
+  - RULE-SET,youtube,Основной сервер
+  - RULE-SET,whatsapp_domains,Основной сервер
+  - RULE-SET,meta_domains,Основной сервер
+  - RULE-SET,meta_ips,Основной сервер,no-resolve
+  - RULE-SET,instagram,Основной сервер
+  - RULE-SET,instagram_ads,Основной сервер
+  - RULE-SET,twitter_domains,Основной сервер
+  - RULE-SET,twitter_ips,Основной сервер,no-resolve
+  - RULE-SET,google-play,Основной сервер
+  - RULE-SET,tiktok,Основной сервер
+  - DOMAIN-SUFFIX,habr.com,Основной сервер
+  - DOMAIN-SUFFIX,happ.su,Основной сервер
+  - RULE-SET,category-ban-ru,Основной сервер
+  - RULE-SET,torrent-websites,Основной сервер
+  - DOMAIN,www.google.com,Основной сервер
+  - DOMAIN,google.com,Основной сервер
+  - DOMAIN-SUFFIX,google.ru,Основной сервер
+  - AND,((NETWORK,udp),(DST-PORT,19200-19500/50000-65535),(RULE-SET,cloudflare_ips,no-resolve)),Основной сервер
+  - AND,((NETWORK,udp),(DST-PORT,50000-65535),(RULE-SET,discord_voiceips,no-resolve)),Основной сервер
+  - RULE-SET,discord_domains,Основной сервер
 
-  - RULE-SET,ip-checkers,Основной профиль
+  - RULE-SET,ip-checkers,Основной сервер
 
-  - RULE-SET,torrent-clients,Без VPN
-  - RULE-SET,torrent-clients-extra,Без VPN
-  - PROCESS-NAME,com.whatsapp,Основной профиль
-  - PROCESS-NAME,com.tradingview.tradingviewapp,Основной профиль
-  - RULE-SET,ru-app-list,Без VPN
+  - RULE-SET,torrent-clients,DIRECTv4
+  - RULE-SET,torrent-clients-extra,DIRECTv4
+  - PROCESS-NAME,com.whatsapp,Основной сервер
+  - PROCESS-NAME,com.tradingview.tradingviewapp,Основной сервер
+  - RULE-SET,ru-app-list,DIRECTv4
 
-  - RULE-SET,ru-direct-inline,Без VPN
-  - RULE-SET,geosite-ru,Без VPN
-  - RULE-SET,geoip-ru,Без VPN,no-resolve
+  - RULE-SET,ru-direct-inline,DIRECTv4
+  - RULE-SET,geosite-ru,DIRECTv4
+  - RULE-SET,geoip-ru,DIRECTv4,no-resolve
 
-  - MATCH,Основной профиль
+  - MATCH,Основной сервер
 proxies:
   - name: "DIRECTv4"
     type: direct

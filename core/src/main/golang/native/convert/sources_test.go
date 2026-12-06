@@ -20,8 +20,8 @@ import (
 // is which nodes end up in the template's groups, not how the YAML looks.
 
 const (
-	mainGroup = "Основной профиль"
-	autoGroup = "⚡ AUTO"
+	mainGroup = "Основной сервер"
+	autoGroup = "⚡ Auto"
 )
 
 func builtInTemplate(t *testing.T) string {
