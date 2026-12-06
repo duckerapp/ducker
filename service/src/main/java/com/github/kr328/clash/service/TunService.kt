@@ -268,8 +268,13 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     override fun onCreate() {
         super.onCreate()
 
-        if (StatusProvider.serviceRunning || !BackupRuntime.serviceReady(this))
+        if (StatusProvider.serviceRunning || !BackupRuntime.serviceReady(this)) {
+            // Started through startForegroundService: stopping before startForeground still kills the process on
+            // Android 9+, so go foreground first. onDestroy leaves a running instance alone (D-661).
+            StaticNotificationModule.createNotificationChannel(this)
+            StaticNotificationModule.notifyLoadingNotification(this)
             return stopSelf()
+        }
 
         ownsTunnel = true
         tunnels.add(this)
