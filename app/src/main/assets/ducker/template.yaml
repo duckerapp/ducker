@@ -47,7 +47,6 @@ x-anchors:
     format: mrs
 
   hc_auto: &hc_auto
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png
     url: https://connectivitycheck.gstatic.com/generate_204
     interval: 300
     timeout: 7000
