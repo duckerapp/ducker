@@ -340,7 +340,7 @@ class ProxyViewModel : ViewModel() {
         val store = DelayStore(context)
 
         withContext(Dispatchers.IO) {
-            store.merge(live.flatMap { it.proxies }.associate { it.name to it.delay })
+            store.merge(profile, live.flatMap { it.proxies }.associate { it.name to it.delay })
         }
 
         val known = withContext(Dispatchers.IO) { store.all() }
@@ -586,6 +586,10 @@ class ProxyViewModel : ViewModel() {
 
             val startedWith = Remote.broadcasts.clashRunning
 
+            // The config the check runs on: its results are filed under its subscription only if it is still in the
+            // core after the reading below.
+            val core = source(context, fromCore = true)
+
             // Groups often list the same nodes, and a check of one tests them for all: 30 groups of
             // the same 1 000 nodes were checked 30 times over, a quarter of an hour on the emulator (F-393).
             val since = System.currentTimeMillis()
@@ -619,9 +623,10 @@ class ProxyViewModel : ViewModel() {
 
             // Туннель переключили прямо во время замера — его результат относится
             // к другой дороге, и записывать его нельзя.
-            if (Remote.broadcasts.clashRunning == startedWith) {
+            if (Remote.broadcasts.clashRunning == startedWith && source(context, fromCore = true) == core) {
                 withContext(Dispatchers.IO) {
                     DelayStore(context).merge(
+                        core.profile,
                         measured.filter { it.name in names }
                             .flatMap { it.proxies }
                             .associate { it.name to it.delay },
@@ -730,14 +735,19 @@ class ProxyViewModel : ViewModel() {
         attempts[group] = 1
         _state.update { it.copy(checking = group) }
         try {
+            val core = source(context, fromCore = true)
+
             checkLive(group)
 
             // Store a failed check straight away (D-282).
             val measured = runCatching { liveGroups(_state.value.sort) }.getOrDefault(emptyList())
                 .firstOrNull { it.name == group }?.proxies.orEmpty()
 
-            withContext(Dispatchers.IO) {
-                DelayStore(context).merge(measured.associate { it.name to it.delay })
+            // Only when the config checked is still the one in the core: its results are its subscription's.
+            if (source(context, fromCore = true) == core) {
+                withContext(Dispatchers.IO) {
+                    DelayStore(context).merge(core.profile, measured.associate { it.name to it.delay })
+                }
             }
             measured
         } finally {

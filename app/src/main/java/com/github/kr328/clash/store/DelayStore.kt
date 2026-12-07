@@ -2,6 +2,7 @@ package com.github.kr328.clash.store
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * Последние известные задержки узлов (D-72).
@@ -41,17 +42,31 @@ class DelayStore(context: Context) {
      * главная берёт узел отсюда и не ждёт, пока ядро загрузит профиль (аудит, perf 5.2).
      * Со сменой подписки пропадает вместе с замерами — см. [switchTo].
      */
-    var main: Pair<String, String>?
+    val main: Pair<String, String>?
         get() {
             val group = prefs.getString(KEY_MAIN_GROUP, null) ?: return null
             val node = prefs.getString(KEY_MAIN_NODE, null) ?: return null
 
             return group to node
         }
-        set(value) = prefs.edit()
-            .putString(KEY_MAIN_GROUP, value?.first)
-            .putString(KEY_MAIN_NODE, value?.second)
+
+    /** Keeps [main] for [profile], the subscription of the config it was read from; see [owns]. */
+    fun putMain(profile: UUID?, main: Pair<String, String>) {
+        if (!owns(profile)) return
+
+        prefs.edit()
+            .putString(KEY_MAIN_GROUP, main.first)
+            .putString(KEY_MAIN_NODE, main.second)
             .apply()
+    }
+
+    /**
+     * Whether values read from [profile]'s config belong here. The store follows the selection ([switchTo]), and the
+     * core keeps the previous subscription's config until the new one has loaded: its nodes were written under the
+     * new subscription (D-674 amendment, item 5).
+     */
+    private fun owns(profile: UUID?): Boolean =
+        profile != null && prefs.getString(KEY_PROFILE, null) == profile.toString()
 
     /** For a list: the last delay of a node, or [NO_ANSWER] when its last check went unanswered. */
     fun all(): Map<String, Int> = known().listed
@@ -66,9 +81,10 @@ class DelayStore(context: Context) {
     /**
      * What the core knows about the nodes now, node name to its last result ([ofCore]): a delay,
      * [NO_ANSWER], or [UNKNOWN] for a node the core has not tested — that one is left as it was.
+     * [profile] is the subscription of the config they were read from; see [owns].
      */
-    fun merge(results: Map<String, Int>) {
-        if (results.values.none { it > 0 || it == NO_ANSWER }) return
+    fun merge(profile: UUID?, results: Map<String, Int>) {
+        if (!owns(profile) || results.values.none { it > 0 || it == NO_ANSWER }) return
 
         val known = known().after(results)
 

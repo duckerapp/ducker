@@ -306,6 +306,8 @@ class HomeViewModel : ViewModel() {
             val preview = !running && profileAsync.await().profile != null &&
                 runCatching { withClash { loadForPreview() } }.getOrDefault(false)
 
+            // Whose config the groups are of; asked again before they are kept for the next launch below.
+            val core = if (running || preview) coreConfig() else null
             val live = if (running || preview) loadGroups() else emptyList()
 
             if (live.isNotEmpty()) awaitingGroups = false
@@ -395,11 +397,14 @@ class HomeViewModel : ViewModel() {
             // These values seed the next launch. Publish the live state before persisting them.
             val newDelay = live.firstOrNull()?.takeIf { DelayStore.ofCore(it.delay) > 0 && known[it.now] != it.delay }
             val newMain = groups.firstOrNull()?.let { it.name to it.now }?.takeIf { it != lastMain }
-            if (newDelay != null || newMain != null) {
+            // Only the selection's own config: the selection moves before its config is in the core, and the previous
+            // subscription's node was kept as the new one's (D-674 amendment, item 5).
+            val ours = core?.profile != null && core.profile == profile?.uuid
+            if ((newDelay != null || newMain != null) && ours && coreConfig() == core) {
                 withContext(Dispatchers.IO) {
                     val store = DelayStore(context)
-                    newDelay?.let { store.merge(mapOf(it.now to it.delay)) }
-                    newMain?.let { store.main = it }
+                    newDelay?.let { store.merge(core.profile, mapOf(it.now to it.delay)) }
+                    newMain?.let { store.putMain(core.profile, it) }
                 }
                 if (newMain != null) lastMain = newMain
             }
@@ -645,6 +650,8 @@ class HomeViewModel : ViewModel() {
             }
         }
     }
+
+    private suspend fun coreConfig() = runCatching { withClash { queryCoreConfig() } }.getOrNull()
 
     private suspend fun loadGroups(): List<GroupState> {
         // Скрытые группы ядро уже отфильтровало (F-29), свой фильтр не нужен.
