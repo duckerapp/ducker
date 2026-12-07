@@ -144,21 +144,14 @@ func TestAmneziaWGv3SendsShortPaddingWithoutKey(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer socket.Close()
-			// A write right after the device starts can be lost before it triggers a handshake: retry it.
+			if _, err := socket.WriteTo([]byte{0}, &net.UDPAddr{IP: net.IPv4(192, 0, 2, 53), Port: 53}); err != nil {
+				t.Fatal(err)
+			}
 			buf := make([]byte, 2048)
-			var n int
-			for attempt := 1; ; attempt++ {
-				if _, err := socket.WriteTo([]byte{0}, &net.UDPAddr{IP: net.IPv4(192, 0, 2, 53), Port: 53}); err != nil {
-					t.Fatal(err)
-				}
-				peer.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
-				if n, _, err = peer.ReadFrom(buf); err == nil {
-					t.Logf("initiation after write %d", attempt)
-					break
-				}
-				if attempt == 12 {
-					t.Fatalf("no handshake initiation reached the peer: %v", err)
-				}
+			peer.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, _, err := peer.ReadFrom(buf)
+			if err != nil {
+				t.Fatalf("no handshake initiation reached the peer: %v", err)
 			}
 			if n != padding+148 {
 				t.Fatalf("initiation of %d bytes, want S1 + 148 = %d", n, padding+148)
