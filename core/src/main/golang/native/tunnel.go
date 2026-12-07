@@ -149,7 +149,8 @@ func probeMux() {
 	runAsync("probeMux.worker", mux.ProbeAll)
 }
 
-// WireGuard and AmneziaWG keep their peer socket on a lingering old network (F-818). Does not wait.
+// WireGuard, AmneziaWG and OpenVPN keep their peer socket on a lingering old network (F-818, D-671).
+// Does not wait.
 
 //export restartWireGuard
 func restartWireGuard() {

@@ -188,15 +188,16 @@ func HealthCheckAuto() {
 // Сколько ядро отдаёт прошлый результат проверки группы из кэша — секунду — и запас.
 const recheckAfter = 1100 * time.Millisecond
 
-// WireGuardNodes lists the current config's WireGuard and AmneziaWG nodes, each once. The providers hold
-// every node: the profile's own `proxies` sit in `default`, and a group with its own `proxies` keeps them in
-// a provider of its own too (clash/adapter/outboundgroup/parser.go).
-func WireGuardNodes() []C.ProxyAdapter {
+// SessionNodes lists the current config's WireGuard, AmneziaWG and OpenVPN nodes, each once: the nodes
+// that keep a session with their server. The providers hold every node: the profile's own `proxies` sit in
+// `default`, and a group with its own `proxies` keeps them in a provider of its own too
+// (clash/adapter/outboundgroup/parser.go).
+func SessionNodes() []C.ProxyAdapter {
 	var nodes []C.ProxyAdapter
 	seen := make(map[C.ProxyAdapter]bool)
 	for _, pd := range tunnel.Providers() {
 		for _, p := range pd.Proxies() {
-			if node := p.Adapter(); p.Type() == C.WireGuard && !seen[node] {
+			if node := p.Adapter(); (p.Type() == C.WireGuard || p.Type() == C.OpenVPN) && !seen[node] {
 				seen[node] = true
 				nodes = append(nodes, node)
 			}
@@ -206,9 +207,12 @@ func WireGuardNodes() []C.ProxyAdapter {
 }
 
 // RestartWireGuard restarts the current config's WireGuard and AmneziaWG nodes on the current network
-// (F-818). A replaced config's nodes are closed by the load that replaced them (config/load.go).
+// (F-818) and ends its OpenVPN sessions, which stall the same way (D-671). A replaced config's nodes are
+// closed by the load that replaced them (config/load.go).
 func RestartWireGuard() {
-	outbound.RebindWireGuard(WireGuardNodes()...)
+	nodes := SessionNodes()
+	outbound.RebindWireGuard(nodes...)
+	outbound.RebindOpenVPN(nodes...)
 }
 
 func HealthCheckAll() {

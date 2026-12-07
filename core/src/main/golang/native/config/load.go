@@ -264,14 +264,15 @@ var parseLock sync.Mutex
 
 var errReset = errors.New("a reset came during the load, the config is not applied")
 
-// applyConfig applies cfg and closes the replaced config's WireGuard and AmneziaWG nodes (F-818). The core
-// leaves a replaced node to garbage collection, a minute or more, and a WireGuard node keeps its session and
-// keepalive until then with its successor's private key: the peer serves one of the two, and their packets
-// keep taking the session from each other. The replaced node's connections cannot outlive that anyway.
+// applyConfig applies cfg and closes the replaced config's WireGuard, AmneziaWG and OpenVPN nodes (F-818,
+// D-671). The core leaves a replaced node to garbage collection, a minute or more, and a WireGuard node keeps
+// its session and keepalive until then with its successor's private key: the peer serves one of the two, and
+// their packets keep taking the session from each other. An OpenVPN server likewise drops one of two sessions
+// with one certificate. The replaced node's connections cannot outlive that anyway.
 func applyConfig(cfg *config.Config) {
-	replaced := tunnel.WireGuardNodes()
+	replaced := tunnel.SessionNodes()
 	hub.ApplyConfig(cfg)
-	current := tunnel.WireGuardNodes()
+	current := tunnel.SessionNodes()
 	for _, node := range replaced {
 		kept := false
 		for _, c := range current {

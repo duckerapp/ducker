@@ -100,7 +100,7 @@ func TestLoadClosesReplacedWireGuard(t *testing.T) {
 	node := func() C.ProxyAdapter {
 		load(t, profile)
 		// The group keeps the node in a provider of its own too.
-		if n := len(nativetunnel.WireGuardNodes()); n != 1 {
+		if n := len(nativetunnel.SessionNodes()); n != 1 {
 			t.Fatalf("%d WireGuard nodes listed for one", n)
 		}
 		p, ok := tunnel.Proxies()["wg"]
