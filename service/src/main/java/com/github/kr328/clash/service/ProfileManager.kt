@@ -177,9 +177,11 @@ class ProfileManager(private val context: Context) : IProfileManager,
         // Подписка, которая ни разу не загрузилась, лежит в «ожидающих», и планировщику
         // обновлений она неизвестна: `scheduleUpdate` молча возвращался, приложение
         // оставалось ждать ответа, которого не будет, и карточка крутилась вечно (D-83).
-        check(ImportedDao().exists(uuid)) { "profile $uuid is not imported" }
+        val imported = checkNotNull(ImportedDao().queryByUUID(uuid)) { "profile $uuid is not imported" }
+        // A local config has no source to download: the update would fetch an empty address.
+        check(imported.type != Profile.Type.File) { "profile $uuid is local" }
 
-        scheduleUpdate(uuid, true)
+        ProfileReceiver.schedule(context, imported)
     }
 
     override suspend fun setTemplate(uuid: UUID, template: String, callback: IFetchObserver?): Unit = BackupRuntime.serviceClient(context) {
