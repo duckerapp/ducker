@@ -136,7 +136,8 @@ object ProfileProcessor {
                         PendingDao().queryByUUID(uuid) ?: throw IllegalArgumentException("profile $uuid not found")
 
                     pending.enforceFieldValid()
-                    if (native != null) check(pending.type == Profile.Type.File && pending.source.isEmpty() && !ImportedDao().exists(uuid))
+                    // A new local draft or «Заменить файл» on a local one (D-674); never a subscription's download.
+                    if (native != null) check(pending.type == Profile.Type.File && pending.source.isEmpty())
 
                     context.processingDir.deleteRecursively()
                     context.processingDir.mkdirs()

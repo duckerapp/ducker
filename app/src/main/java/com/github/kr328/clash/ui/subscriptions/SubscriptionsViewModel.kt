@@ -1372,7 +1372,7 @@ class SubscriptionsViewModel : ViewModel() {
             val read = try {
                 val text = readPicked(context, uri)
                 // A link list is a subscription, not a config to put in its place.
-                if (!CONFIG.containsMatchIn(text)) throw Told(context.getString(R.string.local_replace_links))
+                if (!CONFIG.containsMatchIn(text) && !isWireGuardFile(text)) throw Told(context.getString(R.string.local_replace_links))
                 Result.success(text)
             } catch (e: Told) {
                 Result.failure(e)
@@ -1391,21 +1391,24 @@ class SubscriptionsViewModel : ViewModel() {
     }
 
     /**
-     * «Заменить»: checked by the core, then saved as the editor saves (D-643) — or, built by a template, rebuilt from the
-     * new file ([replaceSource]). A failure leaves the old file.
+     * «Заменить»: checked by the core, then saved as the editor saves (D-643) — or, built by a template or a WireGuard
+     * file, rebuilt from the new file ([replaceSource]). A failure leaves the old file.
      */
     fun replaceLocal(context: Context) {
         val local = _state.value.local?.takeIf { !it.busy } ?: return
         val (text, generation) = replacement ?: return
         val uuid = local.uuid
-        val built = _state.value.profiles.firstOrNull { it.uuid == uuid }?.takeIf { it.template.isNotEmpty() || it.templateRequested.isNotEmpty() }
+        val profile = _state.value.profiles.firstOrNull { it.uuid == uuid } ?: return
+        // A WireGuard or AmneziaWG file is converted and checked by the service's commit, as when added (D-665, D-674).
+        val native = NativeFile.WireGuard.takeIf { isWireGuardFile(text) }
+        val committed = native != null || profile.template.isNotEmpty() || profile.templateRequested.isNotEmpty()
         updateLocal(uuid) { it.copy(busy = true, error = "") }
 
         viewModelScope.launch {
             val error = try {
-                when (val invalid = validate(context, text)) {
-                    null -> if (built != null) {
-                        runCatching { replaceSource(context, built, text, generation) }.exceptionOrNull()?.let { e ->
+                when (val invalid = if (native == null) validate(context, text) else null) {
+                    null -> if (committed) {
+                        runCatching { replaceSource(context, profile, text, generation, native) }.exceptionOrNull()?.let { e ->
                             if (e is CancellationException || e is BackupBusyException) throw e
                             templateFailure(context, e)
                         }
@@ -1430,7 +1433,7 @@ class SubscriptionsViewModel : ViewModel() {
                 // The editor's unsaved edit was of the old file.
                 withContext(Dispatchers.IO) { runCatching { ConfigDraft(context.noBackupFilesDir.resolve("config-draft")).drop(uuid.toString()) } }
                 // A commit reloads the active config itself.
-                val active = built == null && runCatching { withProfile { queryActive() } }.getOrNull()?.uuid == uuid
+                val active = !committed && runCatching { withProfile { queryActive() } }.getOrNull()?.uuid == uuid
                 if (active && Remote.broadcasts.clashRunning) context.sendOverrideChanged()
             }
             // What runs: a template builds a config of another size than the file.
@@ -1448,10 +1451,11 @@ class SubscriptionsViewModel : ViewModel() {
     }
 
     /**
-     * A file replaced in template mode (D-664): the editor's save would write the built config. The new file goes into a
-     * draft as its `config.yaml`, without the kept one, and the commit builds it again; a failure drops the draft.
+     * A file replaced in template mode (D-664) or a [native] one: the editor's save would write the built config or the
+     * unconverted file. The new file goes into a draft as its `config.yaml`, without the kept one, and the commit builds
+     * it again; a failure drops the draft.
      */
-    private suspend fun replaceSource(context: Context, profile: Profile, text: String, generation: String) =
+    private suspend fun replaceSource(context: Context, profile: Profile, text: String, generation: String, native: NativeFile?) =
         BackupRuntime.uiFileOperation(context) {
             if (BackupRuntime.generation(context) != generation) throw BackupBusyException()
             val uuid = profile.uuid
@@ -1463,7 +1467,7 @@ class SubscriptionsViewModel : ViewModel() {
                         writeAtomically(it.resolve("config.yaml"), text)
                         it.resolve(SOURCE_FILE).delete()
                     }
-                    commit(uuid)
+                    commit(uuid, native = native)
                 } catch (e: Exception) {
                     withContext(NonCancellable) { runCatching { release(uuid) } }
                     throw e

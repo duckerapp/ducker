@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.model.Profile
+import com.github.kr328.clash.service.remote.NativeFile
 import com.github.kr328.clash.service.store.ConfigTemplateStore
 import com.github.kr328.clash.service.store.SOURCE_FILE
 import com.github.kr328.clash.service.util.ProviderInfo
@@ -245,10 +246,54 @@ class TemplateSwitchTest {
         "proxies:\n  - {name: $name, type: ss, server: 10.0.2.2, port: 18388, cipher: aes-128-gcm, password: test}\n".toByteArray()
 
     /** A local config's draft from [ProfileManager.patch], [write] into it, then the commit: a rename or a replaced file. */
-    private suspend fun commitLocal(uuid: UUID, name: String, write: (java.io.File) -> Unit = {}) {
+    private suspend fun commitLocal(uuid: UUID, name: String, native: NativeFile? = null, write: (java.io.File) -> Unit = {}) {
         ProfileManager(context).patch(uuid, name, "", 0, false, null)
         write(context.pendingDir.resolve(uuid.toString()))
-        ProfileProcessor.apply(context, uuid)
+        ProfileProcessor.apply(context, uuid, native = native)
+    }
+
+    /** A synthetic WireGuard file whose peer listens on [port]. */
+    private fun wireGuard(port: Int) =
+        "[Interface]\nPrivateKey = v7kZv8y6nrang/YXa4Hc5cHWn3McPZBrfU46ZQCvMX4=\nAddress = 10.7.0.2/32\n\n" +
+            "[Peer]\nPublicKey = OMw6FLckKDsS0TnoGwEmobdjQwQlStxNeVvB7XzAF5E=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 10.0.2.2:$port\n"
+
+    /**
+     * D-674: «Заменить файл» converts a WireGuard file into the same local profile, own mode and template mode alike, and
+     * a local profile refuses a network update.
+     */
+    @Test
+    fun localWireGuardReplaced(): Unit = runBlocking {
+        val uuid = ProfileManager(context).create(Profile.Type.File, "wg")
+        context.pendingDir.resolve("$uuid/config.yaml").writeText(wireGuard(51820))
+        ProfileProcessor.apply(context, uuid, native = NativeFile.WireGuard)
+        assertTrue(String(config(uuid)).contains("51820"))
+        val count = ImportedDao().queryAllUUIDs().size
+
+        commitLocal(uuid, "wg", NativeFile.WireGuard) {
+            it.resolve("config.yaml").writeText(wireGuard(51821))
+            it.resolve(SOURCE_FILE).delete()
+        }
+        assertTrue(String(config(uuid)).contains("51821"))
+        assertFalse(String(config(uuid)).contains("51820"))
+        assertEquals(count, ImportedDao().queryAllUUIDs().size)
+
+        ProfileProcessor.setTemplate(context, uuid, "ducker-ru", null)
+        commitLocal(uuid, "wg", NativeFile.WireGuard) {
+            it.resolve("config.yaml").writeText(wireGuard(51822))
+            it.resolve(SOURCE_FILE).delete()
+        }
+        assertEquals("ducker-ru", info(uuid).template)
+        assertTrue(String(dir(uuid).resolve(SOURCE_FILE).readBytes()).contains("51822"))
+        assertTrue(String(config(uuid)).contains("51822"))
+
+        // A broken file leaves the converted one.
+        refused { commitLocal(uuid, "wg", NativeFile.WireGuard) { it.resolve("config.yaml").writeText("[Interface]\n") } }
+        ProfileProcessor.release(context, uuid)
+        assertTrue(String(config(uuid)).contains("51822"))
+
+        assertTrue(refused { ProfileManager(context).update(uuid) }.contains("is local"))
+
+        ProfileProcessor.delete(context, uuid)
     }
 
     /**
