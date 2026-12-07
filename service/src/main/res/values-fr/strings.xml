@@ -52,6 +52,7 @@
     <string name="vpn_crashed">Une erreur de ducker a arrêté le VPN. Reconnectez-vous</string>
     <string name="vpn_crashed_connect">Connecter</string>
     <string name="vpn_killed">Le téléphone a fermé ducker en arrière-plan. Reconnectez-vous et vérifiez « Fonctionnement en arrière-plan »</string>
+    <string name="vpn_closed">ducker a été fermé manuellement, avec « Forcer l’arrêt » ou en le balayant hors des applications récentes. Reconnectez-vous quand vous en aurez besoin.</string>
     <string name="no_space">Le téléphone n’a plus d’espace libre. Libérez de l’espace — vos abonnements et paramètres sont intacts</string>
     <string name="subscription_web_page">Une page web est arrivée à la place de l’abonnement : le site est peut-être bloqué, ou le lien mène ailleurs. Réessayez plus tard ou vérifiez le lien</string>
     <string name="subscription_encrypted">L’abonnement est chiffré et nécessite la clé de votre fournisseur. Si une clé est déjà saisie, elle ne convient pas</string>

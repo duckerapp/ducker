@@ -2,12 +2,17 @@ package com.github.kr328.clash.service
 
 import com.github.kr328.clash.service.TunGuard.Companion.crashedSince
 import com.github.kr328.clash.service.TunGuard.Companion.cutByUpdate
+import com.github.kr328.clash.service.TunGuard.Companion.exitFailure
 import com.github.kr328.clash.service.TunGuard.Companion.leftDownUnnoticed
+import android.app.ApplicationExitInfo
+import com.github.kr328.clash.service.util.Failure
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -86,5 +91,19 @@ class TunGuardTest {
         written("crashes/background/flight.1.log", 4_000_000L)
 
         assertTrue(crashedSince(folder.root, startedAt = 3_000_000L))
+    }
+
+    @Test
+    fun `Android's word on the death picks the notice, else the files decide`() {
+        assertEquals(Failure.CRASHED, exitFailure(ApplicationExitInfo.REASON_CRASH))
+        assertEquals(Failure.CRASHED, exitFailure(ApplicationExitInfo.REASON_CRASH_NATIVE))
+        assertEquals(Failure.CRASHED, exitFailure(ApplicationExitInfo.REASON_ANR))
+        assertEquals(Failure.CLOSED, exitFailure(ApplicationExitInfo.REASON_USER_REQUESTED))
+        assertEquals(Failure.KILLED, exitFailure(ApplicationExitInfo.REASON_LOW_MEMORY))
+        assertEquals(Failure.KILLED, exitFailure(ApplicationExitInfo.REASON_SIGNALED))
+        assertEquals(Failure.KILLED, exitFailure(ApplicationExitInfo.REASON_FREEZER))
+        // Go's panic exits the process itself: only stderr tells it from a clean exit.
+        assertNull(exitFailure(ApplicationExitInfo.REASON_EXIT_SELF))
+        assertNull(exitFailure(ApplicationExitInfo.REASON_UNKNOWN))
     }
 }

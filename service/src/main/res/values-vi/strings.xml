@@ -50,6 +50,7 @@
     <string name="vpn_crashed">Lỗi trong ducker đã tắt VPN. Hãy kết nối lại</string>
     <string name="vpn_crashed_connect">Kết nối</string>
     <string name="vpn_killed">Điện thoại đã đóng ducker khi chạy nền. Hãy kết nối lại và kiểm tra “Hoạt động nền”</string>
+    <string name="vpn_closed">ducker đã bị đóng thủ công, bằng “Buộc dừng” hoặc vuốt khỏi danh sách ứng dụng gần đây. Hãy kết nối lại khi cần.</string>
     <string name="no_space">Điện thoại đã hết dung lượng. Hãy giải phóng dung lượng — các gói đăng ký và cài đặt vẫn còn nguyên</string>
     <string name="subscription_web_page">Nhận được một trang web thay vì gói đăng ký: trang có thể đã bị chặn, hoặc liên kết dẫn sai chỗ. Hãy thử lại sau hoặc kiểm tra liên kết</string>
     <string name="subscription_encrypted">Gói đăng ký đã được mã hóa và cần khóa từ nhà cung cấp. Nếu đã nhập khóa thì khóa đó không đúng</string>

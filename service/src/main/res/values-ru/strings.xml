@@ -57,6 +57,7 @@
     <string name="vpn_crashed">Сбой в ducker выключил VPN. Подключитесь снова</string>
     <string name="vpn_crashed_connect">Подключить</string>
     <string name="vpn_killed">Телефон сам закрыл ducker в фоне. Подключитесь снова и проверьте «Работу в фоне»</string>
+    <string name="vpn_closed">ducker закрыли вручную — нажали «Остановить» или смахнули из недавних. Подключитесь снова, когда понадобится.</string>
     <string name="no_space">На телефоне кончилось место. Освободите место — подписки и настройки целы</string>
     <string name="subscription_web_page">Вместо подписки пришла веб-страница: сайт может быть заблокирован, или ссылка ведёт не туда. Попробуйте позже или проверьте ссылку</string>
     <string name="subscription_encrypted">Подписка зашифрована, нужен ключ от провайдера. Если ключ уже введён, он не подходит</string>

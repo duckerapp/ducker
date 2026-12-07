@@ -50,6 +50,7 @@
     <string name="vpn_crashed">ducker 发生错误，导致 VPN 关闭。请重新连接</string>
     <string name="vpn_crashed_connect">连接</string>
     <string name="vpn_killed">手机在后台关闭了 ducker。请重新连接，并检查“后台运行”</string>
+    <string name="vpn_closed">ducker 被手动关闭：点了“强行停止”，或从最近任务中划掉了。需要时请重新连接。</string>
     <string name="no_space">手机存储空间已满。请释放一些空间，订阅和设置都完好无损</string>
     <string name="subscription_web_page">收到的是网页而不是订阅：网站可能被封锁，或链接指向了别处。请稍后重试或检查链接</string>
     <string name="subscription_encrypted">订阅已加密，需要服务商提供的密钥。如果已经填写了密钥，则该密钥不匹配</string>

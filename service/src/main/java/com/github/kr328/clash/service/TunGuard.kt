@@ -1,13 +1,17 @@
 package com.github.kr328.clash.service
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.compat.startForegroundServiceCompat
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.intent
@@ -43,6 +47,9 @@ class TunGuard : Service() {
 
         /** Long enough for a guard that Android still holds back to run first: it starts with the process (F-397). */
         private const val SETTLE = 5_000L
+
+        /** Exit records to look through: the app's other processes leave theirs in the same list. */
+        private const val EXITS = 16
 
         /**
          * Поднять туннель, если он умер на ходу: служба успевает обнулить отметку
@@ -152,6 +159,37 @@ class TunGuard : Service() {
         }
 
         /**
+         * How Android says the tunnel's process died, as the stop's reason; null leaves it to [crashedSince].
+         * Go's panic exits the process itself (`EXIT_SELF`), so only our files tell it from a clean exit.
+         */
+        internal fun exitFailure(reason: Int): String? = when (reason) {
+            ApplicationExitInfo.REASON_CRASH,
+            ApplicationExitInfo.REASON_CRASH_NATIVE,
+            ApplicationExitInfo.REASON_ANR -> Failure.CRASHED
+            ApplicationExitInfo.REASON_USER_REQUESTED -> Failure.CLOSED
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_SIGNALED,
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            ApplicationExitInfo.REASON_FREEZER,
+            ApplicationExitInfo.REASON_OTHER -> Failure.KILLED
+            else -> null
+        }
+
+        /** The newest death of the tunnel's process after [startedAt] in Android's records (API 30+). */
+        private fun Context.exitSince(startedAt: Long): String? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+
+            val exit = getSystemService<ActivityManager>()
+                ?.getHistoricalProcessExitReasons(packageName, 0, EXITS)
+                ?.filter { it.processName == "$packageName:background" }
+                ?.maxByOrNull { it.timestamp }
+                ?.takeIf { it.timestamp > startedAt }
+                ?: return null
+
+            return exitFailure(exit.reason)
+        }
+
+        /**
          * The tunnel stays down after its process died. Android keeps the dead [TunService] started and in
          * the foreground with its ongoing notification, and never restarts it (F-113): the shade would say
          * the VPN is up while nothing is protected. Stopping drops both; the notice says why it is off.
@@ -164,7 +202,8 @@ class TunGuard : Service() {
             ServiceStore(this).tunnelStartedAt = 0
             StatusProvider.shouldStartClashOnBoot = false
 
-            val reason = if (crashedSince(filesDir, startedAt)) Failure.CRASHED else Failure.KILLED
+            val reason = exitSince(startedAt)
+                ?: if (crashedSince(filesDir, startedAt)) Failure.CRASHED else Failure.KILLED
 
             StopNotice.show(this, reason)
 

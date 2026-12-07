@@ -52,6 +52,7 @@
     <string name="vpn_crashed">Um erro no ducker desligou a VPN. Conecte de novo</string>
     <string name="vpn_crashed_connect">Conectar</string>
     <string name="vpn_killed">O celular fechou o ducker em segundo plano. Conecte de novo e confira “Funcionamento em segundo plano”</string>
+    <string name="vpn_closed">O ducker foi fechado manualmente, com “Forçar parada” ou deslizando-o para fora dos apps recentes. Conecte de novo quando precisar.</string>
     <string name="no_space">O celular está sem espaço. Libere espaço — suas assinaturas e configurações estão seguras</string>
     <string name="subscription_web_page">Chegou uma página da web em vez da assinatura: o site pode estar bloqueado ou o link leva a outro lugar. Tente mais tarde ou verifique o link</string>
     <string name="subscription_encrypted">A assinatura está criptografada e precisa da chave do seu provedor. Se já há uma chave, ela não serve</string>

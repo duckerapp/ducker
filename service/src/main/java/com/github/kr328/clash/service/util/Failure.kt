@@ -69,6 +69,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         /** The tunnel's process died with no crash record of ours: the system closed it (F-418). */
         Killed(R.string.vpn_killed, Fix.Background),
 
+        /** The person closed the tunnel's process: «Остановить» in the app's settings or a swipe from recents (D-676). */
+        Closed(R.string.vpn_closed),
+
         /** Nothing else explains the failure, and the phone is out of space (Q-104). */
         NoSpace(R.string.no_space),
         Unknown(R.string.failure_try_again),
@@ -81,7 +84,11 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
     /** The heading of a stop, shared by the notification and the home card. */
     @get:StringRes
     val stopTitle: Int
-        get() = if (kind == Kind.Crashed || kind == Kind.Killed) R.string.vpn_crashed_title else R.string.vpn_failure_title
+        get() = if (processDied) R.string.vpn_crashed_title else R.string.vpn_failure_title
+
+    /** The tunnel's process died under it, whoever closed it: the notice offers to connect again. */
+    val processDied: Boolean
+        get() = kind == Kind.Crashed || kind == Kind.Killed || kind == Kind.Closed
 
     companion object {
         const val NO_PROFILE = "No profile selected"
@@ -92,6 +99,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
 
         /** The tunnel's process died with no crash record since the tunnel came up (`TunGuard.leftDown`). */
         const val KILLED = "Tunnel process killed by the system"
+
+        /** Android says the person closed the tunnel's process (`TunGuard.leftDown`, API 30+). */
+        const val CLOSED = "Tunnel process closed by the person"
 
         /** Метки службы перед текстом ядра — по образцу `DOWNLOAD_FAILED:` из `config/download.go`. */
         const val LOAD = "LOAD_FAILED: "
@@ -171,6 +181,7 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
                 text == VPN_REJECTED -> Failure(Kind.VpnRejected)
                 text == CRASHED -> Failure(Kind.Crashed)
                 text == KILLED -> Failure(Kind.Killed)
+                text == CLOSED -> Failure(Kind.Closed)
                 text == TunModule.START_FAILED -> Failure(Kind.TunnelFailed)
                 text == "Invalid url" || text.startsWith("Unsupported url") -> Failure(Kind.BadLink)
                 // Вставили текст, а не адрес: ядро не разобрало его как ссылки протоколов или не

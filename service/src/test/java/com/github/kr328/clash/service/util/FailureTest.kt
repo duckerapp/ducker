@@ -98,6 +98,9 @@ class FailureTest {
         assertEquals(Kind.VpnRejected, Failure.of(Failure.VPN_REJECTED).kind)
         assertEquals(Kind.Crashed, Failure.of(Failure.CRASHED).kind)
         assertEquals(Kind.Killed, Failure.of(Failure.KILLED).kind)
+        assertEquals(Kind.Closed, Failure.of(Failure.CLOSED).kind)
+        assertTrue(Failure.of(Failure.CLOSED).processDied)
+        assertFalse(Failure.of(Failure.VPN_REJECTED).processDied)
         assertEquals(Kind.TunnelFailed, Failure.of(TunModule.START_FAILED).kind)
     }
 

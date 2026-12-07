@@ -51,6 +51,7 @@
     <string name="vpn_crashed">ducker’daki bir hata VPN’i kapattı. Yeniden bağlanın</string>
     <string name="vpn_crashed_connect">Bağlan</string>
     <string name="vpn_killed">Telefon ducker’ı arka planda kapattı. Yeniden bağlanın ve “Arka planda çalışma” ayarını kontrol edin</string>
+    <string name="vpn_closed">ducker elle kapatıldı: “Durmaya zorla” ile ya da son uygulamalardan kaydırılarak. Gerektiğinde yeniden bağlanın.</string>
     <string name="no_space">Telefonda yer kalmadı. Biraz yer açın — abonelikleriniz ve ayarlarınız güvende</string>
     <string name="subscription_web_page">Abonelik yerine bir web sayfası geldi: site engellenmiş olabilir ya da bağlantı başka bir yere gidiyor. Daha sonra tekrar deneyin veya bağlantıyı kontrol edin</string>
     <string name="subscription_encrypted">Abonelik şifreli ve sağlayıcınızdan alınan anahtar gerekiyor. Zaten bir anahtar girildiyse uymuyor</string>

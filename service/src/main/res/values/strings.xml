@@ -59,6 +59,7 @@
     <string name="vpn_crashed">An error in ducker turned the VPN off. Connect again</string>
     <string name="vpn_crashed_connect">Connect</string>
     <string name="vpn_killed">Your phone closed ducker in the background. Connect again and check “Background work”</string>
+    <string name="vpn_closed">ducker was closed manually, with “Force stop” or by swiping it away from recent apps. Connect again when you need it.</string>
     <string name="no_space">Your phone is out of storage. Free up some space — your subscriptions and settings are safe</string>
     <string name="subscription_web_page">A web page came instead of the subscription: the site may be blocked, or the link leads elsewhere. Try again later or check the link</string>
     <string name="subscription_encrypted">The subscription is encrypted and needs the key from your provider. If a key is already entered, it does not fit</string>
