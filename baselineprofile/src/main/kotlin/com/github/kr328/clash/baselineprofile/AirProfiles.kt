@@ -143,7 +143,7 @@ class AirProfiles {
         reach(By.text("Connection")) { tap(By.desc("Settings")) }
         reach(By.text("Apps")) { tap(By.text("Connection")) }
         scroll()
-        reach(By.text(Pattern.compile("Bypass VPN|Via VPN"))) { tap(By.text("Apps")) }
+        reach(By.text(Pattern.compile("All except|Only selected"))) { tap(By.text("Apps")) }
         scroll()
         device.pressBack()
         need(By.text("Apps"))
