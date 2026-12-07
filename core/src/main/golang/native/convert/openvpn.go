@@ -37,6 +37,9 @@ const (
 
 // openVPNDefaultCiphers is OpenVPN 2.6's default data-ciphers. Without a list the core offers
 // only `cipher`, and a 2.5+ server refuses a stale `cipher` line that is outside its own list.
+// openVPNHandshakeTimeout bounds each remote's attempt, in seconds (D-671 amendment 2).
+const openVPNHandshakeTimeout = 15
+
 var openVPNDefaultCiphers = []string{ovpn.CipherAES256GCM, ovpn.CipherAES128GCM, ovpn.CipherChaCha20Poly1305}
 
 // openVPNIgnored are client directives with no effect on a userspace tunnel whose routes and DNS
@@ -99,11 +102,18 @@ func ConvertOpenVPN(content, username, password string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// ponytail: the first remote only; Session 2 of D-671 adds ordered failover over the rest.
+	// One node tries the remotes in file order (D-671); each attempt has its own timeout.
 	endpoint := endpoints[0]
 	proxy := map[string]any{
 		"name": openVPNName, "type": "openvpn", "server": endpoint.host, "port": endpoint.port,
-		"proto": endpoint.proto, "dev": "tun",
+		"proto": endpoint.proto, "dev": "tun", "handshake-timeout": openVPNHandshakeTimeout,
+	}
+	if len(endpoints) > 1 {
+		var remotes []map[string]any
+		for _, e := range endpoints[1:] {
+			remotes = append(remotes, map[string]any{"server": e.host, "port": e.port, "proto": e.proto})
+		}
+		proxy["remotes"] = remotes
 	}
 	if err := file.keys(proxy); err != nil {
 		return "", err
@@ -133,6 +143,11 @@ func ConvertOpenVPN(content, username, password string) (string, error) {
 	if !file.keepalive {
 		// The core ignores pushed ping settings, so the usual server values become the default.
 		ping, restart = "10", "120"
+	}
+	for _, key := range []string{"verify-x509-name", "verify-x509-type"} {
+		if value := file.options[key]; value != "" {
+			proxy[key] = value
+		}
 	}
 	for key, value := range map[string]string{"ping": ping, "ping-restart": restart, "mtu": file.options["tun-mtu"]} {
 		if number, _ := strconv.Atoi(value); number > 0 {
@@ -511,8 +526,18 @@ func (f *openVPNFile) directive(number int, args []string, optional bool) error 
 	case "peer-fingerprint":
 		return fmt.Errorf("line %d: peer-fingerprint is not supported; the server must be checked with <ca>", number)
 	case "verify-x509-name":
-		// Dropping it would accept any server certificate from the same CA (F-822).
-		return fmt.Errorf("line %d: verify-x509-name is not supported yet", number)
+		// The core checks it on the server certificate as OpenVPN does (D-671, F-825).
+		if err := need(1, 2); err != nil {
+			return err
+		}
+		kind := "subject"
+		if len(params) == 2 {
+			kind = params[1]
+		}
+		if kind != "subject" && kind != "name" && kind != "name-prefix" {
+			return fmt.Errorf("line %d: verify-x509-name type must be subject, name or name-prefix", number)
+		}
+		f.options[name], f.options["verify-x509-type"] = params[0], kind
 	default:
 		if optional || f.ignore[name] {
 			return nil

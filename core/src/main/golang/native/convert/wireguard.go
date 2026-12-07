@@ -130,12 +130,20 @@ func nativeProfile(proxy map[string]any, nameservers, rules []string, failure er
 	}
 	name, server := proxy["name"].(string), proxy["server"].(string)
 
-	// Only server hostnames need the underlying resolver to bring up the tunnel.
+	// Only server hostnames, OpenVPN's further remotes included, need the underlying resolver to bring
+	// up the tunnel.
 	dns := map[string]any{
 		"enable": true, "ipv6": true, "nameserver": nameservers, "default-nameserver": nameservers,
 	}
-	if _, err := netip.ParseAddr(server); err != nil {
-		dns["proxy-server-nameserver"] = []string{"system://"}
+	servers := []string{server}
+	remotes, _ := proxy["remotes"].([]map[string]any)
+	for _, remote := range remotes {
+		servers = append(servers, remote["server"].(string))
+	}
+	for _, server := range servers {
+		if _, err := netip.ParseAddr(server); err != nil {
+			dns["proxy-server-nameserver"] = []string{"system://"}
+		}
 	}
 	rules = append(rules, "MATCH,"+wireGuardGroup)
 	groups := []map[string]any{{"name": wireGuardGroup, "type": "select", "proxies": []string{name}}}

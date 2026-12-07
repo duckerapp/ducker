@@ -272,6 +272,10 @@ func TestOpenVPNProfileSources(t *testing.T) {
 			"server": "vpn.example.net", "port": 443, "proto": "tcp", "mtu": 1420,
 			"cert": keys.cert, "key": keys.key, "tls-crypt-v2": keys.v2,
 			"data-ciphers": defaultCiphers(),
+			"remotes": []any{
+				map[string]any{"server": "vpn.example.net", "port": 1194, "proto": "udp"},
+				map[string]any{"server": "192.0.2.10", "port": 1194, "proto": "udp"},
+			},
 		}, true},
 		{"VPN Gate", openVPNVPNGate, "", "", map[string]any{
 			"server": "198.51.100.7", "port": 1195, "proto": "udp", "cert": keys.cert, "key": keys.key,
@@ -281,9 +285,11 @@ func TestOpenVPNProfileSources(t *testing.T) {
 			"server": "node-01.vpn.example.org", "port": 80, "proto": "udp", "mtu": 1500, "ping": 15,
 			"username": "synthetic-user+pmp", "password": "synthetic password", "tls-crypt": keys.static,
 			"cipher": "AES-256-GCM", "data-ciphers": defaultCiphers(),
+			"remotes": []any{map[string]any{"server": "node-01.vpn.example.org", "port": 51820, "proto": "udp"}},
 		}, true},
-		{"angristan without verify-x509-name", strings.Replace(openVPNAngristan, "verify-x509-name server_c3ludGhldGlj name\n", "", 1), "", "", map[string]any{
+		{"angristan", openVPNAngristan, "", "", map[string]any{
 			"server": "2001:db8::10", "port": 1194, "proto": "udp", "cert": keys.cert, "key": keys.key,
+			"verify-x509-name": "server_c3ludGhldGlj", "verify-x509-type": "name",
 			"tls-crypt": keys.static, "cipher": "AES-128-GCM", "auth": "SHA256",
 			"data-ciphers": []any{"AES-128-GCM", "CHACHA20-POLY1305"},
 		}, false},
@@ -294,7 +300,8 @@ func TestOpenVPNProfileSources(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			proxy, cfg, _ := convertOpenVPN(t, keys.fill(tc.source), tc.username, tc.password)
-			want := map[string]any{"name": "OpenVPN", "type": "openvpn", "dev": "tun", "ca": keys.ca, "ping": 10, "ping-restart": 120}
+			want := map[string]any{"name": "OpenVPN", "type": "openvpn", "dev": "tun", "ca": keys.ca, "ping": 10, "ping-restart": 120,
+				"handshake-timeout": 15}
 			for key, value := range tc.want {
 				want[key] = value
 			}
@@ -315,10 +322,22 @@ func TestOpenVPNProfileSources(t *testing.T) {
 			assertWireGuardDNS(t, cfg, openVPNName, "1.0.0.1:53", "[2606:4700:4700::1001]:53")
 		})
 	}
+}
 
-	// angristan's files pin the server name; the core cannot check it before Session 2 of D-671.
-	if _, err := ConvertOpenVPN(keys.fill(openVPNAngristan), "", ""); err == nil || !strings.Contains(err.Error(), "verify-x509-name") {
-		t.Fatalf("verify-x509-name must be refused, got %v", err)
+// A hostname in any remote, not only the first, needs the system resolver to start the tunnel.
+func TestOpenVPNBootstrapForAnyHostnameRemote(t *testing.T) {
+	keys := newOpenVPNKeys(t)
+	for _, tc := range []struct {
+		remotes   string
+		bootstrap bool
+	}{
+		{"remote 192.0.2.1\nremote 2001:db8::1", false},
+		{"remote 192.0.2.1\nremote vpn.example.net", true},
+	} {
+		_, cfg, _ := convertOpenVPN(t, keys.fill("client\ndev tun\n"+tc.remotes+"\n<ca>\n{CA}</ca>\n<cert>\n{CERT}</cert>\n<key>\n{KEY}</key>\n"), "", "")
+		if got := len(cfg.DNS.ProxyServerNameserver) == 1 && cfg.DNS.ProxyServerNameserver[0].Net == "system"; got != tc.bootstrap {
+			t.Errorf("%q: system bootstrap resolver %t, want %t", tc.remotes, got, tc.bootstrap)
+		}
 	}
 }
 
@@ -379,6 +398,19 @@ func TestOpenVPNOptions(t *testing.T) {
 			[]string{"10.8.0.1:53", "[2001:db8::53]:53"}, false},
 		{"block-ipv6", "block-ipv6\ndhcp-option DNS 2001:db8::53\ndhcp-option DNS 10.8.0.1", nil, nil, []string{"10.8.0.1:53"}, true},
 		{"udp4 with a hostname", "proto udp4", map[string]any{"proto": "udp"}, nil, nil, false},
+		{"remotes in file order", "port 1195\nremote 192.0.2.1 443 tcp\nremote 2001:db8::1", map[string]any{
+			"server": "vpn.example.net", "port": 1195, "proto": "udp", "handshake-timeout": 15, "remotes": []any{
+				map[string]any{"server": "192.0.2.1", "port": 443, "proto": "tcp"},
+				map[string]any{"server": "2001:db8::1", "port": 1195, "proto": "udp"},
+			},
+		}, nil, nil, false},
+		{"verify-x509-name subject by default", "verify-x509-name 'C=US, O=Org, CN=srv'", map[string]any{
+			"verify-x509-name": "C=US, O=Org, CN=srv", "verify-x509-type": "subject",
+		}, nil, nil, false},
+		{"verify-x509-name name-prefix", "verify-x509-name srv- name-prefix", map[string]any{
+			"verify-x509-name": "srv-", "verify-x509-type": "name-prefix",
+		}, nil, nil, false},
+		{"one remote", "", nil, []string{"remotes", "verify-x509-name", "verify-x509-type"}, nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			proxy, cfg, _ := convertOpenVPN(t, keys.fill(base+tc.lines+"\n"), "unused-user", "unused-pass")
@@ -465,7 +497,8 @@ func TestOpenVPNRejectsUnsupportedAndMalformedFiles(t *testing.T) {
 		{"net_gateway exclusion", "nobind", "route 192.0.2.0 255.255.255.0 net_gateway", "selective routes"},
 		{"pull-filter", "nobind", "pull-filter ignore redirect-gateway", "selective routes"},
 		{"peer-fingerprint", "nobind", "peer-fingerprint " + marker, "peer-fingerprint"},
-		{"verify-x509-name", "nobind", "verify-x509-name " + marker + " name", "verify-x509-name"},
+		{"verify-x509-name type", "nobind", "verify-x509-name srv " + marker, "verify-x509-name type"},
+		{"verify-x509-name arguments", "nobind", "verify-x509-name srv name " + marker, "arguments"},
 		{"unknown directive", "nobind", marker + " on", "unsupported OpenVPN directive"},
 		{"unknown block", "<ca>", "<connection>\nremote 192.0.2.1\n</connection>\n<ca>", "unsupported inline block"},
 		{"malformed block tag", "<ca>", "<" + marker + " x>\n<ca>", "inline block in the form"},
