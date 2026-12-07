@@ -135,6 +135,9 @@ func ConvertOpenVPN(content, username, password string) (string, error) {
 		}
 	}
 	proxy["data-ciphers"] = ciphers
+	// OpenVPN reads a missing auth as SHA1 (openvpn(8) --auth); the core's default, SHA256, fails tls-auth and
+	// CBC packets against a server that follows the file (F-827).
+	proxy["auth"] = ovpn.AuthSHA1
 	for _, key := range []string{"cipher", "data-ciphers-fallback", "auth", "comp-lzo"} {
 		if value := file.options[key]; value != "" {
 			proxy[key] = value

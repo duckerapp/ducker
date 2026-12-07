@@ -301,7 +301,7 @@ func TestOpenVPNProfileSources(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			proxy, cfg, _ := convertOpenVPN(t, keys.fill(tc.source), tc.username, tc.password)
 			want := map[string]any{"name": "OpenVPN", "type": "openvpn", "dev": "tun", "ca": keys.ca, "ping": 10, "ping-restart": 120,
-				"handshake-timeout": 15}
+				"handshake-timeout": 15, "auth": "SHA1"}
 			for key, value := range tc.want {
 				want[key] = value
 			}
