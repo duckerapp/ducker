@@ -129,7 +129,27 @@ class TemplateSwitchTest {
         ProfileProcessor.delete(context, uuid)
     }
 
-    /** S3: a config that is our own fallback is no source: the switch downloads, and a failed one changes nothing. */
+    /** Traffic and expiry follow the last download: a switch without one keeps them, a response without the header clears them. */
+    @Test
+    fun usageFollowsTheDownload(): Unit = runBlocking {
+        val uuid = add("full-proxies.yaml")
+        suspend fun usage() =ImportedDao().queryByUUID(uuid)!!.let { listOf(it.upload, it.download, it.total, it.expire) }
+        val served = listOf(0L, 1073741824L, 10737418240L, 4102444800000L)
+
+        assertEquals(served, usage())
+
+        relink(uuid, "$base/fault/500")
+        ProfileProcessor.setTemplate(context, uuid, "ducker-ru", null)
+        assertEquals(served, usage())
+
+        relink(uuid, "$base/plain/full-proxies.yaml")
+        ProfileProcessor.update(context, uuid, null)
+        assertEquals(listOf(0L, 0L, 0L, 0L), usage())
+
+        ProfileProcessor.delete(context, uuid)
+    }
+
+    /** S3:a config that is our own fallback is no source: the switch downloads, and a failed one changes nothing. */
     @Test
     fun withoutAKeptSourceTheSwitchDownloads(): Unit = runBlocking {
         val uuid = add("links.txt")

@@ -315,14 +315,15 @@ object ProfileProcessor {
                         ConfigAppsStore(context).dropIfLocked(snapshot.uuid, context.importedDir.resolve(snapshot.uuid.toString()))
                         AnnouncementStore.record(context, snapshot.uuid, shown.second, shown.first)
 
-                        val upload = subscriptionInfo?.subUpload
-                        if (upload != null) {
+                        // A download's numbers are only its own: a response without `subscription-userinfo` clears them.
+                        // A switch rebuilt from the kept download has none and keeps them.
+                        if (!local) {
                             ImportedDao().update(
                                 imported.copy(
-                                    upload = upload,
-                                    download = subscriptionInfo.subDownload ?: 0,
-                                    total = subscriptionInfo.subTotal ?: 0,
-                                    expire = subscriptionInfo.subExpire ?: 0,
+                                    upload = subscriptionInfo?.subUpload ?: 0,
+                                    download = subscriptionInfo?.subDownload ?: 0,
+                                    total = subscriptionInfo?.subTotal ?: 0,
+                                    expire = subscriptionInfo?.subExpire ?: 0,
                                 )
                             )
                         }
@@ -401,10 +402,10 @@ object ProfileProcessor {
                 current.copy(
                     source = target,
                     name = if (auto) Uri.parse(target).host.orEmpty() else current.name,
-                    upload = subscriptionInfo?.subUpload ?: current.upload,
-                    download = subscriptionInfo?.subDownload ?: current.download,
-                    total = subscriptionInfo?.subTotal ?: current.total,
-                    expire = subscriptionInfo?.subExpire ?: current.expire,
+                    upload = subscriptionInfo?.subUpload ?: 0,
+                    download = subscriptionInfo?.subDownload ?: 0,
+                    total = subscriptionInfo?.subTotal ?: 0,
+                    expire = subscriptionInfo?.subExpire ?: 0,
                 )
             )
 
