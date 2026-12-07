@@ -67,6 +67,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
@@ -271,6 +273,12 @@ class SubscriptionsViewModel : ViewModel() {
 
     /** The order set by dragging — this is what is stored; the screen splits it into groups. */
     private var manual: List<Profile> = emptyList()
+
+    /**
+     * Picks of a subscription reach the service one at a time, in the order they were made: each went on its own
+     * thread, and of two quick taps the first could arrive last and stay chosen.
+     */
+    private val picks = Mutex()
 
     /** When the screen's own update began, and when the failure it shows was set (D-436). */
     private var updateSince = 0L
@@ -644,7 +652,7 @@ class SubscriptionsViewModel : ViewModel() {
             throw failure
         }
 
-        if (activate) withProfile { queryByUUID(uuid) }?.let { withProfile { setActive(it) } }
+        if (activate) withProfile { queryByUUID(uuid) }?.let { picks.withLock { withProfile { setActive(it) } } }
     }
 
     /** Загрузка удалась: кнопка доливается до конца — и только потом панель закрывается (D-212). */
@@ -1153,7 +1161,7 @@ class SubscriptionsViewModel : ViewModel() {
 
     fun setActive(context: Context, profile: Profile) {
         viewModelScope.launch {
-            runCatching { withProfile { setActive(profile) } }
+            runCatching { picks.withLock { withProfile { setActive(profile) } } }
 
             refresh(context)
         }
