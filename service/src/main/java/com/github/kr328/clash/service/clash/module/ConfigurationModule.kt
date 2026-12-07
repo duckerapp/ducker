@@ -2,6 +2,7 @@ package com.github.kr328.clash.service.clash.module
 
 import com.github.kr328.clash.service.store.UserRulesStore
 import android.app.Service
+import android.content.Intent
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
@@ -45,6 +46,13 @@ internal val configLoadLock = Mutex()
 @Volatile
 internal var coreProfile: UUID? = null
 
+/**
+ * Whether events that came in together need [current] loaded: a switch, a change of settings (null) or news of the
+ * loaded subscription itself, such as its update; not when each one is about another subscription.
+ */
+internal fun needsLoad(current: UUID, loaded: UUID?, changed: List<UUID?>): Boolean =
+    current != loaded || changed.any { it == null || it == loaded }
+
 class ConfigurationModule(
     service: Service,
     private val applyConfig: (UUID, apply: () -> Unit) -> Unit,
@@ -73,24 +81,25 @@ class ConfigurationModule(
 
         reload.trySend(Unit)
 
+        fun Intent.changed(): UUID? =
+            if (action == Intents.ACTION_PROFILE_CHANGED) UUID.fromString(getStringExtra(Intents.EXTRA_UUID)) else null
+
         while (true) {
-            val changed: UUID? = select {
-                broadcasts.onReceive {
-                    if (it.action == Intents.ACTION_PROFILE_CHANGED)
-                        UUID.fromString(it.getStringExtra(Intents.EXTRA_UUID))
-                    else
-                        null
-                }
-                reload.onReceive {
-                    null
-                }
-            }
+            val changed = mutableListOf(select<UUID?> {
+                broadcasts.onReceive { it.changed() }
+                reload.onReceive { null }
+            })
+
+            // What came during the last load is answered by one load, which reads all it announced: two picks in a row
+            // loaded the second subscription twice, closing its connections again.
+            while (true) changed += (broadcasts.tryReceive().getOrNull() ?: break).changed()
+            if (reload.tryReceive().isSuccess) changed += null
 
             try {
                 val current = store.activeProfile
                     ?: throw NullPointerException(Failure.NO_PROFILE)
 
-                if (current == loaded && changed != null && changed != loaded)
+                if (!needsLoad(current, loaded, changed))
                     continue
 
                 val active = ImportedDao().queryByUUID(current)
@@ -132,6 +141,7 @@ class ConfigurationModule(
                     val override = Clash.queryOverride(Clash.OverrideSlot.Session).forProfile()
                     val context = currentCoroutineContext()
                     var applied = false
+                    var superseded = false
 
                     try {
                         // One revision of the directory: not between an update's two renames (D-643 2.5).
@@ -139,7 +149,10 @@ class ConfigurationModule(
                             val path = service.importedDir.resolve(active.uuid.toString())
                             Clash.withPreparedLoad(path, override, rules) { apply ->
                                 context.ensureActive()
-                                applyConfig(current) { applied = true; apply() }
+                                // Another subscription was picked during the parse, and its own event loads it next:
+                                // applying this one only closed connections and restarted sessions on the way.
+                                if (store.activeProfile != current) superseded = true
+                                else applyConfig(current) { applied = true; apply() }
                             }
                         }
                     } catch (e: Exception) {
@@ -163,6 +176,12 @@ class ConfigurationModule(
                             ProfileProcessor.restoreActive(service, refused = current, loaded = previous)
 
                         service.sendProfileUpdateFailed(current, Failure.RELOAD + e.message)
+
+                        continue
+                    }
+
+                    if (superseded) {
+                        Log.d("Profile ${active.name} superseded before it applied")
 
                         continue
                     }
