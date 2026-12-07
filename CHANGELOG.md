@@ -6,6 +6,28 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.2.0 — 2026-12-08
+
+A major update: encrypted backups, WireGuard, AmneziaWG and OpenVPN import, a dedicated menu for your own configs, a redesigned Apps screen, and a large batch of stability and background-work fixes.
+
+**New**
+
+- **Password-protected backup** (Settings → VPN on phones): saves subscriptions, My rules, favorites, selected servers, settings and app choices to an encrypted `.ducker` file. If the file is damaged or the password is wrong, the data already on the device stays untouched.
+- **WireGuard, AmneziaWG and OpenVPN import:** Add → File now accepts `.conf` files (including wgcf configs and WARP configs with Reserved) and `.ovpn` files (asking for a username and password when needed and trying several servers in turn).
+- **A menu for your own configs:** shows the file size and lets you rename, export (whole or without servers), replace the file, open My rules, and connect the config to a Configuration template.
+- **Apps screen:** the switch now reads clearly as “Apps using the VPN: All except / Only selected”, uninstalled apps no longer count as “ghost” marks, and the provider's locked apps move to the end of the list.
+- **Simpler built-in template:** the main group is now called «Основной сервер» (Main server), without the extra «Без VPN» (No VPN) and «Google Поиск» (Google Search) groups, and servers you picked by hand are kept after the update.
+- **Background-work tips:** added manual steps for Xiaomi (including HyperOS 3), Huawei and Samsung in all 11 languages.
+
+**Fixes and stability**
+
+- **No silent VPN bypass:** fixed rare cases where traffic went direct (an Only selected list left empty by uninstalled or provider-excluded apps, a vanished server in Global, checking another config).
+- **Network switches (Wi-Fi ↔ mobile data):** WireGuard, AmneziaWG and OpenVPN now reconnect properly, without stalls or duplicate sessions.
+- **Subscriptions:** fixed rapid switches in a row, delays shown under the wrong subscription and the old list flashing on the Proxies tab, a crash on subscriptions with ~10,000 servers, and outdated traffic and expiry numbers.
+- **Diagnostics and interface:** if Android refuses to start the VPN, the tile no longer hangs on “Connecting…”; when the VPN stops on Android 11+, the notification says why (closed by you, by the system, or a crash). Faster startup, search and server checks, fixed sheets, and lower memory and battery use in the background.
+- **Xiaomi, Redmi, and POCO on 1.0.0.** If the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+
 ## 1.1.3 — 2026-12-02
 
 - **Xiaomi, Redmi, and POCO on 1.0.0.** If the in-app update does not install, download the APK from
