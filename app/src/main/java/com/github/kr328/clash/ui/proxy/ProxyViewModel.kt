@@ -390,6 +390,12 @@ class ProxyViewModel : ViewModel() {
             val shown = _state.value
 
             withContext(disk) {
+                if (groups.sumOf { it.proxies.size } > CACHED_ENTRIES) {
+                    ProxyListStore(context).forget(profile)
+
+                    return@withContext
+                }
+
                 val text = encodeList(groups, shown)
 
                 if (saved != profile to text.hashCode()) {
@@ -825,5 +831,14 @@ class ProxyViewModel : ViewModel() {
 
         /** How long a tapped node waits to show up in the core's answer before the core's own wins. */
         const val CHOSEN_TIMEOUT_MS = 5000L
+
+        /**
+         * The longest list kept for the next start, in group entries. 10 000 nodes in 25 groups ran out of memory
+         * building their 22 MB of text and closed the app; 1 000 nodes in 30 groups are 2.7 MB (F-391). A longer list
+         * starts with placeholders, as before D-391.
+         * ponytail: the whole text and its JSON tree are in memory at once; a streaming JsonWriter and JsonReader on
+         * the file would lift the limit.
+         */
+        const val CACHED_ENTRIES = 50_000
     }
 }
