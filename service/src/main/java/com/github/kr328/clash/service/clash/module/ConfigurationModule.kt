@@ -13,6 +13,7 @@ import com.github.kr328.clash.service.keepGlobalOffDirect
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.SelectionDao
 import com.github.kr328.clash.service.data.carriedSelections
+import com.github.kr328.clash.service.model.CoreConfig
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.AgeKeys
 import com.github.kr328.clash.service.util.Failure
@@ -45,6 +46,18 @@ internal val configLoadLock = Mutex()
  */
 @Volatile
 internal var coreProfile: UUID? = null
+    set(value) {
+        field = value
+        coreConfig = CoreConfig(value, coreConfig.load + 1)
+    }
+
+/**
+ * [coreProfile] for the screens, with a count of the configs the core has taken: a list read across a load mixed two
+ * configs, and one read while the selection had moved on was filed under the new subscription.
+ */
+@Volatile
+internal var coreConfig = CoreConfig()
+    private set
 
 /**
  * Whether events that came in together need [current] loaded: a switch, a change of settings (null) or news of the

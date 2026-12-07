@@ -8,6 +8,7 @@ import com.github.kr328.clash.core.model.ProxySort
 import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.remote.Remote
 import com.github.kr328.clash.service.BUILTIN_PROXY_TYPES
+import com.github.kr328.clash.service.model.CoreConfig
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.store.DelayStore
 import com.github.kr328.clash.ui.home.RefreshGate
@@ -164,6 +165,9 @@ class ProxyViewModel : ViewModel() {
      */
     private val chosen = mutableMapOf<String, Pair<String, Long>>()
 
+    /** The subscription of the list on screen: [chosen] are taps on it, and let go when another one's list comes. */
+    private var shownProfile: UUID? = null
+
     /** Отложенный или идущий автозамер: второй поверх него не запускаем. */
     private var autoJob: Job? = null
 
@@ -204,8 +208,10 @@ class ProxyViewModel : ViewModel() {
         if (_state.value.loaded) return
 
         viewModelScope.launch {
-            val (stars, last) = withContext(Dispatchers.IO) {
-                SettingsStore(context).favorites to ServiceStore(context).activeProfile?.let { ProxyListStore(context).load(it) }
+            val (stars, profile, last) = withContext(Dispatchers.IO) {
+                val profile = ServiceStore(context).activeProfile
+
+                Triple(SettingsStore(context).favorites, profile, profile?.let { ProxyListStore(context).load(it) })
             }
 
             // The live list came first.
@@ -219,6 +225,7 @@ class ProxyViewModel : ViewModel() {
 
             favorites = stars
             baseGroups = last.groups
+            shownProfile = profile
 
             _state.update {
                 it.copy(
@@ -257,9 +264,6 @@ class ProxyViewModel : ViewModel() {
     }
 
     private suspend fun load(context: Context, answered: () -> Unit) {
-        // Read before the list: a switch to another subscription meanwhile would file it under that one.
-        val profile = withContext(Dispatchers.IO) { ServiceStore(context).activeProfile }
-
         // Признак работы берём у службы: `queryTunnelState` при выключенном туннеле
         // отвечает режимом Direct, а не ошибкой, и по нему «работает» не отличить.
         favorites = withContext(Dispatchers.IO) { SettingsStore(context).favorites }
@@ -311,7 +315,25 @@ class ProxyViewModel : ViewModel() {
 
         // Список у ядра: там задержки и живой выбор. Если ядро поднять не удалось —
         // читаем группы прямо из файла профиля, без задержек.
-        val live = withChosen(if (running || preview) liveGroups(_state.value.sort) else storedGroups())
+        val fromCore = running || preview
+
+        // Whose list it is, asked on both sides of the reading. The selection moves before its config is in the core,
+        // and the previous subscription's groups were filed under the new one; a load between the two mixes configs.
+        val source = source(context, fromCore)
+        val read = if (fromCore) liveGroups(_state.value.sort) else storedGroups()
+
+        if (source(context, fromCore) != source) {
+            refresh(context)
+
+            return
+        }
+
+        val profile = source.profile
+
+        if (profile != shownProfile) chosen.clear()
+        shownProfile = profile
+
+        val live = withChosen(read)
 
         // Свежие значения кладём в хранилище, а показываем свежие поверх прошлых:
         // экран не должен моргать прочерками, пока идёт новый замер (D-72).
@@ -378,6 +400,11 @@ class ProxyViewModel : ViewModel() {
             }
         }
     }
+
+    /** Whose list a refresh reads: the config in the core, or with none there the selected subscription's file. */
+    private suspend fun source(context: Context, fromCore: Boolean): CoreConfig =
+        if (fromCore) runCatching { withClash { queryCoreConfig() } }.getOrDefault(CoreConfig())
+        else CoreConfig(withContext(Dispatchers.IO) { ServiceStore(context).activeProfile })
 
     private suspend fun liveGroups(sort: ProxySort): List<ProxyGroupState> {
         // В режиме Direct ядро отдаёт пустой список групп (F-29) — это не ошибка,

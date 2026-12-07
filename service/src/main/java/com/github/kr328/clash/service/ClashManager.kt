@@ -3,6 +3,7 @@ package com.github.kr328.clash.service
 import com.github.kr328.clash.service.store.UserRulesStore
 import kotlinx.coroutines.sync.withLock
 import com.github.kr328.clash.service.clash.module.configLoadLock
+import com.github.kr328.clash.service.clash.module.coreConfig
 import com.github.kr328.clash.service.clash.module.coreProfile
 import android.content.Context
 import com.github.kr328.clash.service.backup.BackupRuntime
@@ -21,6 +22,7 @@ import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.service.clash.module.ShareModule
 import com.github.kr328.clash.service.clash.module.MobileModule
 import com.github.kr328.clash.service.model.MobileState
+import com.github.kr328.clash.service.model.CoreConfig
 import com.github.kr328.clash.service.remote.IClashManager
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.AgeKeys
@@ -333,6 +335,8 @@ class ClashManager(private val context: Context) : IClashManager,
 
         return@serviceClient MobileModule.state(context)
     }
+
+    override fun queryCoreConfig(): CoreConfig = coreConfig
 
     override suspend fun queryMobileNodes(profile: String): List<String> = BackupRuntime.serviceClient(context) {
         val uuid = java.util.UUID.fromString(profile)

@@ -5,6 +5,7 @@ import com.github.kr328.clash.core.model.*
 import com.github.kr328.clash.service.model.LogSlice
 import com.github.kr328.clash.service.model.ShareState
 import com.github.kr328.clash.service.model.MobileState
+import com.github.kr328.clash.service.model.CoreConfig
 import com.github.kr328.kaidl.BinderInterface
 import java.util.UUID
 
@@ -135,4 +136,7 @@ interface IClashManager {
 
     /** Members of [profile]'s main group to pick from: the core's while it runs that subscription, else its file's. */
     suspend fun queryMobileNodes(profile: String): List<String>
+
+    /** Which config is in the core now; a list read between two equal answers is of that one. */
+    fun queryCoreConfig(): CoreConfig
 }
