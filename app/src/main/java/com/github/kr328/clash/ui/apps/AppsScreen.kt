@@ -105,19 +105,25 @@ fun AppsScreen(
         if (state.mode != null) item {
             val modes = listOf(AccessControlMode.DenySelected, AccessControlMode.AcceptSelected)
 
-            PillSegments(
-                labels = listOf(stringResource(R.string.apps_mode_except), stringResource(R.string.apps_mode_only)),
-                selected = modes.indexOf(state.mode),
-                onSelect = { onMode(modes[it]) },
-            )
+            // The heading makes the segments an answer, not an on/off switch (D-677).
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.apps_route_heading),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                PillSegments(
+                    labels = listOf(stringResource(R.string.apps_segment_except), stringResource(R.string.apps_segment_only)),
+                    selected = modes.indexOf(state.mode),
+                    onSelect = { onMode(modes[it]) },
+                )
+            }
         }
 
         if (state.mode != null) item {
             Text(
-                text = stringResource(
-                    if (state.mode == AccessControlMode.AcceptSelected) R.string.apps_mode_only_hint
-                    else R.string.apps_mode_except_hint
-                ),
+                text = appsModeHint(state.mode, state.selected.isEmpty()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -169,7 +175,7 @@ fun AppsScreen(
                     modifier = Modifier.padding(start = 4.dp),
                     count = {
                         Text(
-                            text = stringResource(R.string.apps_selected, state.selected.size, state.apps.size),
+                            text = appsCount(state),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -334,6 +340,21 @@ private val icons = object : LruCache<String, ImageBitmap>(4 * 1024 * 1024) {
 }
 
 private val PILLS_GAP = 8.dp
+
+/** What the mode does; «Только выбранные» with nothing marked also says that all apps still use the VPN (D-677). */
+@Composable
+internal fun appsModeHint(mode: AccessControlMode, nothingMarked: Boolean): String = when {
+    mode != AccessControlMode.AcceptSelected -> stringResource(R.string.apps_mode_except_hint)
+    nothingMarked -> stringResource(R.string.apps_mode_only_hint) + "\n" + stringResource(R.string.apps_mode_only_empty)
+    else -> stringResource(R.string.apps_mode_only_hint)
+}
+
+/** The marks counted by where they send the apps (D-677). */
+@Composable
+internal fun appsCount(state: AppsState): String = stringResource(
+    if (state.mode == AccessControlMode.AcceptSelected) R.string.apps_count_tunnel else R.string.apps_count_direct,
+    state.selected.size,
+)
 
 /**
  * The count beside the pills, taking the room they leave, as long as that room holds the count's longest word. Under

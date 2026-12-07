@@ -238,11 +238,16 @@
     <!-- Apps in the tunnel (stage 8.3) -->
     <string name="apps_mode_only">Via VPN</string>
     <string name="apps_mode_except">Bypass VPN</string>
-    <string name="apps_mode_only_hint">Only checked apps use the VPN. If none are checked, everything goes through the VPN</string>
-    <string name="apps_mode_except_hint">Checked apps bypass the VPN. If none are checked, all apps use it</string>
+    <string name="apps_mode_only_hint">Only checked apps will use the VPN; all others connect directly, without it</string>
+    <string name="apps_mode_except_hint">Checked apps will connect directly, without the VPN. All others use it</string>
+    <string name="apps_mode_only_empty">Nothing checked yet — all apps use the VPN</string>
+    <string name="apps_route_heading">Apps using the VPN:</string>
+    <string name="apps_segment_except">All except</string>
+    <string name="apps_segment_only">Only selected</string>
+    <string name="apps_count_direct">Without VPN: %d</string>
+    <string name="apps_count_tunnel">Via VPN: %d</string>
     <string name="apps_search">Search by name or package</string>
     <string name="apps_system_short">System</string>
-    <string name="apps_selected">%1$d selected, %2$d shown</string>
     <string name="apps_select_all">Select all</string>
     <string name="apps_select_none">Clear</string>
     <string name="apps_profile_exclude">Your provider\'s config keeps %1$d apps off the VPN (%2$d installed here). They can\'t be unchecked — this keeps banking and government apps working</string>

@@ -93,14 +93,20 @@ internal fun AirAppsScreen(
         item {
             val modes = listOf(AccessControlMode.DenySelected, AccessControlMode.AcceptSelected)
             Column {
+                Text(
+                    stringResource(R.string.apps_route_heading),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
+                )
                 PillSegments(
-                    labels = listOf(stringResource(R.string.apps_mode_except), stringResource(R.string.apps_mode_only)),
+                    labels = listOf(stringResource(R.string.apps_segment_except), stringResource(R.string.apps_segment_only)),
                     selected = modes.indexOf(mode),
                     onSelect = { onMode(modes[it]) },
                     onPage = true,
                 )
                 Text(
-                    stringResource(if (mode == AccessControlMode.AcceptSelected) R.string.apps_mode_only_hint else R.string.apps_mode_except_hint),
+                    appsModeHint(mode, state.selected.isEmpty()),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp),
@@ -137,7 +143,7 @@ internal fun AirAppsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(R.string.apps_selected, state.selected.size, state.apps.size),
+                    appsCount(state),
                     style = settingsHeadingStyle(), color = scheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
