@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	nativetunnel "cfa/native/tunnel"
+
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -91,12 +93,16 @@ func TestLoadClosesReplacedWireGuard(t *testing.T) {
 	profile := newProfile(t, "")
 	config := "proxies:\n  - {name: wg, type: wireguard, server: 127.0.0.1, port: 51820, ip: 10.0.0.2, " +
 		"private-key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=, public-key: ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0A=}\n" +
-		"rules:\n  - MATCH,wg\n"
+		"proxy-groups:\n  - {name: pick, type: select, proxies: [wg]}\nrules:\n  - MATCH,pick\n"
 	if err := os.WriteFile(filepath.Join(profile, "config.yaml"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	node := func() C.ProxyAdapter {
 		load(t, profile)
+		// The group keeps the node in a provider of its own too.
+		if n := len(nativetunnel.WireGuardNodes()); n != 1 {
+			t.Fatalf("%d WireGuard nodes listed for one", n)
+		}
 		p, ok := tunnel.Proxies()["wg"]
 		if !ok {
 			t.Fatal("no WireGuard node in the core")

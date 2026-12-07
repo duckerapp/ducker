@@ -188,14 +188,17 @@ func HealthCheckAuto() {
 // Сколько ядро отдаёт прошлый результат проверки группы из кэша — секунду — и запас.
 const recheckAfter = 1100 * time.Millisecond
 
-// WireGuardNodes lists the current config's WireGuard and AmneziaWG nodes. The providers hold each node
-// once: the profile's own `proxies` sit in `default`, and groups are not in them.
+// WireGuardNodes lists the current config's WireGuard and AmneziaWG nodes, each once. The providers hold
+// every node: the profile's own `proxies` sit in `default`, and a group with its own `proxies` keeps them in
+// a provider of its own too (clash/adapter/outboundgroup/parser.go).
 func WireGuardNodes() []C.ProxyAdapter {
 	var nodes []C.ProxyAdapter
+	seen := make(map[C.ProxyAdapter]bool)
 	for _, pd := range tunnel.Providers() {
 		for _, p := range pd.Proxies() {
-			if p.Type() == C.WireGuard {
-				nodes = append(nodes, p.Adapter())
+			if node := p.Adapter(); p.Type() == C.WireGuard && !seen[node] {
+				seen[node] = true
+				nodes = append(nodes, node)
 			}
 		}
 	}
