@@ -253,11 +253,11 @@ var (
 	resets    atomic.Uint64
 )
 
-// Parses do not overlap (D-500, F-486). The core's parse sets the live general settings (mode, IPv6,
-// geodata and more) to the parsed config's and at its end restores what it found at its start
-// (`temporaryUpdateGeneral`, clash/config/config.go): a parse that spans the apply of a load would
-// restore the previous config's settings over the loaded ones. So a load holds this across its apply
-// too. A reset stays outside, so that a stop does not wait for a load or a validation (D-460); one
+// Parses do not overlap (D-500, F-486). The core's parse sets the live geodata settings, UA and ETag
+// support to the parsed config's and at its end restores what it found at its start
+// (`temporaryUpdateGeneral`, clash/config/config.go; the fork keeps mode, IPv6 and the dialer out of
+// it, D-674): a parse that spans the apply of a load would restore the previous config's settings
+// over the loaded ones. So a load holds this across its apply too. A reset stays outside, so that a stop does not wait for a load or a validation (D-460); one
 // that overlaps a parse may leave the stopped core with stale general settings, which the next load
 // replaces.
 var parseLock sync.Mutex
