@@ -10,6 +10,7 @@ import com.github.kr328.clash.remote.Remote
 import com.github.kr328.clash.service.BUILTIN_PROXY_TYPES
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.store.DelayStore
+import com.github.kr328.clash.ui.home.RefreshGate
 import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
@@ -243,124 +244,136 @@ class ProxyViewModel : ViewModel() {
         refresh(context)
     }
 
+    /**
+     * One refresh at a time, see [RefreshGate]: one begun earlier could end later and put an older list over a newer
+     * one. Created on first use: it needs a context.
+     */
+    private var gate: RefreshGate? = null
+
     fun refresh(context: Context) {
-        viewModelScope.launch {
-            // Read before the list: a switch to another subscription meanwhile would file it under that one.
-            val profile = withContext(Dispatchers.IO) { ServiceStore(context).activeProfile }
+        val app = context.applicationContext
 
-            // Признак работы берём у службы: `queryTunnelState` при выключенном туннеле
-            // отвечает режимом Direct, а не ошибкой, и по нему «работает» не отличить.
-            favorites = withContext(Dispatchers.IO) { SettingsStore(context).favorites }
+        (gate ?: RefreshGate(viewModelScope) { answered -> load(app, answered) }.also { gate = it }).request()
+    }
 
-            val running = Remote.broadcasts.clashRunning
+    private suspend fun load(context: Context, answered: () -> Unit) {
+        // Read before the list: a switch to another subscription meanwhile would file it under that one.
+        val profile = withContext(Dispatchers.IO) { ServiceStore(context).activeProfile }
 
-            if (lastRunning != null && lastRunning != running) {
-                attempts.clear()
+        // Признак работы берём у службы: `queryTunnelState` при выключенном туннеле
+        // отвечает режимом Direct, а не ошибкой, и по нему «работает» не отличить.
+        favorites = withContext(Dispatchers.IO) { SettingsStore(context).favorites }
 
-                switchedAt = System.currentTimeMillis()
+        val running = Remote.broadcasts.clashRunning
+
+        if (lastRunning != null && lastRunning != running) {
+            attempts.clear()
+
+            switchedAt = System.currentTimeMillis()
+        }
+
+        // Экран открыли, когда туннель уже поднимался — смены состояния мы не видели,
+        // и окно «сеть устаканивается» пропускалось (D-110). Отсчитываем его от подъёма.
+        if (lastRunning == null && running) {
+            switchedAt = withContext(Dispatchers.IO) { ServiceStore(context).tunnelStartedAt }
+        }
+
+        lastRunning = running
+
+        // The network under the tunnel became another one: what the core holds are results
+        // of the previous network, and every group is due one check of the tab's own (D-299).
+        val changedAt = if (running) {
+            withContext(Dispatchers.IO) { ServiceStore(context).networkChangedAt }
+        } else 0L
+
+        if (changedAt > networkChangedAt) {
+            attempts.clear()
+
+            networkChangedAt = changedAt
+        }
+
+        val mode = if (running) {
+            runCatching { withClash { queryTunnelState().mode } }.getOrNull()
+        } else null
+
+        answered()
+
+        // Переключатель Global/Rules виден всегда, пока провайдер не спрятал его заголовком
+        // `ducker-global: off` (D-143). От DIRECT первым в группе GLOBAL, которую ядро
+        // собирает само (F-125), защищает служба.
+        val modeSwitch = running &&
+            runCatching { withProfile { queryActive() } }.getOrNull()?.globalHidden != true
+
+        // При выключенном туннеле просим службу поднять конфиг в ядре без туннеля:
+        // тогда видны и задержки, и узел можно выбрать осознанно, а не вслепую.
+        val preview = !running &&
+            runCatching { withClash { loadForPreview() } }.getOrDefault(false)
+
+        // Список у ядра: там задержки и живой выбор. Если ядро поднять не удалось —
+        // читаем группы прямо из файла профиля, без задержек.
+        val live = withChosen(if (running || preview) liveGroups(_state.value.sort) else storedGroups())
+
+        // Свежие значения кладём в хранилище, а показываем свежие поверх прошлых:
+        // экран не должен моргать прочерками, пока идёт новый замер (D-72).
+        val store = DelayStore(context)
+
+        withContext(Dispatchers.IO) {
+            store.merge(live.flatMap { it.proxies }.associate { it.name to it.delay })
+        }
+
+        val known = withContext(Dispatchers.IO) { store.all() }
+        // Off the main thread: 30 groups of 1 000 nodes are 30 000 of them to go through (F-393).
+        val base = withContext(Dispatchers.Default) {
+            live.map { group ->
+                group.copy(proxies = group.proxies.map {
+                    val shown = DelayStore.shown(it.delay, known[it.name])
+
+                    if (shown == it.delay) it else it.copy(delay = shown)
+                })
             }
+        }
 
-            // Экран открыли, когда туннель уже поднимался — смены состояния мы не видели,
-            // и окно «сеть устаканивается» пропускалось (D-110). Отсчитываем его от подъёма.
-            if (lastRunning == null && running) {
-                switchedAt = withContext(Dispatchers.IO) { ServiceStore(context).tunnelStartedAt }
+        while (true) {
+            val previous = _state.value.groups
+            val stars = favorites
+            val (listed, nodeTypes) = withContext(Dispatchers.Default) {
+                val listed = withFavorites(base, stars, previous)
+                listed to listed.indexNodeTypes()
             }
+            if (stars !== favorites) continue
 
-            lastRunning = running
+            baseGroups = base
 
-            // The network under the tunnel became another one: what the core holds are results
-            // of the previous network, and every group is due one check of the tab's own (D-299).
-            val changedAt = if (running) {
-                withContext(Dispatchers.IO) { ServiceStore(context).networkChangedAt }
-            } else 0L
+            autoCheck(context, live, known, canCheck = running || preview)
 
-            if (changedAt > networkChangedAt) {
-                attempts.clear()
-
-                networkChangedAt = changedAt
+            _state.update {
+                it.copy(
+                    groups = listed,
+                    mode = mode,
+                    modeSwitch = modeSwitch,
+                    running = running,
+                    canCheck = running || preview,
+                    loaded = true,
+                    nodeTypes = nodeTypes,
+                )
             }
+            break
+        }
 
-            val mode = if (running) {
-                runCatching { withClash { queryTunnelState().mode } }.getOrNull()
-            } else null
+        // For the next start after the process is gone (D-391). Not an empty list, which a service
+        // that did not answer gives too, nor one sorted by delay: the sort is not kept, and the live
+        // list after a start would reorder the cards.
+        if (profile != null && baseGroups.isNotEmpty() && _state.value.sort == ProxySort.Default) {
+            val groups = baseGroups
+            val shown = _state.value
 
-            // Переключатель Global/Rules виден всегда, пока провайдер не спрятал его заголовком
-            // `ducker-global: off` (D-143). От DIRECT первым в группе GLOBAL, которую ядро
-            // собирает само (F-125), защищает служба.
-            val modeSwitch = running &&
-                runCatching { withProfile { queryActive() } }.getOrNull()?.globalHidden != true
+            withContext(disk) {
+                val text = encodeList(groups, shown)
 
-            // При выключенном туннеле просим службу поднять конфиг в ядре без туннеля:
-            // тогда видны и задержки, и узел можно выбрать осознанно, а не вслепую.
-            val preview = !running &&
-                runCatching { withClash { loadForPreview() } }.getOrDefault(false)
+                if (saved != profile to text.hashCode()) {
+                    saved = profile to text.hashCode()
 
-            // Список у ядра: там задержки и живой выбор. Если ядро поднять не удалось —
-            // читаем группы прямо из файла профиля, без задержек.
-            val live = withChosen(if (running || preview) liveGroups(_state.value.sort) else storedGroups())
-
-            // Свежие значения кладём в хранилище, а показываем свежие поверх прошлых:
-            // экран не должен моргать прочерками, пока идёт новый замер (D-72).
-            val store = DelayStore(context)
-
-            withContext(Dispatchers.IO) {
-                store.merge(live.flatMap { it.proxies }.associate { it.name to it.delay })
-            }
-
-            val known = withContext(Dispatchers.IO) { store.all() }
-            // Off the main thread: 30 groups of 1 000 nodes are 30 000 of them to go through (F-393).
-            val base = withContext(Dispatchers.Default) {
-                live.map { group ->
-                    group.copy(proxies = group.proxies.map {
-                        val shown = DelayStore.shown(it.delay, known[it.name])
-
-                        if (shown == it.delay) it else it.copy(delay = shown)
-                    })
-                }
-            }
-
-            while (true) {
-                val previous = _state.value.groups
-                val stars = favorites
-                val (listed, nodeTypes) = withContext(Dispatchers.Default) {
-                    val listed = withFavorites(base, stars, previous)
-                    listed to listed.indexNodeTypes()
-                }
-                if (stars !== favorites) continue
-
-                baseGroups = base
-
-                autoCheck(context, live, known, canCheck = running || preview)
-
-                _state.update {
-                    it.copy(
-                        groups = listed,
-                        mode = mode,
-                        modeSwitch = modeSwitch,
-                        running = running,
-                        canCheck = running || preview,
-                        loaded = true,
-                        nodeTypes = nodeTypes,
-                    )
-                }
-                break
-            }
-
-            // For the next start after the process is gone (D-391). Not an empty list, which a service
-            // that did not answer gives too, nor one sorted by delay: the sort is not kept, and the live
-            // list after a start would reorder the cards.
-            if (profile != null && baseGroups.isNotEmpty() && _state.value.sort == ProxySort.Default) {
-                val groups = baseGroups
-                val shown = _state.value
-
-                withContext(disk) {
-                    val text = encodeList(groups, shown)
-
-                    if (saved != profile to text.hashCode()) {
-                        saved = profile to text.hashCode()
-
-                        ProxyListStore(context).save(profile, text)
-                    }
+                    ProxyListStore(context).save(profile, text)
                 }
             }
         }
