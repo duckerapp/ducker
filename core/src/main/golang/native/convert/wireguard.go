@@ -154,7 +154,8 @@ func readWireGuard(content string) (iface, peer map[string]string, err error) {
 				return nil, nil, fmt.Errorf("line %d: expected one [Interface] before [Peer]", lineNumber)
 			}
 			iface = make(map[string]string)
-			section, fields = iface, map[string]bool{"privatekey": true, "address": true, "dns": true, "mtu": true}
+			// ListenPort is accepted and dropped: the pinned adapter has no listen port option.
+			section, fields = iface, map[string]bool{"privatekey": true, "address": true, "dns": true, "mtu": true, "listenport": true}
 			continue
 		case "[peer]":
 			if iface == nil || peer != nil {
@@ -182,8 +183,12 @@ func readWireGuard(content string) (iface, peer map[string]string, err error) {
 		if !fields[key] && amneziaKind == 0 {
 			return nil, nil, fmt.Errorf("line %d: unsupported WireGuard or AmneziaWG setting; use a single-peer client file without extra options", lineNumber)
 		}
-		if _, present := section[key]; present {
-			return nil, nil, fmt.Errorf("line %d: duplicate WireGuard setting; keep one value or comma-separated list", lineNumber)
+		if previous, present := section[key]; present {
+			// wg-quick(8) and wg(8) let these lists repeat; wgcf writes one line per address family.
+			if key != "address" && key != "dns" && key != "allowedips" {
+				return nil, nil, fmt.Errorf("line %d: duplicate WireGuard setting; keep one value or comma-separated list", lineNumber)
+			}
+			value = previous + ", " + value
 		}
 		section[key] = value
 	}
@@ -269,25 +274,36 @@ func wireGuardEndpoint(value string) (string, int, error) {
 }
 
 func wireGuardDNS(value string, has4, has6 bool, proxyName string) ([]string, error) {
-	if value == "" {
+	var servers []netip.Addr
+	var otherFamily bool
+	for _, item := range strings.Split(value, ",") {
+		item = strings.TrimSpace(item)
+		addr, err := netip.ParseAddr(item)
 		switch {
-		case has4 && has6:
-			value = "1.0.0.1, 2606:4700:4700::1001"
-		case has4:
-			value = "1.0.0.1"
+		case value == "": // DNS omitted.
+		case err != nil && item != "." && metadata.IsDomainName(item):
+			// wg-quick(8) takes a name as a search domain; the profile's resolver has no search list.
+		case err != nil || !addr.IsGlobalUnicast() || addr.Is4In6() || addr.Zone() != "":
+			return nil, errors.New("[Interface] DNS supports unicast IP addresses and search domains only")
+		case addr.Is4() && !has4 || addr.Is6() && !has6:
+			otherFamily = true // Unreachable through the tunnel; skipped while another server remains.
 		default:
-			value = "2606:4700:4700::1001"
+			servers = append(servers, addr)
 		}
 	}
-	var nameservers []string
-	for _, item := range strings.Split(value, ",") {
-		addr, err := netip.ParseAddr(strings.TrimSpace(item))
-		if err != nil || !addr.IsGlobalUnicast() || addr.Is4In6() || addr.Zone() != "" {
-			return nil, errors.New("[Interface] DNS supports unicast IP addresses only; DNS search domains are unsupported")
-		}
-		if addr.Is4() && !has4 || addr.Is6() && !has6 {
+	if len(servers) == 0 {
+		if otherFamily {
 			return nil, errors.New("[Interface] DNS needs a tunnel Address of the same IP family")
 		}
+		if has4 {
+			servers = append(servers, netip.MustParseAddr("1.0.0.1"))
+		}
+		if has6 {
+			servers = append(servers, netip.MustParseAddr("2606:4700:4700::1001"))
+		}
+	}
+	nameservers := make([]string, 0, len(servers))
+	for _, addr := range servers {
 		nameservers = append(nameservers, "udp://"+net.JoinHostPort(addr.String(), "53")+"#"+proxyName)
 	}
 	return nameservers, nil

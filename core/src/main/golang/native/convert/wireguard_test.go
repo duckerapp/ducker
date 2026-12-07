@@ -138,6 +138,63 @@ func TestWireGuardSingleFamily(t *testing.T) {
 	}
 }
 
+// wg-quick files that the importer accepts without changing their meaning: repeated lists
+// (wgcf writes one line per family), ListenPort, search domains and DNS of a missing family.
+func TestWireGuardAcceptsWgQuickVariants(t *testing.T) {
+	_, private, public, _ := wireGuardFixture()
+	for _, tc := range []struct {
+		name, iface, allowed, ip, ipv6 string
+		wantAllowed                    []any
+		dns                            []string
+	}{
+		{
+			"wgcf repeats", "Address = 172.16.0.2/32\nAddress = 2001:db8:1::2/128\nDNS = 192.0.2.53\nDNS = 2001:db8:1::53\nMTU = 1280\nListenPort = 51820",
+			"AllowedIPs = 0.0.0.0/0\nAllowedIPs = ::/0", "172.16.0.2/32", "2001:db8:1::2/128",
+			[]any{"0.0.0.0/0", "::/0"}, []string{"192.0.2.53:53", "[2001:db8:1::53]:53"},
+		},
+		{
+			"search domain only", "Address = 192.0.2.7/24, 2001:db8:1::7/64\nDNS = corp.example",
+			"AllowedIPs = 0.0.0.0/0, ::/0", "192.0.2.7/24", "2001:db8:1::7/64",
+			[]any{"0.0.0.0/0", "::/0"}, []string{"1.0.0.1:53", "[2606:4700:4700::1001]:53"},
+		},
+		{
+			"search domain skipped", "Address = 192.0.2.7/24, 2001:db8:1::7/64\nDNS = corp.example, 192.0.2.53",
+			"AllowedIPs = 0.0.0.0/0, ::/0", "192.0.2.7/24", "2001:db8:1::7/64",
+			[]any{"0.0.0.0/0", "::/0"}, []string{"192.0.2.53:53"},
+		},
+		{
+			"DNS of a missing family skipped", "Address = 192.0.2.7/24\nDNS = 2001:db8:1::53, 192.0.2.53",
+			"AllowedIPs = 0.0.0.0/0", "192.0.2.7/24", "",
+			[]any{"0.0.0.0/0"}, []string{"192.0.2.53:53"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf("[Interface]\nPrivateKey = %s\n%s\n\n[Peer]\nPublicKey = %s\n%s\nEndpoint = peer.example:2408\n", private, tc.iface, public, tc.allowed)
+			out, err := ConvertWireGuard(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := config.UnmarshalRawConfig([]byte(out))
+			if err != nil {
+				t.Fatal(err)
+			}
+			proxy := raw.Proxy[0]
+			ip, _ := proxy["ip"].(string)
+			ipv6, _ := proxy["ipv6"].(string)
+			peer := proxy["peers"].([]any)[0].(map[string]any)
+			if ip != tc.ip || ipv6 != tc.ipv6 || !reflect.DeepEqual(peer["allowed-ips"], tc.wantAllowed) {
+				t.Fatalf("addresses %q %q or routes %v differ from the source", ip, ipv6, peer["allowed-ips"])
+			}
+			if strings.Contains(out, "51820") {
+				t.Fatal("ListenPort reached the profile")
+			}
+			cfg := parseCore(t, out)
+			defer cfg.Proxies["WireGuard"].Close()
+			assertWireGuardDNS(t, cfg, "WireGuard", tc.dns...)
+		})
+	}
+}
+
 func assertWireGuardDNS(t *testing.T, cfg *config.Config, proxyName string, addresses ...string) {
 	t.Helper()
 	resolver := cfg.DNS
@@ -178,12 +235,14 @@ func TestWireGuardRejectsUnsupportedAndMalformedFiles(t *testing.T) {
 		{"selective route", "0.0.0.0/0", "192.0.2.0/24", "selective routes"},
 		{"missing family route", "::/0, ", "", "default route for each address family"},
 		{"noncanonical default", "0.0.0.0/0", "192.0.2.1/0", "default routes"},
-		{"DNS search domain", "192.0.2.53", marker + ".example", "DNS search domains"},
-		{"DNS family unavailable", "192.0.2.7/24, ", "", "DNS needs a tunnel Address"},
+		{"DNS neither address nor domain", "192.0.2.53", marker + ":53", "DNS supports unicast IP addresses and search domains"},
+		{"DNS family unavailable", "Address = 192.0.2.7/24, 2001:db8:1::7/64\nDNS = 192.0.2.53, 2001:db8:1::53", "Address = 2001:db8:1::7/64\nDNS = 192.0.2.53", "DNS needs a tunnel Address"},
 		{"low IPv6 MTU", "1380", "1200", "MTU"},
 		{"invalid keepalive", "= 25", "= -1", "PersistentKeepalive"},
 		{"unsupported table", "MTU = 1380", "Table = " + marker, "unsupported WireGuard or AmneziaWG setting"},
 		{"unsupported hook", "MTU = 1380", "PostUp = " + marker, "unsupported WireGuard or AmneziaWG setting"},
+		{"unsupported fwmark", "MTU = 1380", "FwMark = " + marker, "unsupported WireGuard or AmneziaWG setting"},
+		{"unsupported save", "MTU = 1380", "SaveConfig = " + marker, "unsupported WireGuard or AmneziaWG setting"},
 		{"unknown field", "MTU = 1380", marker + " = " + private, "unsupported WireGuard or AmneziaWG setting"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
