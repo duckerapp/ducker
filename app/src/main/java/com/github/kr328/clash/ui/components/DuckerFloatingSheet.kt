@@ -93,7 +93,7 @@ internal class FloatingSheetExpansion {
 
 private val FloatingSheetGap = 12.dp
 
-private fun Density.safeBottom(bars: WindowInsets, ime: WindowInsets) =
+internal fun Density.safeBottom(bars: WindowInsets, ime: WindowInsets) =
     (bars.getBottom(this) - ime.getBottom(this)).coerceAtLeast(0)
 
 internal fun Modifier.floatingSheetSurface(

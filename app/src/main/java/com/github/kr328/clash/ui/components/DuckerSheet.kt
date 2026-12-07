@@ -64,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -636,7 +635,7 @@ internal fun DuckerSheet(
                     .then(
                         when {
                             floating -> Modifier.padding(top = 8.dp).imePadding().then(
-                                if (expansion == null) Modifier.navigationBarsPadding().clipToBounds()
+                                if (expansion == null) Modifier.navigationBarsPadding()
                                 else Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
                             )
                             tv -> Modifier.padding(top = TV_TOP)
@@ -680,7 +679,14 @@ internal fun DuckerSheet(
                             }
                         }
                         .then(
-                            if (floating) Modifier.graphicsLayer { translationY = offset.coerceAtMost(height) }
+                            if (floating) Modifier.graphicsLayer {
+                                // A compact sheet stands above the navigation bar, and its own height left the bar's
+                                // strip showing its top, once cut off by a clip at the bar (D-649): the whole path
+                                // stretches by the strip, so it leaves past the screen's edge.
+                                val shift = offset.coerceAtMost(height)
+                                val below = if (expansion == null && height > 0f) safeBottom(bars, ime) else 0
+                                translationY = shift + shift / height.coerceAtLeast(1f) * below
+                            }
                             else Modifier.offset { IntOffset(0, (offset.coerceAtMost(height) + lag() - lift.value).roundToInt()) },
                         )
                         .then(if (floating) Modifier.floatingSheetFrame(bars, ime, expansion) else Modifier)
