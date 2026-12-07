@@ -102,6 +102,7 @@ class ConfigurationModule(
                 // Режим, выбранный кнопкой на «Прокси», — выбор для этой подписки: при
                 // обновлении он остаётся, а у другой подписки действует её `mode` (D-143).
                 // Another configuration template of the same subscription is another config as well (D-493).
+                // `ducker-global: off` forbids changing the mode, so the config's `mode` applies (D-143 amendment).
                 val switched = current != loaded || provider.template != loadedTemplate
 
                 // `ducker-local-proxy: off` — провайдер просит туннель без входов локального
@@ -119,7 +120,7 @@ class ConfigurationModule(
                     listeners = if (provider.localProxyOff) emptyList() else null,
                     allowLan = null,
                     dns = dns.copy(listen = if (provider.localProxyOff) "" else null),
-                    mode = if (switched) null else mode,
+                    mode = if (switched || provider.globalHidden) null else mode,
                 )
 
                 configLoadLock.withLock {
