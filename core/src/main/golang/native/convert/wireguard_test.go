@@ -2,12 +2,15 @@ package convert
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"fmt"
+	"net"
 	"net/netip"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
@@ -195,6 +198,54 @@ func TestWireGuardAcceptsWgQuickVariants(t *testing.T) {
 	}
 }
 
+func TestWireGuardSendsReserved(t *testing.T) {
+	source, _, _, _ := wireGuardFixture()
+	for _, tc := range []struct{ name, iface, peer string }{
+		{"interface bytes", "Reserved = 83, 128, 39", ""},
+		{"peer brackets", "", "Reserved = [83,128,39]"},
+		{"peer client_id", "", "Reserved = U4An"},
+		{"interface client_id", "reserved = U4An", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			peer, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer peer.Close()
+			out, err := ConvertWireGuard(strings.NewReplacer(
+				"MTU = 1380", "MTU = 1380\n"+tc.iface,
+				"PersistentKeepalive = 25", "PersistentKeepalive = off\n"+tc.peer,
+				"[2001:db8:2::1]:51820", peer.LocalAddr().String(),
+			).Replace(source))
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := parseCore(t, out)
+			proxy := cfg.Proxies["WireGuard"]
+			defer proxy.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			socket, err := proxy.ListenPacketContext(ctx, &C.Metadata{NetWork: C.UDP, DstIP: netip.MustParseAddr("192.0.2.53"), DstPort: 53})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer socket.Close()
+			if _, err := socket.WriteTo([]byte{0}, &net.UDPAddr{IP: net.IPv4(192, 0, 2, 53), Port: 53}); err != nil {
+				t.Fatal(err)
+			}
+			buf := make([]byte, 2048)
+			peer.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, _, err := peer.ReadFrom(buf)
+			if err != nil {
+				t.Fatalf("no handshake initiation reached the peer: %v", err)
+			}
+			if n != 148 || !bytes.Equal(buf[:4], []byte{1, 83, 128, 39}) {
+				t.Fatalf("initiation of %d bytes starts with %v, want 148 bytes starting with [1 83 128 39]", n, buf[:4])
+			}
+		})
+	}
+}
+
 func assertWireGuardDNS(t *testing.T, cfg *config.Config, proxyName string, addresses ...string) {
 	t.Helper()
 	resolver := cfg.DNS
@@ -239,6 +290,13 @@ func TestWireGuardRejectsUnsupportedAndMalformedFiles(t *testing.T) {
 		{"DNS family unavailable", "Address = 192.0.2.7/24, 2001:db8:1::7/64\nDNS = 192.0.2.53, 2001:db8:1::53", "Address = 2001:db8:1::7/64\nDNS = 192.0.2.53", "DNS needs a tunnel Address"},
 		{"low IPv6 MTU", "1380", "1200", "MTU"},
 		{"invalid keepalive", "= 25", "= -1", "PersistentKeepalive"},
+		{"reserved two bytes", "MTU = 1380", "MTU = 1380\nReserved = 1, 2", "Reserved must be three bytes"},
+		{"reserved over 255", "= 25", "= 25\nReserved = 1, 2, 256", "Reserved must be three bytes"},
+		{"reserved negative", "= 25", "= 25\nReserved = -1, 2, 3", "Reserved must be three bytes"},
+		{"reserved open bracket", "= 25", "= 25\nReserved = [1, 2, 3", "Reserved must be three bytes"},
+		{"reserved long client_id", "= 25", "= 25\nReserved = AQIDBA==", "Reserved must be three bytes"},
+		{"reserved not base64", "= 25", "= 25\nReserved = " + marker, "Reserved must be three bytes"},
+		{"reserved twice", "MTU = 1380\n\n[Peer]", "MTU = 1380\nReserved = 1, 2, 3\n\n[Peer]\nReserved = AQID", "Reserved must appear once"},
 		{"unsupported table", "MTU = 1380", "Table = " + marker, "unsupported WireGuard or AmneziaWG setting"},
 		{"unsupported hook", "MTU = 1380", "PostUp = " + marker, "unsupported WireGuard or AmneziaWG setting"},
 		{"unsupported fwmark", "MTU = 1380", "FwMark = " + marker, "unsupported WireGuard or AmneziaWG setting"},

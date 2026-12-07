@@ -60,6 +60,13 @@ func ConvertWireGuard(content string) (string, error) {
 	if key := peer["presharedkey"]; key != "" {
 		peerOption["pre-shared-key"] = key
 	}
+	reserved, err := wireGuardReserved(iface["reserved"], peer["reserved"])
+	if err != nil {
+		return "", err
+	}
+	if reserved != nil {
+		peerOption["reserved"] = reserved
+	}
 	proxy := map[string]any{
 		"type": "wireguard", "private-key": iface["privatekey"],
 		"server": server, "port": port,
@@ -91,6 +98,10 @@ func ConvertWireGuard(content string) (string, error) {
 		return "", err
 	}
 	name := wireGuardName
+	if amnezia != nil && reserved != nil {
+		// The adapter stops writing reserved bytes for AmneziaWG (SetParseReserved(false)).
+		return "", errors.New("Reserved is a WARP setting and cannot be combined with AmneziaWG settings")
+	}
 	if amnezia != nil {
 		name = "AmneziaWG"
 		proxy["amnezia-wg-option"] = amnezia
@@ -155,7 +166,7 @@ func readWireGuard(content string) (iface, peer map[string]string, err error) {
 			}
 			iface = make(map[string]string)
 			// ListenPort is accepted and dropped: the pinned adapter has no listen port option.
-			section, fields = iface, map[string]bool{"privatekey": true, "address": true, "dns": true, "mtu": true, "listenport": true}
+			section, fields = iface, map[string]bool{"privatekey": true, "address": true, "dns": true, "mtu": true, "listenport": true, "reserved": true}
 			continue
 		case "[peer]":
 			if iface == nil || peer != nil {
@@ -164,6 +175,7 @@ func readWireGuard(content string) (iface, peer map[string]string, err error) {
 			peer = make(map[string]string)
 			section, fields = peer, map[string]bool{
 				"publickey": true, "presharedkey": true, "allowedips": true, "endpoint": true, "persistentkeepalive": true,
+				"reserved": true,
 			}
 			continue
 		}
@@ -204,6 +216,47 @@ func wireGuardKey(value string, allowZero bool) bool {
 	}
 	decoded, err := base64.StdEncoding.Strict().DecodeString(value)
 	return err == nil && len(decoded) == 32 && (allowZero || [32]byte(decoded) != [32]byte{})
+}
+
+// wireGuardReserved reads the WARP client id that WARP clients put in either section: three
+// decimal bytes, optionally in brackets, or the account's base64 client_id.
+func wireGuardReserved(inInterface, inPeer string) ([]int, error) {
+	value := inInterface
+	if inPeer != "" {
+		if value != "" {
+			return nil, errors.New("Reserved must appear once, in [Interface] or [Peer]")
+		}
+		value = inPeer
+	}
+	if value == "" {
+		return nil, nil
+	}
+	invalid := errors.New("Reserved must be three bytes from 0 to 255 (1, 2, 3) or a 4-character base64 client_id")
+	if !strings.Contains(value, ",") {
+		decoded, err := base64.StdEncoding.Strict().DecodeString(value)
+		if err != nil || len(decoded) != 3 {
+			return nil, invalid
+		}
+		return []int{int(decoded[0]), int(decoded[1]), int(decoded[2])}, nil
+	}
+	if inner, bracketed := strings.CutPrefix(value, "["); bracketed {
+		if value, bracketed = strings.CutSuffix(inner, "]"); !bracketed {
+			return nil, invalid
+		}
+	}
+	items := strings.Split(value, ",")
+	if len(items) != 3 {
+		return nil, invalid
+	}
+	reserved := make([]int, 3)
+	for i, item := range items {
+		number, err := strconv.ParseUint(strings.TrimSpace(item), 10, 8)
+		if err != nil {
+			return nil, invalid
+		}
+		reserved[i] = int(number)
+	}
+	return reserved, nil
 }
 
 func wireGuardAddresses(value string) (map[string]string, error) {

@@ -166,6 +166,7 @@ func TestAmneziaWGRejectsUnsupportedOptions(t *testing.T) {
 	const paddings = "S1=12\nS2=12\nS3=12\nS4=12\n"
 	headerKey := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("x", 32)))
 	for _, tc := range []struct{ name, settings, message string }{
+		{"WARP reserved", "Jc=4\nJmin=8\nJmax=80\nReserved=1, 2, 3", "cannot be combined with AmneziaWG"},
 		{"unknown option", "Jc=4\n" + marker + "=" + private, "unsupported WireGuard or AmneziaWG setting"},
 		{"duplicate", "H1=100\nh1=" + marker, "duplicate"},
 		{"unknown version", "Version=4\nI1=<t>", "unsupported WireGuard or AmneziaWG setting"},
