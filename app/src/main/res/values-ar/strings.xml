@@ -359,6 +359,7 @@
     <string name="edit">تعديل</string>
     <string name="save">حفظ</string>
     <string name="external_started">تم تشغيل ducker</string>
+    <string name="vpn_start_refused">لم يسمح الهاتف بتشغيل VPN. حاول مرة أخرى.</string>
     <string name="external_stopped">تم إيقاف ducker</string>
     <string name="external_vpn_denied">تعذّر تشغيل VPN: لم يُمنح الإذن</string>
     <string name="subscription_http_warning">رابط http://\u200E غير مشفّر: يمكن قراءة الاشتراك أو تغييره أثناء النقل. لا يُرسل معرّف الجهاز عبره. اطلب من مزوّد الخدمة رابطًا يبدأ بـ https://\u200E</string>

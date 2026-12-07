@@ -349,6 +349,7 @@
     <string name="edit">编辑</string>
     <string name="save">保存</string>
     <string name="external_started">ducker 已启动</string>
+    <string name="vpn_start_refused">手机没有允许开启 VPN。请重试。</string>
     <string name="external_stopped">ducker 已停止</string>
     <string name="external_vpn_denied">无法启动 VPN：未授予权限</string>
     <string name="subscription_http_warning">此 http:// 链接未加密，订阅内容在传输途中可能被窃取或篡改，因此不会通过它发送你的设备 ID。请向服务商索要以 https:// 开头的链接</string>

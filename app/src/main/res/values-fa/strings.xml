@@ -352,6 +352,7 @@
     <string name="edit">ویرایش</string>
     <string name="save">ذخیره</string>
     <string name="external_started">ducker شروع به کار کرد</string>
+    <string name="vpn_start_refused">گوشی اجازه روشن شدن VPN را نداد. دوباره امتحان کنید.</string>
     <string name="external_stopped">ducker متوقف شد</string>
     <string name="external_vpn_denied">راه‌اندازی VPN ممکن نشد: مجوز داده نشده است</string>
     <string name="subscription_http_warning">این لینک http://\u200E رمزگذاری نشده است: اشتراک ممکن است در مسیر خوانده یا دستکاری شود. شناسه دستگاه شما از طریق آن فرستاده نمی‌شود. از ارائه‌دهنده خود لینکی بخواهید که با https://\u200E شروع شود</string>

@@ -373,6 +373,7 @@
     <string name="save">Сохранить</string>
     <!-- Внешнее управление и аварийные экраны (этап 8.3) -->
     <string name="external_started">ducker запущен</string>
+    <string name="vpn_start_refused">Телефон не дал включить VPN. Попробуйте ещё раз.</string>
     <string name="external_stopped">ducker остановлен</string>
     <string name="external_vpn_denied">Не удалось включить VPN: нет разрешения</string>
     <string name="subscription_http_warning">Ссылка http:// не шифруется: подписку по пути можно прочитать или подменить. Идентификатор устройства по ней не отправляется. Попросите у провайдера ссылку, которая начинается с https://</string>

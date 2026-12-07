@@ -354,6 +354,7 @@
     <string name="edit">Modifier</string>
     <string name="save">Enregistrer</string>
     <string name="external_started">ducker démarré</string>
+    <string name="vpn_start_refused">Le téléphone n’a pas laissé le VPN s’activer. Réessayez.</string>
     <string name="external_stopped">ducker arrêté</string>
     <string name="external_vpn_denied">Impossible de lancer le VPN : autorisation refusée</string>
     <string name="subscription_http_warning">Ce lien http:// n’est pas chiffré : l’abonnement peut être lu ou modifié pendant le transfert. L’identifiant de votre appareil n’est pas envoyé via ce lien. Demandez à votre fournisseur un lien commençant par https://</string>

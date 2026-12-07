@@ -61,6 +61,7 @@ abstract class ControlActivity : Activity() {
                 startActivity(HomeActivity::class.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             ServiceStart.Busy -> Log.w("External start refused: backup operation in progress")
+            ServiceStart.Rejected -> toast(R.string.vpn_start_refused)
             ServiceStart.Started -> toast(R.string.external_started)
         }
     }

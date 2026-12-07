@@ -431,7 +431,11 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            if (startClashService() == ServiceStart.Busy) backupBusy()
+            when (startClashService()) {
+                ServiceStart.Busy -> backupBusy()
+                ServiceStart.Rejected -> startRefused()
+                else -> Unit
+            }
         } else {
             // В разрешении отказали — кнопку надо отпустить, иначе она останется
             // не нажимаемой до истечения таймаута.
@@ -2625,6 +2629,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
             when (val start = startClashService()) {
                 is ServiceStart.NeedsVpn -> askVpn(start.request)
                 ServiceStart.Busy -> backupBusy()
+                ServiceStart.Rejected -> startRefused()
                 ServiceStart.Started -> Unit
             }
         }
@@ -2634,6 +2639,12 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
     private fun backupBusy() {
         viewModel.cancelToggling()
         Toast.makeText(this, R.string.backup_vpn_busy, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Android refused the start: no service will report back, so release the power button here. */
+    private fun startRefused() {
+        viewModel.cancelToggling()
+        Toast.makeText(this, R.string.vpn_start_refused, Toast.LENGTH_LONG).show()
     }
 
     /**
@@ -2798,6 +2809,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
             when (val start = startClashService()) {
                 is ServiceStart.NeedsVpn -> vpnPermission.launch(start.request)
                 ServiceStart.Busy -> backupBusy()
+                ServiceStart.Rejected -> startRefused()
                 ServiceStart.Started -> Unit
             }
         }

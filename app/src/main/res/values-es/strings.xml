@@ -353,6 +353,7 @@
     <string name="edit">Editar</string>
     <string name="save">Guardar</string>
     <string name="external_started">ducker iniciado</string>
+    <string name="vpn_start_refused">El teléfono no dejó activar la VPN. Inténtalo de nuevo.</string>
     <string name="external_stopped">ducker detenido</string>
     <string name="external_vpn_denied">No se pudo iniciar la VPN: no se concedió el permiso</string>
     <string name="subscription_http_warning">Este enlace http:// no está cifrado: la suscripción puede leerse o modificarse durante el envío. No se envía tu ID de dispositivo por este enlace. Pide al proveedor uno que empiece por https://</string>

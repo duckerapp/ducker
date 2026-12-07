@@ -16,6 +16,8 @@ sealed interface ServiceStart {
     data object Started : ServiceStart
     /** A backup operation holds the service: nothing was asked of it (D-661). */
     data object Busy : ServiceStart
+    /** Android refused to start the service from the background; the wrapper logged why. */
+    data object Rejected : ServiceStart
     class NeedsVpn(val request: Intent) : ServiceStart
 }
 
@@ -32,9 +34,7 @@ fun Context.startClashService(): ServiceStart {
         return ServiceStart.Busy
     }
 
-    startForegroundServiceCompat(TunService::class.intent)
-
-    return ServiceStart.Started
+    return if (startForegroundServiceCompat(TunService::class.intent)) ServiceStart.Started else ServiceStart.Rejected
 }
 
 /** False when a backup operation holds the service and the stop was not sent (D-661). */

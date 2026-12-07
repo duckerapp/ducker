@@ -349,6 +349,7 @@
     <string name="edit">Edit</string>
     <string name="save">Simpan</string>
     <string name="external_started">ducker dimulai</string>
+    <string name="vpn_start_refused">Ponsel tidak mengizinkan VPN menyala. Coba lagi.</string>
     <string name="external_stopped">ducker dihentikan</string>
     <string name="external_vpn_denied">Tidak dapat memulai VPN: izin belum diberikan</string>
     <string name="subscription_http_warning">Tautan http:// ini tidak terenkripsi: isi langganan dapat dibaca atau diubah selama pengiriman. ID perangkat Anda tidak dikirim melalui tautan ini. Minta tautan yang diawali https:// kepada penyedia</string>

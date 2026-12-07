@@ -381,6 +381,7 @@
     <string name="save">Save</string>
     <!-- External control and failure screens (stage 8.3) -->
     <string name="external_started">ducker started</string>
+    <string name="vpn_start_refused">Your phone didn’t let the VPN turn on. Try again.</string>
     <string name="external_stopped">ducker stopped</string>
     <string name="external_vpn_denied">Couldn\'t start the VPN: permission not granted</string>
     <string name="subscription_http_warning">This http:// link isn’t encrypted: the subscription can be read or changed on the way. Your device ID isn’t sent over it. Ask your provider for a link that starts with https://</string>

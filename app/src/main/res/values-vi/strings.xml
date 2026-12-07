@@ -349,6 +349,7 @@
     <string name="edit">Sửa</string>
     <string name="save">Lưu</string>
     <string name="external_started">Đã khởi động ducker</string>
+    <string name="vpn_start_refused">Điện thoại không cho bật VPN. Hãy thử lại.</string>
     <string name="external_stopped">Đã dừng ducker</string>
     <string name="external_vpn_denied">Không thể khởi động VPN: chưa được cấp quyền</string>
     <string name="subscription_http_warning">Liên kết http:// này không được mã hóa: nội dung gói đăng ký có thể bị đọc hoặc thay đổi trên đường truyền. ID thiết bị không được gửi qua liên kết này. Hãy xin nhà cung cấp liên kết bắt đầu bằng https://</string>

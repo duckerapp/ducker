@@ -41,6 +41,8 @@ class TileService : TileService() {
                 when (startClashService()) {
                     is ServiceStart.NeedsVpn -> openApp()
                     ServiceStart.Busy -> backupBusy()
+                    // No service will report back: drop «Подключение…».
+                    ServiceStart.Rejected -> updateTile()
                     ServiceStart.Started -> Unit
                 }
             }

@@ -351,6 +351,7 @@
     <string name="edit">Düzenle</string>
     <string name="save">Kaydet</string>
     <string name="external_started">ducker başlatıldı</string>
+    <string name="vpn_start_refused">Telefon VPN’in açılmasına izin vermedi. Tekrar deneyin.</string>
     <string name="external_stopped">ducker durduruldu</string>
     <string name="external_vpn_denied">VPN başlatılamadı: izin verilmedi</string>
     <string name="subscription_http_warning">Bu http:// bağlantısı şifrelenmez: abonelik aktarım sırasında okunabilir veya değiştirilebilir. Cihaz kimliğiniz bu bağlantı üzerinden gönderilmez. Sağlayıcınızdan https:// ile başlayan bir bağlantı isteyin</string>
