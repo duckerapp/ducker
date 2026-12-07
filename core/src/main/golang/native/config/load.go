@@ -16,6 +16,7 @@ import (
 
 	"cfa/native/app"
 	"cfa/native/redact"
+	"cfa/native/tunnel"
 
 	"github.com/metacubex/bbolt"
 	"github.com/metacubex/mihomo/common/yaml"
@@ -263,6 +264,25 @@ var parseLock sync.Mutex
 
 var errReset = errors.New("a reset came during the load, the config is not applied")
 
+// applyConfig applies cfg and closes the replaced config's WireGuard and AmneziaWG nodes (F-818). The core
+// leaves a replaced node to garbage collection, a minute or more, and a WireGuard node keeps its session and
+// keepalive until then with its successor's private key: the peer serves one of the two, and their packets
+// keep taking the session from each other. The replaced node's connections cannot outlive that anyway.
+func applyConfig(cfg *config.Config) {
+	replaced := tunnel.WireGuardNodes()
+	hub.ApplyConfig(cfg)
+	current := tunnel.WireGuardNodes()
+	for _, node := range replaced {
+		kept := false
+		for _, c := range current {
+			kept = kept || c == node
+		}
+		if !kept {
+			_ = node.Close()
+		}
+	}
+}
+
 func applyUnlessReset(generation uint64, apply func() error) error {
 	applyLock.Lock()
 	defer applyLock.Unlock()
@@ -299,7 +319,7 @@ func Load(path string) error {
 	}
 
 	if err := applyUnlessReset(generation, func() error {
-		hub.ApplyConfig(cfg)
+		applyConfig(cfg)
 		return nil
 	}); err != nil {
 		log.Warnln("Load %s: %s", path, errReset.Error())
@@ -361,7 +381,7 @@ func (p *PreparedLoad) Apply() error {
 			}
 			p.config.Profile.StoreFakeIP = true
 		}
-		hub.ApplyConfig(p.config)
+		applyConfig(p.config)
 		app.ApplySubtitlePattern(p.raw.ClashForAndroid.UiSubtitlePattern)
 		return nil
 	})
@@ -377,5 +397,5 @@ func LoadDefault() {
 	defer applyLock.Unlock()
 
 	resets.Add(1)
-	hub.ApplyConfig(cfg)
+	applyConfig(cfg)
 }

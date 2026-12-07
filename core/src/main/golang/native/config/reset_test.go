@@ -5,15 +5,18 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
@@ -78,4 +81,50 @@ func TestResetDuringLoadWins(t *testing.T) {
 		t.Fatalf("no reset came during a parse in 10 rounds (a load takes %s)", took)
 	}
 	t.Logf("%d of 10 loads voided by the reset (a load takes %s)", voided, took)
+}
+
+// A load closes the replaced config's WireGuard nodes, and a reset the last ones (F-818): until garbage
+// collection a replaced node would keep its session and keepalive with its successor's private key.
+func TestLoadClosesReplacedWireGuard(t *testing.T) {
+	ClearOverride(OverrideSlotSession)
+
+	profile := newProfile(t, "")
+	config := "proxies:\n  - {name: wg, type: wireguard, server: 127.0.0.1, port: 51820, ip: 10.0.0.2, " +
+		"private-key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=, public-key: ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0A=}\n" +
+		"rules:\n  - MATCH,wg\n"
+	if err := os.WriteFile(filepath.Join(profile, "config.yaml"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	node := func() C.ProxyAdapter {
+		load(t, profile)
+		p, ok := tunnel.Proxies()["wg"]
+		if !ok {
+			t.Fatal("no WireGuard node in the core")
+		}
+		return p.Adapter()
+	}
+	// A closed node fails its first dial with its own cancellation; an open one waits for the absent peer.
+	closed := func(node C.ProxyAdapter) bool {
+		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		defer cancel()
+		_, err := node.DialContext(ctx, &C.Metadata{NetWork: C.TCP, DstIP: netip.MustParseAddr("10.0.0.1"), DstPort: 80})
+		return errors.Is(err, context.Canceled)
+	}
+
+	replaced, current := node(), node()
+	if replaced == current {
+		t.Fatal("the reload kept the node")
+	}
+	if !closed(replaced) {
+		t.Fatal("the replaced node is still open")
+	}
+	if closed(current) {
+		t.Fatal("the reload closed the current node")
+	}
+
+	last := node()
+	LoadDefault()
+	if !closed(last) {
+		t.Fatal("the reset left the last node open")
+	}
 }

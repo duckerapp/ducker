@@ -188,17 +188,24 @@ func HealthCheckAuto() {
 // Сколько ядро отдаёт прошлый результат проверки группы из кэша — секунду — и запас.
 const recheckAfter = 1100 * time.Millisecond
 
-// RestartWireGuard restarts the WireGuard and AmneziaWG nodes of the current config on the current
-// network (F-818). The providers hold each node once: the profile's own `proxies` sit in `default`.
-// A replaced config's nodes stay alive until garbage collection with the same keys and are not here.
-func RestartWireGuard() {
-	var adapters []C.ProxyAdapter
+// WireGuardNodes lists the current config's WireGuard and AmneziaWG nodes. The providers hold each node
+// once: the profile's own `proxies` sit in `default`, and groups are not in them.
+func WireGuardNodes() []C.ProxyAdapter {
+	var nodes []C.ProxyAdapter
 	for _, pd := range tunnel.Providers() {
 		for _, p := range pd.Proxies() {
-			adapters = append(adapters, p.Adapter())
+			if p.Type() == C.WireGuard {
+				nodes = append(nodes, p.Adapter())
+			}
 		}
 	}
-	outbound.RebindWireGuard(adapters...)
+	return nodes
+}
+
+// RestartWireGuard restarts the current config's WireGuard and AmneziaWG nodes on the current network
+// (F-818). A replaced config's nodes are closed by the load that replaced them (config/load.go).
+func RestartWireGuard() {
+	outbound.RebindWireGuard(WireGuardNodes()...)
 }
 
 func HealthCheckAll() {
