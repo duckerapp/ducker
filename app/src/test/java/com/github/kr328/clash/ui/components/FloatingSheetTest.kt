@@ -69,13 +69,15 @@ class FloatingSheetTest {
             val modifier = Modifier.floatingSheetFrame(bars, WindowInsets(bottom = keyboard), expansion = null)
             // The viewport has already consumed imePadding and the remaining navigation inset.
             val available = 520 - maxOf(24, keyboard)
+            // D-670: the sheet stands max(keyboard + 12, bar) above the screen's edge.
+            val gap = maxOf(keyboard + 12, 24) - maxOf(24, keyboard)
             for (preferredHeight in listOf(170, 215, 484, 580)) {
                 val result = modifier.measure(Constraints(maxWidth = 360, maxHeight = available)) { constraints ->
                     assertEquals(336, constraints.maxWidth)
-                    assertEquals(available - 12, constraints.maxHeight)
+                    assertEquals(available - gap, constraints.maxHeight)
                     IntSize(constraints.maxWidth, constraints.constrainHeight(preferredHeight))
                 }
-                assertEquals(minOf(preferredHeight + 12, available), result.height)
+                assertEquals(minOf(preferredHeight + gap, available), result.height)
             }
         }
     }
