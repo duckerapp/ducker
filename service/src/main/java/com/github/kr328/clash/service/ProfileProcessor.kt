@@ -15,6 +15,7 @@ import com.github.kr328.clash.service.data.Pending
 import com.github.kr328.clash.service.data.PendingDao
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.remote.IFetchObserver
+import com.github.kr328.clash.service.remote.NativeFile
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.AgeKeys
 import com.github.kr328.clash.service.util.Failure
@@ -120,7 +121,14 @@ object ProfileProcessor {
         val supportUrl: String,
     ) : Exception(Failure.HWID + reason)
 
-    suspend fun apply(context: Context, uuid: UUID, callback: IFetchObserver? = null, wireGuard: Boolean = false) {
+    suspend fun apply(
+        context: Context,
+        uuid: UUID,
+        callback: IFetchObserver? = null,
+        native: NativeFile? = null,
+        username: String = "",
+        password: String = "",
+    ) {
         withContext(NonCancellable) {
             withProcessingLock(context) {
                 val snapshot = profileLock.withLock {
@@ -128,7 +136,7 @@ object ProfileProcessor {
                         PendingDao().queryByUUID(uuid) ?: throw IllegalArgumentException("profile $uuid not found")
 
                     pending.enforceFieldValid()
-                    if (wireGuard) check(pending.type == Profile.Type.File && pending.source.isEmpty() && !ImportedDao().exists(uuid))
+                    if (native != null) check(pending.type == Profile.Type.File && pending.source.isEmpty() && !ImportedDao().exists(uuid))
 
                     context.processingDir.deleteRecursively()
                     context.processingDir.mkdirs()
@@ -139,9 +147,16 @@ object ProfileProcessor {
                     pending
                 }
 
-                if (wireGuard) {
+                if (native != null) {
                     val config = context.processingDir.resolve("config.yaml")
-                    config.writeText(Clash.convertWireGuard(config.readText()))
+                    val text = config.readText()
+                    // A refusal names only fixed labels and line numbers; Failure.OPENVPN_CREDENTIALS reaches the add sheet as is.
+                    config.writeText(
+                        when (native) {
+                            NativeFile.WireGuard -> Clash.convertWireGuard(text)
+                            NativeFile.OpenVPN -> Clash.convertOpenVPN(text, username, password)
+                        },
+                    )
                 }
 
                 AgeKeys.apply()
@@ -160,7 +175,11 @@ object ProfileProcessor {
                     else fetchProfile(context, snapshot.source, force, callback, brokenConfigAllowed(context, snapshot.uuid, snapshot.type), templateOf(chosen))
                 } catch (e: ClashException) {
                     // Validation errors from the YAML parser can quote the generated config.
-                    if (wireGuard) throw ClashException("Could not validate the generated WireGuard or AmneziaWG configuration")
+                    when (native) {
+                        NativeFile.WireGuard -> throw ClashException("Could not validate the generated WireGuard or AmneziaWG configuration")
+                        NativeFile.OpenVPN -> throw ClashException("Could not validate the generated OpenVPN configuration")
+                        null -> {}
+                    }
                     throw e
                 }
 

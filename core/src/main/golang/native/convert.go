@@ -58,3 +58,17 @@ func convertWireGuard(content C.c_string) *C.char {
 
 	return marshalJson(convertResult{Yaml: out})
 }
+
+// convertOpenVPN: the app matches convert.ErrOpenVPNCredentials' text to ask for the username
+// and password (Failure.OPENVPN_CREDENTIALS).
+//
+//export convertOpenVPN
+func convertOpenVPN(content, username, password C.c_string) *C.char {
+	defer panicguard.Recover("convertOpenVPN", failExport)
+	out, err := convert.ConvertOpenVPN(C.GoString(content), C.GoString(username), C.GoString(password))
+	if err != nil {
+		return marshalJson(convertResult{Error: err.Error()})
+	}
+
+	return marshalJson(convertResult{Yaml: out})
+}

@@ -54,6 +54,20 @@ class ConfigExportTest {
                       header-protection-key: QA_SECRET
                 rules: [MATCH,AmneziaWG]
             """.trimIndent(),
+            """
+                proxies:
+                  - name: OpenVPN
+                    type: openvpn
+                    server: vpn.invalid
+                    key: |
+                      QA_SECRET
+                    tls-crypt-v2: |
+                      QA_SECRET
+                    verify-x509-name: CN=QA_SECRET
+                    remotes:
+                      - server: QA_SECRET.invalid
+                rules: [DOMAIN,QA_SECRET.invalid,OpenVPN, MATCH,OpenVPN]
+            """.trimIndent(),
             "proxy-providers: {sub: {url: 'https://panel.invalid/QA_SECRET'}}\n",
             "dns: {nameserver: ['https://dns.invalid/dns-query?key=QA_SECRET']}\n",
             "rule-providers: {r: {url: 'https://user:QA_SECRET@rules.invalid/list.yaml'}}\n",

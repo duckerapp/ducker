@@ -57,6 +57,7 @@
     <string name="add_from_file">Dosya</string>
     <string name="file_not_subscription">Bu dosyada bağlantı veya yapılandırma yok</string>
     <string name="add_file_too_large">Dosya çok büyük: en fazla 8 MB boyutunda dosya eklenebilir</string>
+    <string name="add_login_hint">Bu dosya için kullanıcı adı ve parola gerekli</string>
     <string name="add_list_too_large">Bağlantı listesi çok büyük: en fazla 1 MB eklenebilir</string>
     <string name="subscription_input_long">Yalnızca başlangıcı gösteriliyor. Metnin tamamı eklenecek</string>
     <string name="scan_hint">Kamerayı aboneliğin QR koduna doğrultun</string>

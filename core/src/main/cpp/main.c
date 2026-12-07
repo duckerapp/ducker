@@ -507,6 +507,22 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeConvertWireGuard(JNIEnv *en
     return new_string(response);
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeConvertOpenVPN(JNIEnv *env,
+                                                                  jobject thiz,
+                                                                  jstring content,
+                                                                  jstring username,
+                                                                  jstring password) {
+    TRACE_METHOD();
+
+    scoped_string source = get_string(content);
+    scoped_string _username = get_string(username);
+    scoped_string _password = get_string(password);
+    scoped_string response = convertOpenVPN(source, _username, _password);
+
+    return new_string(response);
+}
+
 JNIEXPORT void JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetSubscriptionHeaders(JNIEnv *env,
                                                                            jobject thiz,

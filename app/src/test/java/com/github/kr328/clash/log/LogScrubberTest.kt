@@ -3,6 +3,7 @@ package com.github.kr328.clash.log
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * Проверка инварианта 4: из выгрузки журнала не должны уходить адреса узлов, UUID,
@@ -24,6 +25,32 @@ class LogScrubberTest {
                 assertEquals(expected, LogScrubber.scrub(input))
             }
         }
+    }
+
+    @Test
+    fun `OpenVPN keys, credentials and server names are hidden in generated YAML`() {
+        val pem = { kind: String -> "      -----BEGIN $kind-----\n      QA_SECRET_$kind\n      -----END $kind-----\n" }
+        val config = "proxies:\n" +
+            "  - name: OpenVPN\n    type: openvpn\n    server: vpn.invalid\n    port: 443\n" +
+            "    cert: |\n" + pem("CERTIFICATE") +
+            "    key: |\n" + pem("PRIVATE KEY") +
+            "    key-direction: 1\n" +
+            "    tls-auth: |\n" + pem("OpenVPN Static key V1") +
+            "    tls-crypt: |\n" + pem("OpenVPN Static key V1") +
+            "    tls-crypt-v2: |\n" + pem("OpenVPN tls-crypt-v2 client key") +
+            "    username: QA_SECRET_USER\n    password: QA_SECRET_PASSWORD\n" +
+            "    verify-x509-name: CN=QA_SECRET_NAME\n    verify-x509-type: subject\n" +
+            "    remotes:\n      - port: 1194\n        proto: udp\n        server: backup.invalid\n" +
+            "      - port: 1194\n        proto: udp\n        server: 192.0.2.10\n" +
+            "rules:\n  - MATCH,Сервер\n"
+
+        val clean = LogScrubber.scrub(config)
+
+        assertFalse("QA_SECRET" in clean, clean)
+        for (kept in listOf("    key-direction: 1\n", "    verify-x509-type: subject\n", "    port: 443\n", "rules:\n")) {
+            assertTrue(kept in clean, kept)
+        }
+        assertEquals(setOf("vpn.invalid", "backup.invalid", "192.0.2.10"), LogScrubber.serversIn(config))
     }
 
     @Test

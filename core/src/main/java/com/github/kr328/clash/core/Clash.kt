@@ -463,6 +463,15 @@ object Clash {
         return result.yaml
     }
 
+    /** [username] and [password] answer `auth-user-pass` without an inline block; blank — the file's own or none. */
+    fun convertOpenVPN(content: String, username: String, password: String): String {
+        val result = CoreJson.decodeFromString(ConvertResult.serializer(), Bridge.nativeConvertOpenVPN(content, username, password))
+
+        if (result.error.isNotEmpty()) throw ClashException(result.error)
+
+        return result.yaml
+    }
+
     fun setSubscriptionHeaders(headers: Map<String, String>) {
         Bridge.nativeSetSubscriptionHeaders(
             if (headers.isEmpty()) null

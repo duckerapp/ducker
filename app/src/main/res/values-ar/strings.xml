@@ -57,6 +57,7 @@
     <string name="add_from_file">ملف</string>
     <string name="file_not_subscription">لا يحتوي هذا الملف على رابط أو إعدادات</string>
     <string name="add_file_too_large">الملف كبير جدًا: الحد الأقصى لحجم الملف المضاف هو 8 MB</string>
+    <string name="add_login_hint">يتطلب هذا الملف اسم مستخدم وكلمة مرور</string>
     <string name="add_list_too_large">قائمة الروابط كبيرة جدًا: الحد الأقصى للحجم هو 1 MB</string>
     <string name="subscription_input_long">يظهر أول النص فقط. ستتم إضافة النص كاملًا</string>
     <string name="scan_hint">وجّه الكاميرا نحو رمز QR للاشتراك</string>

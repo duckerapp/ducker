@@ -57,6 +57,7 @@
     <string name="add_from_file">Fichier</string>
     <string name="file_not_subscription">Ce fichier ne contient ni lien ni configuration</string>
     <string name="add_file_too_large">Le fichier est trop volumineux : la taille maximale à ajouter est de 8 Mo</string>
+    <string name="add_login_hint">Ce fichier demande un identifiant et un mot de passe</string>
     <string name="add_list_too_large">La liste de liens est trop volumineuse : la taille maximale à ajouter est de 1 Mo</string>
     <string name="subscription_input_long">Seul le début est affiché. Le texte entier sera ajouté</string>
     <string name="scan_hint">Pointez la caméra vers le code QR de l’abonnement</string>

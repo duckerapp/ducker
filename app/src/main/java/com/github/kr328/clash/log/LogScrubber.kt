@@ -220,12 +220,14 @@ object LogScrubber {
     /**
      * Значение секретного поля. `pbk` и `sid` — ключи REALITY в ссылке, `public-key` и
      * `short-id` — они же в конфиге; `obfs-password` и `x-hwid` ловятся по последнему слову.
+     * OpenVPN (D-671): `key`, `cert`, `tls-crypt(-v2)` and `verify-x509-name`, which can name the server; `tls-auth`
+     * is caught by `auth`.
      * В конфиге (`key: value`) значение идёт до пробела, запятой или скобки, в параметрах
      * ссылки (`key=value`) — ещё и до `&` и `#`: дальше другие параметры и имя узла.
      */
     private val SECRET_FIELD = Regex(
         """(?i)\b(password|secret|token|psk|uuid|auth-str|username|api-key|hwid|auth|obfsParam|short-id|pbk|sid""" +
-            """|(?:private|public|pre[-_]?shared|header[-_]?protection)[-_]?key)""" +
+            """|(?:private|public|pre[-_]?shared|header[-_]?protection)[-_]?key|key|cert|tls-crypt(?:-v2)?|verify-x509-name)""" +
             """(['"]?[ \t]*[:=][ \t]*)"""
     )
 

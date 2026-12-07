@@ -57,6 +57,7 @@
     <string name="add_from_file">Arquivo</string>
     <string name="file_not_subscription">Este arquivo não contém um link nem uma configuração</string>
     <string name="add_file_too_large">O arquivo é muito grande: é possível adicionar arquivos de até 8 MB</string>
+    <string name="add_login_hint">Este arquivo precisa de usuário e senha</string>
     <string name="add_list_too_large">A lista de links é muito grande: é possível adicionar até 1 MB</string>
     <string name="subscription_input_long">Apenas o início é exibido. O texto inteiro será adicionado</string>
     <string name="scan_hint">Aponte a câmera para o código QR da assinatura</string>

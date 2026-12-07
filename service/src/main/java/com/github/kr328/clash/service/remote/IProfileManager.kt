@@ -4,6 +4,9 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.kaidl.BinderInterface
 import java.util.*
 
+/** A native VPN file that the service converts into a local profile (D-665, D-671). */
+enum class NativeFile { WireGuard, OpenVPN }
+
 @BinderInterface
 interface IProfileManager {
     suspend fun create(type: Profile.Type, name: String, source: String = "", ageSecretKey: String? = null): UUID
@@ -22,8 +25,17 @@ interface IProfileManager {
      */
     suspend fun createFromContent(name: String, path: String): UUID
     suspend fun clone(uuid: UUID): UUID
-    /** With [wireGuard], a new file draft contains native WireGuard or AmneziaWG text. */
-    suspend fun commit(uuid: UUID, callback: IFetchObserver? = null, wireGuard: Boolean = false)
+    /**
+     * With [native], a new file draft contains that native VPN file's text. [username] and [password] answer an OpenVPN
+     * file's `auth-user-pass` without an inline block (D-671).
+     */
+    suspend fun commit(
+        uuid: UUID,
+        callback: IFetchObserver? = null,
+        native: NativeFile? = null,
+        username: String = "",
+        password: String = "",
+    )
     suspend fun release(uuid: UUID)
     suspend fun delete(uuid: UUID)
     suspend fun patch(uuid: UUID, name: String, source: String, interval: Long, followProvider: Boolean, ageSecretKey: String?)

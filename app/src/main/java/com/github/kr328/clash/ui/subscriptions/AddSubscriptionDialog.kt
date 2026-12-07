@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.github.kr328.clash.ui.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -90,6 +91,12 @@ fun AddSubscriptionDialog(
     key: String = "",
     keyShown: Boolean = false,
     onKey: (String) -> Unit = {},
+    /** The picked OpenVPN file needs a username and password (D-671): [value] is its name, read-only. */
+    login: Boolean = false,
+    user: String = "",
+    onUser: (String) -> Unit = {},
+    password: String = "",
+    onPassword: (String) -> Unit = {},
     /** «Замок на ссылку и конфиг» is on (D-415): no screenshots while the key is on screen. */
     secure: Boolean = false,
     busy: Boolean,
@@ -134,6 +141,7 @@ fun AddSubscriptionDialog(
         title = stringResource(R.string.add_subscription),
         hint = stringResource(
             when {
+                login -> R.string.add_login_hint
                 tv -> R.string.receive_hint
                 airPhone && busy && backup -> R.string.subscription_trying_backup
                 airPhone && busy && slow -> R.string.adding_hint
@@ -155,7 +163,7 @@ fun AddSubscriptionDialog(
                     enabled = !busy,
                     error = error.isNotEmpty(),
                     maxLines = 4,
-                    readOnly = longText,
+                    readOnly = longText || login,
                     next = add,
                     machine = true,
                 )
@@ -186,7 +194,33 @@ fun AddSubscriptionDialog(
                 )
             }
 
-            if (!air) SubscriptionHttpWarning(value)
+            if (login) {
+                var visible by remember { mutableStateOf(false) }
+                SecureWindow(secure)
+                SheetField(
+                    value = user,
+                    onValue = onUser,
+                    placeholder = stringResource(R.string.share_login),
+                    enabled = !busy,
+                    machine = true,
+                )
+                SheetField(
+                    value = password,
+                    onValue = onPassword,
+                    placeholder = stringResource(R.string.backup_password),
+                    enabled = !busy,
+                    next = add,
+                    machine = true,
+                    passwordVisible = visible,
+                    trailing = {
+                        TextButton(enabled = !busy, onClick = { visible = !visible }) {
+                            Text(stringResource(if (visible) R.string.backup_hide_password else R.string.backup_show_password))
+                        }
+                    },
+                )
+            }
+
+            if (!air && !login) SubscriptionHttpWarning(value)
 
             if (air) AirAddErrorOrActions(error, busy) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,7 +256,7 @@ fun AddSubscriptionDialog(
                         text = stringResource(R.string.add),
                         busyText = stringResource(R.string.adding),
                         busy = busy,
-                        enabled = value.isNotBlank(),
+                        enabled = value.isNotBlank() && (!login || user.isNotBlank()),
                         progress = shown,
                         onClick = onConfirm,
                         modifier = Modifier.focusRequester(add),

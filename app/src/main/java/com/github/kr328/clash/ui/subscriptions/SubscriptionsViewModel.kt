@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.core.model.FetchStatus
 import com.github.kr328.clash.service.remote.IFetchObserver
+import com.github.kr328.clash.service.remote.NativeFile
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.config.ConfigDraft
@@ -120,6 +121,10 @@ data class SubscriptionsState(
      */
     val addKey: String = "",
     val addKeyShown: Boolean = false,
+    /** The picked OpenVPN file asks for a username and password (D-671): [input] is its name, read-only. */
+    val addLogin: Boolean = false,
+    val addUser: String = "",
+    val addPassword: String = "",
     val busy: Boolean = false,
     /** Какую подписку правим. Пусто — окно правки закрыто. */
     val editing: UUID? = null,
@@ -379,13 +384,21 @@ class SubscriptionsViewModel : ViewModel() {
         _state.update {
             if (it.adding) it
             else it.copy(input = "", given = null, addError = "", addKey = "", addKeyShown = false, linked = false, added = false)
+                .withoutLogin()
         }
+        if (!_state.value.adding) picked = null
     }
 
     fun setAddKey(value: String) = _state.update { it.copy(addKey = value) }
 
+    fun setAddUser(value: String) = _state.update { it.copy(addUser = value) }
+
+    fun setAddPassword(value: String) = _state.update { it.copy(addPassword = value) }
+
+    /** Typed, pasted or scanned: the field is a link again, not the file waiting for its login. */
     fun setInput(value: String) {
-        _state.update { it.copy(input = value, addError = "") }
+        picked = null
+        _state.update { it.copy(input = value, addError = "").withoutLogin() }
     }
 
     /**
@@ -396,8 +409,9 @@ class SubscriptionsViewModel : ViewModel() {
     fun openLink(given: InstallLink) {
         if (_state.value.busy) return
 
+        picked = null
         _state.update {
-            it.copy(
+            it.withoutLogin().copy(
                 input = given.link, given = given, addError = "", linked = true,
                 // The tab's other sheets give way, so «+» opens as glass over the screen, not frosted over a sheet.
                 // Not the editor (unsaved changes) nor a sheet still at work.
@@ -416,6 +430,8 @@ class SubscriptionsViewModel : ViewModel() {
      * не http(s), скачивать неоткуда.
      */
     fun add(context: Context, fromPhone: Boolean = false) {
+        picked?.takeIf { _state.value.addLogin }?.let { return addPicked(context, it) }
+
         val raw = _state.value.input.trim()
 
         if (raw.isEmpty()) return
@@ -486,14 +502,16 @@ class SubscriptionsViewModel : ViewModel() {
     fun addFile(context: Context, uri: Uri) {
         if (_state.value.busy) return
 
+        picked = null
+
         addJob = viewModelScope.launch {
-            _state.update { it.copy(busy = true, addError = "", addProgress = 0f, addBackup = false) }
+            _state.update { it.copy(busy = true, addError = "", addProgress = 0f, addBackup = false).withoutLogin() }
 
             val result = runCatching {
                 val text = readPicked(context, uri)
-                val wireGuard = isWireGuardFile(text)
+                val native = nativeFile(text)
 
-                if (!wireGuard && !CONFIG.containsMatchIn(text)) {
+                if (native == null && !CONFIG.containsMatchIn(text)) {
                     // Said here, not after “Добавить”: the field would promise to add all of it.
                     if (text.length > LIST_LIMIT) throw Told(context.getString(R.string.add_list_too_large))
 
@@ -505,25 +523,11 @@ class SubscriptionsViewModel : ViewModel() {
                 val file = withContext(Dispatchers.IO) { fileName(context, uri) }
                 val name = file.substringBeforeLast('.').ifEmpty { file }
                     .ifEmpty { context.getString(R.string.subscription_default_name) }
-                val uuid = withContext(NonCancellable) { withProfile { create(Profile.Type.File, name) } }
 
-                try {
-                    ensureActive()
-                    addUuid = uuid
-                    withContext(Dispatchers.IO) {
-                        context.writePending(uuid) { it.resolve("config.yaml").writeText(text) }
-                    }
-                } catch (e: Exception) {
-                    withContext(NonCancellable) { runCatching { withProfile { release(uuid) } } }
-                    throw e
-                }
-
-                commitNew(uuid, wireGuard = wireGuard)
-
-                true
+                addLocal(context, Picked(text, name), native)
             }
 
-            // Ссылки легли в поле — окно остаётся открытым, добавит «Добавить».
+            // Ссылки легли в поле или файлу нужен логин — окно остаётся открытым, добавит «Добавить».
             if (result.getOrNull() == false) {
                 addJob = null
                 _state.update { it.copy(busy = false) }
@@ -535,6 +539,67 @@ class SubscriptionsViewModel : ViewModel() {
 
             finishAdd(context, result)
         }
+    }
+
+    /** «Добавить» on the login step: the kept OpenVPN file again, with the username and password (D-671). */
+    private fun addPicked(context: Context, file: Picked) {
+        if (_state.value.busy) return
+
+        addJob = viewModelScope.launch {
+            _state.update { it.copy(busy = true, addError = "", addProgress = 0f, addBackup = false) }
+
+            val result = runCatching { addLocal(context, file, NativeFile.OpenVPN, _state.value.addUser, _state.value.addPassword) }
+
+            if (result.getOrNull() == false) {
+                addJob = null
+                _state.update { it.copy(busy = false) }
+
+                return@launch
+            }
+
+            if (result.isSuccess) fillUp()
+
+            finishAdd(context, result)
+        }
+    }
+
+    /**
+     * A local profile from a picked [file]. `false`: an OpenVPN file asked for a username and password, and the sheet
+     * now shows its login step with the file kept for the next «Добавить».
+     */
+    private suspend fun CoroutineScope.addLocal(
+        context: Context,
+        file: Picked,
+        native: NativeFile?,
+        username: String = "",
+        password: String = "",
+    ): Boolean {
+        val uuid = withContext(NonCancellable) { withProfile { create(Profile.Type.File, file.name) } }
+
+        try {
+            ensureActive()
+            addUuid = uuid
+            withContext(Dispatchers.IO) {
+                context.writePending(uuid) { it.resolve("config.yaml").writeText(file.text) }
+            }
+        } catch (e: Exception) {
+            withContext(NonCancellable) { runCatching { withProfile { release(uuid) } } }
+            throw e
+        }
+
+        try {
+            commitNew(uuid, native = native, username = username, password = password)
+        } catch (e: Exception) {
+            if (native != NativeFile.OpenVPN || e.message != Failure.OPENVPN_CREDENTIALS) throw e
+
+            addUuid = null
+            picked = file
+            _state.update { it.copy(input = file.name, addError = "", addLogin = true) }
+
+            return false
+        }
+
+        return true
     }
 
     /** A chosen file's text, or [Told] why it is none: «Файл» when adding and «Заменить файл» (D-664). */
@@ -558,7 +623,13 @@ class SubscriptionsViewModel : ViewModel() {
      * link from the provider's page ([activate], D-163, D-211) is chosen over another one too: it is
      * added to be turned on.
      */
-    private suspend fun commitNew(uuid: UUID, activate: Boolean = false, wireGuard: Boolean = false) {
+    private suspend fun commitNew(
+        uuid: UUID,
+        activate: Boolean = false,
+        native: NativeFile? = null,
+        username: String = "",
+        password: String = "",
+    ) {
         // Ядро сообщает ход загрузки (D-212). Доля только растёт: запасной путь через встроенный
         // шаблон начинает счёт заново, а заливке пятиться незачем.
         val report = IFetchObserver { status ->
@@ -568,7 +639,7 @@ class SubscriptionsViewModel : ViewModel() {
             backupTry(status)?.let { backup -> _state.update { it.copy(addBackup = backup) } }
         }
 
-        runCatching { withProfile { commit(uuid, report, wireGuard) } }.onFailure { failure ->
+        runCatching { withProfile { commit(uuid, report, native, username, password) } }.onFailure { failure ->
             withContext(NonCancellable) { runCatching { withProfile { delete(uuid) } } }
             throw failure
         }
@@ -626,6 +697,9 @@ class SubscriptionsViewModel : ViewModel() {
 
     private var addJob: Job? = null
     private var addUuid: UUID? = null
+
+    /** The OpenVPN file of the add sheet's login step; its text never enters the state. */
+    private var picked: Picked? = null
 
     /** The link a success left on the open sheet for its slide away; [showAdd] drops it if «+» comes back first. */
     private var addedLink: String? = null
@@ -1422,9 +1496,6 @@ class SubscriptionsViewModel : ViewModel() {
         /** Сколько ждём от системы адрес домашней сети, прежде чем сказать, что её нет. */
         const val NO_NETWORK_MS = 500L
 
-        /** Конфиг mihomo, а не ссылки: без узлов или их источников конфиг подписке ни к чему. */
-        val CONFIG = Regex("""^(proxies|proxy-providers)\s*:""", RegexOption.MULTILINE)
-
         /** The pasted text on its way to the service, in the cache directory: one add runs at a time. */
         const val PASTED = "pasted-links.txt"
     }
@@ -1514,6 +1585,27 @@ private fun templateFailure(context: Context, error: Throwable): String {
 
     return context.getString(R.string.config_template_failed, reason.ifBlank { Failure(Failure.Kind.Unknown).text(context) })
 }
+
+/** Конфиг mihomo, а не ссылки: без узлов или их источников конфиг подписке ни к чему. */
+private val CONFIG = Regex("""^(proxies|proxy-providers)\s*:""", RegexOption.MULTILINE)
+
+private class Picked(val text: String, val name: String)
+
+private fun SubscriptionsState.withoutLogin() = copy(addLogin = false, addUser = "", addPassword = "")
+
+/** The native VPN file in [text], by content (D-665, D-671); `null` — YAML or links. */
+internal fun nativeFile(text: String): NativeFile? = when {
+    isWireGuardFile(text) -> NativeFile.WireGuard
+    CONFIG.containsMatchIn(text) -> null
+    OPENVPN_LINE.containsMatchIn(text) -> NativeFile.OpenVPN
+    else -> null
+}
+
+/**
+ * A line every OpenVPN file has one of. A YAML config is told apart above; a server file goes to the converter too,
+ * for its refusal.
+ */
+private val OPENVPN_LINE = Regex("""^[ \t]*(?:client|tls-client|dev[ \t]+\S|remote[ \t]+\S)""", RegexOption.MULTILINE)
 
 internal fun isWireGuardFile(text: String): Boolean {
     // Only the first meaningful line can be a header. A later one could be part of a YAML scalar.

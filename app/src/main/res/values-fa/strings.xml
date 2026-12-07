@@ -57,6 +57,7 @@
     <string name="add_from_file">فایل</string>
     <string name="file_not_subscription">در این فایل لینکی یا کانفیگی نیست</string>
     <string name="add_file_too_large">فایل بیش از حد بزرگ است: حداکثر تا 8 مگابایت می‌توان افزود</string>
+    <string name="add_login_hint">این فایل به نام کاربری و گذرواژه نیاز دارد</string>
     <string name="add_list_too_large">فهرست لینک‌ها بیش از حد بزرگ است: حداکثر تا 1 مگابایت می‌توان افزود</string>
     <string name="subscription_input_long">فقط ابتدای متن نمایش داده شده است. کل متن اضافه خواهد شد</string>
     <string name="scan_hint">دوربین را به سمت کد QR اشتراک بگیرید</string>

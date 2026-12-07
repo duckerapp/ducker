@@ -16,6 +16,7 @@ import com.github.kr328.clash.service.data.PendingDao
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.remote.IFetchObserver
 import com.github.kr328.clash.service.remote.IProfileManager
+import com.github.kr328.clash.service.remote.NativeFile
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.directoryLastModified
 import com.github.kr328.clash.service.util.generateProfileUUID
@@ -185,8 +186,14 @@ class ProfileManager(private val context: Context) : IProfileManager,
         ProfileProcessor.setTemplate(context, uuid, template, callback)
     }
 
-    override suspend fun commit(uuid: UUID, callback: IFetchObserver?, wireGuard: Boolean): Unit = BackupRuntime.serviceClient(context) {
-        ProfileProcessor.apply(context, uuid, callback, wireGuard)
+    override suspend fun commit(
+        uuid: UUID,
+        callback: IFetchObserver?,
+        native: NativeFile?,
+        username: String,
+        password: String,
+    ): Unit = BackupRuntime.serviceClient(context) {
+        ProfileProcessor.apply(context, uuid, callback, native, username, password)
 
         scheduleUpdate(uuid, false)
     }

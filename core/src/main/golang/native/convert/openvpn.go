@@ -20,7 +20,8 @@ const openVPNName = "OpenVPN"
 var errOpenVPNProfile = errors.New("could not build the OpenVPN profile")
 
 // ErrOpenVPNCredentials asks the caller for the username and password of a file with
-// auth-user-pass and no inline <auth-user-pass> block.
+// auth-user-pass and no inline <auth-user-pass> block. The app matches its text
+// (Failure.OPENVPN_CREDENTIALS): change both together.
 var ErrOpenVPNCredentials = errors.New("this OpenVPN file needs a username and password")
 
 var errOpenVPNEncrypted = errors.New("the private key is encrypted; export the profile with an unencrypted key")

@@ -98,6 +98,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         const val RELOAD = "RELOAD_FAILED: "
         const val HWID = "HWID_BLOCKED: "
 
+        /** `convert.ErrOpenVPNCredentials` (`native/convert/openvpn.go`): the add sheet asks for a username and password. */
+        const val OPENVPN_CREDENTIALS = "this OpenVPN file needs a username and password"
+
         /** `ProfileProcessor.update` found the config saved by the editor after the update took its copy. */
         const val EDITED = "Config edited during the update"
 
