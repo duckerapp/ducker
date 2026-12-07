@@ -19,7 +19,7 @@
             android:process=":background"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="explanation_for_special_use"/>
+                android:value="VPN tunnel: carries the device traffic the user chose to route through the proxy core while the user keeps the VPN on"/>
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
@@ -38,7 +38,7 @@
             android:process=":background"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="explanation_for_special_use"/>
+                android:value="Subscription update: downloads and applies the proxy profile the user subscribed to, on its schedule or on request"/>
         </service>
 
         <provider
