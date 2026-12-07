@@ -93,6 +93,13 @@ internal class FloatingSheetExpansion {
 
 private val FloatingSheetGap = 12.dp
 
+/**
+ * A compact sheet's gap under it, above its box, whose bottom is max(keyboard, bar): the sheet stands max(keyboard + 12 dp,
+ * bar) above the screen's edge, so a gesture bar's strip counts toward the gap and the frame is even on every side (D-670).
+ */
+internal fun Density.compactBottomGap(keyboard: Int, bar: Int) =
+    maxOf(keyboard + FloatingSheetGap.roundToPx(), bar) - maxOf(keyboard, bar)
+
 internal fun Density.safeBottom(bars: WindowInsets, ime: WindowInsets) =
     (bars.getBottom(this) - ime.getBottom(this)).coerceAtLeast(0)
 
@@ -124,7 +131,8 @@ internal fun Modifier.floatingSheetFrame(
     val nav = if (expansion == null) 0 else safeBottom(bars, ime)
     val outside = nav - (fraction * nav).roundToInt()
     val gap = (FloatingSheetGap.toPx() * (1f - fraction)).roundToInt()
-    val bottom = (gap + outside).coerceAtMost(constraints.maxHeight)
+    val bottom = (if (expansion == null) compactBottomGap(ime.getBottom(this), bars.getBottom(this)) else gap + outside)
+        .coerceAtMost(constraints.maxHeight)
     val width = (lerp(minOf(constraints.maxWidth, ReadableWidth.roundToPx()), constraints.maxWidth, fraction) - 2 * gap)
         .coerceAtLeast(0)
     val fullHeight = constraints.maxHeight - bottom
