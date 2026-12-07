@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -101,6 +102,9 @@ class LogsViewModel : ViewModel() {
     private var epoch = 0L
     private var after = 0L
 
+    /** Between Home's onStart and onStop: the poll waits for it before each request, keeping its place and rows (D-676). */
+    val hostStarted = MutableStateFlow(true)
+
     private var pump: Job? = null
     private var clearJob: Job? = null
 
@@ -111,6 +115,8 @@ class LogsViewModel : ViewModel() {
             _state.update { it.copy(streaming = true) }
 
             while (isActive) {
+                hostStarted.first { it }
+
                 val clearing = clearJob
                 clearing?.join()
                 if (clearing !== clearJob) continue

@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -22,6 +23,9 @@ class ShareViewModel : ViewModel() {
     private val _state = MutableStateFlow(ShareState())
     val state: StateFlow<ShareState> = _state.asStateFlow()
 
+    /** Between Home's onStart and onStop: the poll waits for it before each request, keeping its place and rows (D-676). */
+    val hostStarted = MutableStateFlow(true)
+
     private var pump: Job? = null
 
     /** Moves on every tap: a read begun before it would show the switch as it was. */
@@ -32,6 +36,8 @@ class ShareViewModel : ViewModel() {
 
         pump = viewModelScope.launch {
             while (isActive) {
+                hostStarted.first { it }
+
                 val began = epoch
 
                 ask { queryShare() }?.let { if (began == epoch) _state.value = it }

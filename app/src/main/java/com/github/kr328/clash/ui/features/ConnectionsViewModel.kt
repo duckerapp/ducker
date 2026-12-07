@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -87,6 +88,9 @@ class ConnectionsViewModel : ViewModel() {
     private val _state = MutableStateFlow(ConnectionsState())
     val state: StateFlow<ConnectionsState> = _state.asStateFlow()
 
+    /** Between Home's onStart and onStop: the poll waits for it before each request, keeping its place and rows (D-676). */
+    val hostStarted = MutableStateFlow(true)
+
     private var pump: Job? = null
     /** Open and closed rows by id; reset by «Сбросить все». */
     private var all: Map<String, ConnectionRow> = emptyMap()
@@ -114,6 +118,7 @@ class ConnectionsViewModel : ViewModel() {
 
         pump = viewModelScope.launch {
             while (isActive) {
+                hostStarted.first { it }
                 read(app)
                 delay(REFRESH_MS)
             }

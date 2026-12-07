@@ -2413,6 +2413,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
 
         backgroundForegroundEntry = true
         proxyViewModel.hostStarted = true
+        hiddenPolls(started = true)
 
         Remote.broadcasts.addObserver(this)
 
@@ -2442,6 +2443,14 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         Updater.opened()
     }
 
+    /** The pages' polls wait while Home is out of sight, and go on from where they were (D-676). */
+    private fun hiddenPolls(started: Boolean) {
+        logsViewModel.hostStarted.value = started
+        connectionsViewModel.hostStarted.value = started
+        shareViewModel.hostStarted.value = started
+        mobileViewModel.hostStarted.value = started
+    }
+
     override fun onResume() {
         super.onResume()
         if (backupGeneration != BackupRuntime.generation(this)) onBackupDataChanged()
@@ -2463,6 +2472,7 @@ class HomeActivity : AppCompatActivity(), Broadcasts.Observer {
         super.onStop()
 
         proxyViewModel.hostStarted = false
+        hiddenPolls(started = false)
 
         clearCardShadows()
 

@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -57,6 +58,9 @@ class MobileViewModel : ViewModel() {
     /** Moves with every change: a read begun before it would put back what was just changed. */
     private var epoch = 0
 
+    /** Between Home's onStart and onStop: the poll waits for it before each request, keeping its place and rows (D-676). */
+    val hostStarted = MutableStateFlow(true)
+
     private var pump: Job? = null
 
     /** The list as a drag found it: a drag that ends where it began is not an edit. */
@@ -91,6 +95,7 @@ class MobileViewModel : ViewModel() {
         pump = viewModelScope.launch {
             while (isActive) {
                 delay(REFRESH_MS)
+                hostStarted.first { it }
 
                 val now = ask { queryMobile() } ?: continue
 
