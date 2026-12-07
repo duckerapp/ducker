@@ -57,7 +57,7 @@ enum class Vendor(@StringRes val names: Int, private vararg val keys: String) {
     }
 
     /**
-     * [steps] as two or three short numbered steps for the Air sheet, with `**menu names**` (D-604).
+     * [steps] as two to four short numbered steps for the Air sheet, with `**menu names**` (D-604).
      */
     @get:ArrayRes
     val stepList: Int

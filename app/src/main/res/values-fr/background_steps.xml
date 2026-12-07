@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Appuyez sur **Démarrage automatique MIUI** ci-dessous et activez ducker dans la liste.</item>
+        <item>Appuyez sur **Démarrage automatique MIUI** ci-dessous et activez ducker dans la liste (si la page de ducker s’ouvre à la place : Paramètres → Applications → Autorisations → Démarrage automatique en arrière-plan ; sur HyperOS 3, Paramètres → Applications → Démarrage automatique en arrière-plan).</item>
         <item>Dans **Batterie : sans restriction**, choisissez **Sans restriction**.</item>
         <item>**Verrouillez ducker** dans les applications récentes (faites glisser sa carte vers le bas ou appuyez sur le cadenas).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Ouvrez **Gestionnaire du téléphone → Lancement des applications** (sur Huawei : Paramètres → Batterie → Lancement des applications).</item>
         <item>Trouvez ducker, désactivez la gestion automatique et activez **les trois interrupteurs**.</item>
+        <item>Dans **Paramètres → Batterie → Plus de paramètres de batterie**, activez **Rester connecté pendant la veille**.</item>
         <item>**Verrouillez ducker** dans les applications récentes (le cadenas).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Ouvrez **Batterie** dans les paramètres de ducker et choisissez **Sans restriction** (déjà fait si vous l’avez autorisé à la demande de ducker).</item>
-        <item>Dans **Batterie → Limites utilisation arrière-plan**, vérifiez que ducker ne figure pas parmi les applications en veille.</item>
+        <item>Dans **Batterie → Limites utilisation arrière-plan**, vérifiez que ducker ne figure pas parmi les applications en veille ou en veille profonde, et ajoutez-le aux **Applications jamais en veille** si vous pouvez l’y choisir.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Ouvrez **Batterie** dans les paramètres de ducker et désactivez l’optimisation et la mise en veille de l’application.</item>

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Aşağıdaki **MIUI otomatik başlatma** düğmesine dokunup listede ducker için izni açın.</item>
+        <item>Aşağıdaki **MIUI otomatik başlatma** düğmesine dokunup listede ducker için izni açın (bunun yerine ducker sayfası açılırsa: Ayarlar → Uygulamalar → İzinler → Arka planda otomatik başlatma; HyperOS 3’te Ayarlar → Uygulamalar → Arka planda otomatik başlatma).</item>
         <item>**Pil: kısıtlama yok** bölümünde **Kısıtlama yok** seçeneğini seçin.</item>
         <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kartını aşağı çekin veya kilide dokunun).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>**Telefon Yöneticisi → Uygulama başlatma** bölümünü açın (Huawei’de: Ayarlar → Pil → Uygulama başlatma).</item>
         <item>ducker uygulamasını bulun, otomatik yönetimi kapatıp **üç anahtarın tümünü** açın.</item>
+        <item>**Ayarlar → Pil → Diğer pil ayarları** bölümünde **Cihaz uyku modundayken bağlı kal** seçeneğini açın.</item>
         <item>**ducker uygulamasını kilitleyin** (son uygulamalarda kilit simgesi).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>ducker ayarlarında **Pil** bölümünü açıp **Kısıtlanmamış** seçeneğini seçin (ducker penceresinde izin verdiyseniz bu zaten yapılmıştır).</item>
-        <item>**Pil → Arka plan kullanım sınırları** bölümünde ducker uygulamasının uyku listelerinde olmadığını kontrol edin.</item>
+        <item>**Pil → Arka plan kullanım sınırları** bölümünde ducker uygulamasının uyku veya derin uyku listelerinde olmadığını kontrol edin; **Hiç uyumayan uygulamalar** listesinde seçilebiliyorsa oraya ekleyin.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>ducker ayarlarında **Pil** bölümünü açıp optimizasyonu ve uygulamayı uykuya almayı kapatın.</item>

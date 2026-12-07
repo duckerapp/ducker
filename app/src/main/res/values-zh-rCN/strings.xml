@@ -425,14 +425,14 @@
     <string name="vendor_coloros">OPPO、realme 和一加</string>
     <string name="vendor_samsung">三星</string>
     <string name="vendor_transsion">Tecno、Infinix 和 itel</string>
-    <string name="background_steps_xiaomi">点击“MIUI 自启动”并在列表中开启 ducker。然后点击“电池：无限制”并选择“无限制”。最后在最近任务中锁定 ducker：下拉应用卡片，或长按卡片后点击锁图标。</string>
-    <string name="background_steps_huawei">打开“手机管家 → 应用启动管理”（华为手机也可在“设置 → 电池 → 应用启动管理”），找到 ducker，关闭“自动管理”并开启全部三个开关。然后在最近任务中锁定 ducker。</string>
+    <string name="background_steps_xiaomi">点击“MIUI 自启动”并在列表中开启 ducker。如果打开的是 ducker 的应用页面而不是列表，请手动开启：“设置 → 应用 → 权限 → 后台自启动”，HyperOS 3 上为“设置 → 应用 → 后台自启动”。然后点击“电池：无限制”并选择“无限制”。最后在最近任务中锁定 ducker：下拉应用卡片，或长按卡片后点击锁图标。</string>
+    <string name="background_steps_huawei">打开“手机管家 → 应用启动管理”（华为手机也可在“设置 → 电池 → 应用启动管理”），找到 ducker，关闭“自动管理”并开启全部三个开关。在“设置 → 电池 → 更多电池设置”中开启“休眠时始终保持网络连接”。然后在最近任务中锁定 ducker。</string>
     <string name="background_steps_vivo">在 ducker 的应用设置中打开“电池”，允许后台高耗电（无限制），然后在“应用 → 自启动”中开启 ducker。最后在最近任务中锁定 ducker。</string>
     <string name="background_steps_vivo_old">在“设置 → 电池 → 后台耗电管理”或“后台高耗电”中允许 ducker 后台运行，然后在“应用 → 自启动”（旧版本为“i 管家 → 自启动”）中开启 ducker。最后在最近任务中锁定 ducker。</string>
     <string name="background_steps_coloros">在 ducker 的应用设置中打开“耗电详情”并允许后台活动：新版本请选择“允许后台运行”而非智能模式，旧版本请开启“允许后台运行”和“允许开机自启”。然后在最近任务中锁定 ducker。</string>
     <string name="background_steps_coloros_old">在 ducker 的应用设置中打开“耗电保护”或“省电”，允许后台运行和开机自启。然后在最近任务中锁定 ducker。</string>
     <string name="background_steps_oxygenos_old">在“设置 → 电池 → 电池优化”中将 ducker 设为“不优化”，并在该页面的附加设置中关闭“高级优化”。然后在最近任务中锁定 ducker（一加有时会自动重新开启优化）。</string>
-    <string name="background_steps_samsung">在 ducker 的应用设置中打开“电池”并选择“不受限制”（如果刚才已在 ducker 提示中允许后台运行，则已设置好）。然后在“电池 → 后台使用限制”中确认 ducker 不在休眠或深度休眠应用列表中。</string>
+    <string name="background_steps_samsung">在 ducker 的应用设置中打开“电池”并选择“不受限制”（如果刚才已在 ducker 提示中允许后台运行，则已设置好）。然后在“电池 → 后台使用限制”中确认 ducker 不在休眠或深度休眠应用列表中。如果可以把 ducker 加入“永不休眠的应用程序”，请加入。</string>
     <string name="background_steps_samsung_old">在 ducker 的应用设置中打开“电池”，关闭电池优化和让应用进入休眠。然后在“设备维护 → 电池”中将 ducker 从休眠应用中移除，并关闭“让未使用的应用进入休眠”。</string>
     <string name="background_steps_transsion">在 ducker 的应用设置中打开“电池”，开启允许后台活动并选择“无限制”。然后在“应用管理”中打开“开机自启”并开启 ducker。请在最近任务中锁定 ducker，在这些手机上划掉卡片会导致 VPN 停止。</string>
     <string name="background_steps_transsion_old">打开 Phone Master → “自启动”并允许 ducker，然后在“设置 → 电池”中关闭针对应用的省电限制。最后在最近任务中锁定 ducker。</string>

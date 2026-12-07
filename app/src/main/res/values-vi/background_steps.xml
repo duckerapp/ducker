@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Nhấn **Tự khởi động MIUI** bên dưới rồi bật ducker trong danh sách.</item>
+        <item>Nhấn **Tự khởi động MIUI** bên dưới rồi bật ducker trong danh sách (nếu mở ra trang của ducker: Cài đặt → Ứng dụng → Quyền → Tự khởi động nền; trên HyperOS 3: Cài đặt → Ứng dụng → Tự khởi động nền).</item>
         <item>Trong **Pin: không hạn chế**, chọn **Không hạn chế**.</item>
         <item>**Khóa ducker** trong ứng dụng gần đây (kéo thẻ xuống hoặc nhấn biểu tượng khóa).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Mở **Trình quản lý điện thoại → Khởi chạy ứng dụng** (trên Huawei: Cài đặt → Pin → Khởi chạy ứng dụng).</item>
         <item>Tìm ducker, tắt quản lý tự động rồi bật **cả ba công tắc**.</item>
+        <item>Trong **Cài đặt → Pin → Cài đặt pin khác**, bật **Duy trì kết nối khi thiết bị ở chế độ ngủ**.</item>
         <item>**Khóa ducker** trong ứng dụng gần đây (biểu tượng khóa).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Mở **Pin** trong cài đặt ducker và chọn **Không hạn chế** (đã xong nếu bạn đã cho phép trong hộp thoại của ducker).</item>
-        <item>Trong **Pin → Giới hạn sử dụng dưới nền**, đảm bảo ducker không nằm trong danh sách ứng dụng đang nghỉ.</item>
+        <item>Trong **Pin → Giới hạn sử dụng dưới nền**, đảm bảo ducker không nằm trong danh sách ứng dụng đang nghỉ hoặc nghỉ sâu, và thêm ducker vào **Ứng dụng không bao giờ nghỉ** nếu có thể chọn ở đó.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Mở **Pin** trong cài đặt ducker rồi tắt tối ưu hóa và chế độ nghỉ của ứng dụng.</item>

@@ -2,13 +2,14 @@
 <resources>
     <!-- Short Air background steps (D-604): two or three per phone, `**menu names**` in bold. -->
     <string-array name="background_steps_xiaomi_list">
-        <item>Tap **MIUI autostart** below and turn ducker on in the list.</item>
+        <item>Tap **MIUI autostart** below and turn ducker on in the list (if ducker\'s page opens instead: Settings → Apps → Permissions → Background autostart, on HyperOS 3 Settings → Apps → Background autostart).</item>
         <item>In **Battery: no restrictions** choose **No restrictions**.</item>
         <item>**Lock ducker** in recent apps (pull its card down or tap the lock).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Open **Phone Manager → App launch** (on Huawei: Settings → Battery → App launch).</item>
         <item>Find ducker, turn off automatic management and turn on **all three switches**.</item>
+        <item>In **Settings → Battery → More battery settings** turn on **Stay connected when device sleeps**.</item>
         <item>**Lock ducker** in recent apps (the lock icon).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -38,7 +39,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Open **Battery** in ducker\'s settings and choose **Unrestricted** (already done if you allowed it in ducker\'s prompt).</item>
-        <item>In **Battery → Background usage limits** make sure ducker is not among sleeping apps.</item>
+        <item>In **Battery → Background usage limits** make sure ducker is not among sleeping or deep sleeping apps, and add it to **Never sleeping apps** if it can be picked there.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Open **Battery** in ducker\'s settings and turn off optimization and sleep for the app.</item>

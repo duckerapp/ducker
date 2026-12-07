@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Toca **Inicio automático de MIUI** abajo y activa ducker en la lista.</item>
+        <item>Toca **Inicio automático de MIUI** abajo y activa ducker en la lista (si se abre la página de ducker: Ajustes → Aplicaciones → Permisos → Inicio automático en segundo plano; en HyperOS 3, Ajustes → Aplicaciones → Inicio automático en segundo plano).</item>
         <item>En **Batería: sin restricciones** elige **Sin restricciones**.</item>
         <item>**Fija ducker** en aplicaciones recientes (desliza su tarjeta hacia abajo o toca el candado).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Abre **Gestor del teléfono → Inicio de aplicaciones** (en Huawei: Ajustes → Batería → Inicio de aplicaciones).</item>
         <item>Busca ducker, desactiva la gestión automática y activa **los tres interruptores**.</item>
+        <item>En **Ajustes → Batería → Más ajustes de batería** activa **Mantener conectado en suspensión**.</item>
         <item>**Fija ducker** en aplicaciones recientes (el candado).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Abre **Batería** en los ajustes de ducker y elige **Sin restricciones** (ya está hecho si lo permitiste cuando ducker lo pidió).</item>
-        <item>En **Batería → Límites de uso en segundo plano** comprueba que ducker no esté entre las aplicaciones en suspensión.</item>
+        <item>En **Batería → Límites de uso en segundo plano** comprueba que ducker no esté entre las aplicaciones en suspensión ni en suspensión profunda, y añádelo a **Aplicaciones que nunca se suspenden** si se puede elegir allí.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Abre **Batería** en los ajustes de ducker y desactiva la optimización y la suspensión de la aplicación.</item>

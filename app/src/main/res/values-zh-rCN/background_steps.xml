@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>点击下方的**MIUI 自启动**，在列表中开启 ducker。</item>
+        <item>点击下方的**MIUI 自启动**，在列表中开启 ducker（如果打开的是 ducker 的应用页面：设置 → 应用 → 权限 → 后台自启动；HyperOS 3 上为设置 → 应用 → 后台自启动）。</item>
         <item>在**电池：无限制**中选择**无限制**。</item>
         <item>在最近任务中**锁定 ducker**（下拉应用卡片，或点击锁图标）。</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>打开**手机管家 → 应用启动管理**（华为手机也可在设置 → 电池 → 应用启动管理）。</item>
         <item>找到 ducker，关闭自动管理并开启**全部三个开关**。</item>
+        <item>在**设置 → 电池 → 更多电池设置**中开启**休眠时始终保持网络连接**。</item>
         <item>在最近任务中**锁定 ducker**（锁图标）。</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>在 ducker 的应用设置中打开**电池**并选择**不受限制**（如已在 ducker 提示中允许后台运行，则已设置好）。</item>
-        <item>在**电池 → 后台使用限制**中确认 ducker 不在休眠应用列表中。</item>
+        <item>在**电池 → 后台使用限制**中确认 ducker 不在休眠或深度休眠应用列表中；如果可以选择，请把 ducker 加入**永不休眠的应用程序**。</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>在 ducker 的应用设置中打开**电池**，关闭电池优化和应用休眠。</item>

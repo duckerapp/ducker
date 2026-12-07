@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Ketuk **Mulai otomatis MIUI** di bawah dan aktifkan ducker dalam daftar.</item>
+        <item>Ketuk **Mulai otomatis MIUI** di bawah dan aktifkan ducker dalam daftar (jika yang terbuka halaman ducker: Setelan → Aplikasi → Izin → Mulai otomatis di latar belakang; di HyperOS 3, Setelan → Aplikasi → Mulai otomatis di latar belakang).</item>
         <item>Di **Baterai: tanpa batasan**, pilih **Tanpa batasan**.</item>
         <item>**Kunci ducker** di aplikasi terbaru (tarik kartunya ke bawah atau ketuk ikon gembok).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Buka **Pengelola Ponsel → Peluncuran aplikasi** (pada Huawei: Pengaturan → Baterai → Peluncuran aplikasi).</item>
         <item>Cari ducker, nonaktifkan pengelolaan otomatis, lalu aktifkan **ketiga sakelar**.</item>
+        <item>Di **Setelan → Baterai → Setelan baterai lainnya**, aktifkan **Tetap terhubung saat perangkat tidur**.</item>
         <item>**Kunci ducker** di aplikasi terbaru (ikon gembok).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Buka **Baterai** di setelan ducker dan pilih **Tidak dibatasi** (sudah selesai jika Anda mengizinkannya lewat dialog ducker).</item>
-        <item>Di **Baterai → Batas penggunaan latar belakang**, pastikan ducker tidak masuk daftar aplikasi tidur.</item>
+        <item>Di **Baterai → Batas penggunaan latar belakang**, pastikan ducker tidak masuk daftar aplikasi tidur atau tidur lelap, lalu tambahkan ke **Aplikasi yang tidak pernah tidur** jika bisa dipilih di sana.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Buka **Baterai** di setelan ducker dan nonaktifkan pengoptimalan serta opsi menidurkan aplikasi.</item>

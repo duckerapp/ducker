@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="background_steps_xiaomi_list">
-        <item>Toque em **Inicialização automática da MIUI** abaixo e ative o ducker na lista.</item>
+        <item>Toque em **Inicialização automática da MIUI** abaixo e ative o ducker na lista (se abrir a página do ducker: Configurações → Apps → Permissões → Inicialização automática em segundo plano; no HyperOS 3, Configurações → Apps → Inicialização automática em segundo plano).</item>
         <item>Em **Bateria: sem restrições**, escolha **Sem restrições**.</item>
         <item>**Fixe o ducker** nos aplicativos recentes (arraste o cartão para baixo ou toque no cadeado).</item>
     </string-array>
     <string-array name="background_steps_huawei_list">
         <item>Abra **Gerenciador do celular → Inicialização de aplicativos** (no Huawei: Configurações → Bateria → Inicialização de aplicativos).</item>
         <item>Encontre o ducker, desative o gerenciamento automático e ative **os três interruptores**.</item>
+        <item>Em **Configurações → Bateria → Mais configurações de bateria**, ative **Permanecer conectado durante a suspensão**.</item>
         <item>**Fixe o ducker** nos aplicativos recentes (o cadeado).</item>
     </string-array>
     <string-array name="background_steps_vivo_list">
@@ -37,7 +38,7 @@
     </string-array>
     <string-array name="background_steps_samsung_list">
         <item>Abra **Bateria** nas configurações do ducker e escolha **Sem restrições** (já feito se você permitiu quando o ducker pediu).</item>
-        <item>Em **Bateria → Limites de uso em segundo plano**, confira se o ducker não está entre os aplicativos suspensos.</item>
+        <item>Em **Bateria → Limites de uso em segundo plano**, confira se o ducker não está entre os aplicativos suspensos ou em suspensão profunda e adicione-o a **Aplicativos que nunca são suspensos**, se ele puder ser escolhido lá.</item>
     </string-array>
     <string-array name="background_steps_samsung_old_list">
         <item>Abra **Bateria** nas configurações do ducker e desative a otimização e a suspensão do aplicativo.</item>

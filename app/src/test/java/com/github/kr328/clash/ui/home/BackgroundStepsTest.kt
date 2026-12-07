@@ -23,7 +23,7 @@ class BackgroundStepsTest {
         assertTrue(text.spanStyles.all { it.item.fontWeight == FontWeight.SemiBold })
     }
 
-    /** The written steps of every language: two or three per phone, at most two menu names each, marks closed. */
+    /** The written steps of every language: two to four per phone (D-604 amendment), at most two menu names each, marks closed. */
     @Test
     fun writtenStepsAreShort() {
         val dirs = File("src/main/res").listFiles { dir -> File(dir, "strings.xml").exists() && dir.name.startsWith("values") }
@@ -38,7 +38,7 @@ class BackgroundStepsTest {
                 val name = array.attributes.getNamedItem("name").nodeValue
                 val items = (0 until array.childNodes.length).map { array.childNodes.item(it) }
                     .filter { it.nodeName == "item" }.map { it.textContent }
-                assertTrue(items.size in 2..3, "$dir/$name: ${items.size} steps")
+                assertTrue(items.size in 2..4, "$dir/$name: ${items.size} steps")
                 items.forEach { step ->
                     val marks = Regex("""\*\*""").findAll(step).count()
                     assertTrue(marks % 2 == 0 && marks / 2 <= 2, "$dir/$name: $step")
