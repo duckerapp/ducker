@@ -3,6 +3,7 @@ package com.github.kr328.clash.service.util
 import com.github.kr328.clash.core.model.ProfileNetwork
 import com.github.kr328.clash.service.model.AccessControlMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -114,6 +115,16 @@ class PackageFilterTest {
 
         // Галочка при этом не заблокирована: с неё начинается выбор.
         assertFalse(PackageFilter.lockedByProfile(browser, AccessControlMode.AcceptSelected, emptySet(), profile))
+    }
+
+    @Test
+    fun `marks the provider's list takes past the tunnel leave all the others in it, not Ducker alone`() {
+        val decision = PackageFilter.decide(AccessControlMode.AcceptSelected, setOf(bank), profile)
+
+        assertEquals(PackageFilter.Decision(null, setOf(bank, gov)), decision)
+        assertTrue(PackageFilter.inTunnel(browser, decision))
+        // One mark left past the list keeps the narrowed tunnel.
+        assertFalse(inTunnel(browser, AccessControlMode.AcceptSelected, setOf(bank, "com.other")))
     }
 
     @Test

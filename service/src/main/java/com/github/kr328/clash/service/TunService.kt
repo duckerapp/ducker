@@ -26,6 +26,7 @@ import com.github.kr328.clash.service.backup.BackupRuntime
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.service.util.Cidr
 import com.github.kr328.clash.service.util.Failure
+import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.util.PackageFilter
 import com.github.kr328.clash.service.util.directorySwap
 import com.github.kr328.clash.service.util.importedDir
@@ -424,7 +425,14 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     private fun applyPackageFilter(
         builder: Builder, store: ServiceStore, policy: TunPolicy, lateInstalls: List<String>,
     ): Filtered {
-        val decision = PackageFilter.decide(store.accessControlMode, store.accessControlPackages, policy.profile, policy.changes)
+        val mode = store.accessControlMode
+        // An uninstalled app's mark alone left «Через VPN» with Ducker the only app in the tunnel (D-677). The stored
+        // mark stays: the app counts again once installed. «Без VPN» keeps it, so a reinstall rebuilds as D-454 says.
+        val chosen = store.accessControlPackages.let { marks ->
+            if (mode != AccessControlMode.AcceptSelected) marks
+            else marks.filterTo(HashSet()) { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess }
+        }
+        val decision = PackageFilter.decide(mode, chosen, policy.profile, policy.changes)
 
         val allowed = decision.allowed
 

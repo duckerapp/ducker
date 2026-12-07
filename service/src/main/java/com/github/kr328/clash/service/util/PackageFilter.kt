@@ -37,8 +37,10 @@ object PackageFilter {
         changes: Changes = Changes(),
     ): Decision =
         // «Через VPN» без единой отметки — «ещё не выбрал», а не «ни одного приложения»:
-        // иначе касание по режиму оставляло в туннеле один ducker (D-139).
-        (if (mode == AccessControlMode.AcceptSelected && chosen.isEmpty()) literal(AccessControlMode.DenySelected, chosen, profile)
+        // иначе касание по режиму оставляло в туннеле один ducker (D-139). Marks the provider's list takes past the
+        // tunnel count as none too: they left the same Ducker-only tunnel (D-677).
+        (if (mode == AccessControlMode.AcceptSelected && (chosen - profile.excludePackage.toSet()).isEmpty())
+            literal(AccessControlMode.DenySelected, emptySet(), profile)
         else literal(mode, chosen, profile))
             .withChanges(profile, changes)
 
