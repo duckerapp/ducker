@@ -357,16 +357,27 @@ class ClashManager(private val context: Context) : IClashManager,
  */
 internal suspend fun keepGlobalOffDirect(profile: java.util.UUID) = runCatching {
     if (Clash.queryTunnelState().mode != TunnelState.Mode.Global) return@runCatching
-    if (SelectionDao().querySelections(profile).any { it.proxy == GLOBAL }) return@runCatching
 
+    val selections = SelectionDao()
+    val stored = selections.querySelections(profile).firstOrNull { it.proxy == GLOBAL }?.selected
     val global = Clash.queryGroup(GLOBAL, ProxySort.Default)
 
-    if (global.proxies.firstOrNull { it.name == global.now }?.type !in BUILTIN_PROXY_TYPES) return@runCatching
+    // A stored pick the core did not apply (its node is gone) is no longer the person's choice.
+    if (stored != null && stored != global.now) selections.removeSelections(profile, listOf(GLOBAL))
 
-    val first = global.proxies.firstOrNull { it.type !in BUILTIN_PROXY_TYPES } ?: return@runCatching
-
-    Clash.patchSelector(GLOBAL, first.name)
+    globalOffDirectPick(stored, global)?.let { Clash.patchSelector(GLOBAL, it) }
 }.onFailure { Log.w("Keep GLOBAL off DIRECT: $it", it) }
+
+/**
+ * The node to put in [global] instead of a built-in exit, or null to leave it. Only a [stored] pick the core
+ * applied counts as the person's own, a `DIRECT` one included.
+ */
+internal fun globalOffDirectPick(stored: String?, global: ProxyGroup): String? {
+    if (stored == global.now) return null
+    if (global.proxies.firstOrNull { it.name == global.now }?.type !in BUILTIN_PROXY_TYPES) return null
+
+    return global.proxies.firstOrNull { it.type !in BUILTIN_PROXY_TYPES }?.name
+}
 
 private const val GLOBAL = "GLOBAL"
 
