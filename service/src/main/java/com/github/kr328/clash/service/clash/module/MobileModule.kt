@@ -317,15 +317,15 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
             return true
         }
 
-        pick(main, list.first())
+        pick(main, list.first(), started, target)
         show(MobileState.Shown.InEffect)
-        settle(main, list, started)
+        settle(main, list, started, target)
 
         return true
     }
 
     /** Sets the first of [list] that answers; none — the node in use stays, and the note says so. */
-    private suspend fun settle(main: String, list: List<String>, started: Int) {
+    private suspend fun settle(main: String, list: List<String>, started: Int, profile: UUID) {
         val answered = firstAnswering(list)
 
         if (epoch.get() != started) return
@@ -339,20 +339,21 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
         }
 
         // Not always the first: after a fallback the one in use is further down the list.
-        if (answered != current(main)) pick(main, answered)
+        if (answered != current(main)) pick(main, answered, started, profile)
         if (store.mobileShown != MobileState.Shown.InEffect.ordinal) show(MobileState.Shown.InEffect)
     }
 
     /** The list once more after none of it answered; the loop has seen the mobile choice still in effect. */
     private suspend fun recheck() {
         val started = epoch.incrementAndGet()
+        val profile = store.mobileProfile ?: return
         val main = mainGroup() ?: return
         val members = members(main)
         val list = store.mobileNodes.filter { it in members }
 
         Log.i("Mobile: the list again")
 
-        if (list.isNotEmpty()) settle(main, list, started)
+        if (list.isNotEmpty()) settle(main, list, started, profile)
     }
 
     private suspend fun restore(loaded: ReceiveChannel<Intent>): Boolean {
@@ -372,7 +373,7 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
             // Saved before D-658 renamed the built-in groups, the pick comes back under the new names.
             if (group.isNotEmpty() && node.isNotEmpty()) {
                 val wifi = listOf(Selection(back, group, node)).renamedFor(Clash.queryGroupNames(false).toSet()).single()
-                pick(wifi.proxy, wifi.selected)
+                pick(wifi.proxy, wifi.selected, started, back)
             }
         }
 
@@ -428,6 +429,7 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
      */
     private suspend fun watch(misses: Int): Int {
         val started = epoch.incrementAndGet()
+        val profile = store.mobileProfile ?: return 0
         val main = mainGroup() ?: return 0
         val members = members(main)
         val list = store.mobileNodes.filter { it in members }
@@ -439,7 +441,7 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
 
         Log.i("Mobile: $node stopped answering")
 
-        settle(main, list, started)
+        settle(main, list, started, profile)
 
         return 0
     }
@@ -459,10 +461,15 @@ class MobileModule(service: Service, private val configReady: () -> Boolean = { 
         null
     }
 
-    private suspend fun pick(group: String, node: String) {
+    /** Sets [node] only while [profile] runs and no pick of the person's own came since [started]. */
+    private suspend fun pick(group: String, node: String, started: Int, profile: UUID) {
         // As a pick from the screen (ClashManager.patchSelector): applied and saved with the config's load held off.
+        // Checked under the lock: the probes and the wait for it let another config load, and the same group and node
+        // names put the pick under that subscription.
         val picked = configLoadLock.withLock {
-            Clash.patchSelector(group, node).also { if (it) coreProfile?.let { profile -> SelectionDao().setSelected(Selection(profile, group, node)) } }
+            if (epoch.get() != started || coreProfile != profile) return@withLock false
+
+            Clash.patchSelector(group, node).also { if (it) SelectionDao().setSelected(Selection(profile, group, node)) }
         }
         if (!picked) return
 
