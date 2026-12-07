@@ -182,11 +182,12 @@ func validateAmneziaPackets(options map[string]any, headers [4]amneziaRange, ver
 		mtu = 1408 // Default MTU of the pinned mihomo WireGuard adapter.
 	}
 	sizes := [4]int{148, 92, 64, 32}
+	_, protected := options["header-protection-key"]
 	for i, key := range []string{"s1", "s2", "s3", "s4"} {
 		padding, _ := options[key].(int)
-		if version == 3 && padding < 12 {
-			// The v3 send path slices a 12-byte nonce from padding even without a key.
-			return errors.New("[Interface] this AmneziaWG 3 engine requires S1–S4 to be at least 12")
+		if protected && padding < 12 {
+			// Header protection takes its 12-byte nonce from each padding (device/uapi.go:852–858 of the v3 engine).
+			return errors.New("[Interface] HeaderProtectionKey requires S1–S4 to be at least 12")
 		}
 		sizes[i] += padding
 		if sizes[i] > maxAmneziaDatagram || i == 3 && sizes[i]+mtu > maxAmneziaDatagram {

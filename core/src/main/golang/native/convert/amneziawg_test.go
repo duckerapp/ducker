@@ -3,6 +3,8 @@ package convert
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
+	"net"
 	"net/netip"
 	"reflect"
 	"strings"
@@ -72,6 +74,11 @@ func TestAmneziaWGBuildsPinnedEngines(t *testing.T) {
 				"version": 3, "s1": 12, "s2": 12, "s3": 12, "s4": 12, "disable-cookies": false, "i3": "<t>",
 			},
 		},
+		{
+			"3.x short padding without header key",
+			"S1=0\nS2=5\nDisableCookies=true\n",
+			map[string]any{"version": 3, "s1": 0, "s2": 5, "disable-cookies": true},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out, err := ConvertWireGuard(strings.Replace(source, "[Peer]", tc.settings+"\n[Peer]", 1))
@@ -108,10 +115,63 @@ func TestAmneziaWGBuildsPinnedEngines(t *testing.T) {
 	}
 }
 
+// Without a header protection key the v3 engine sends a padding shorter than its 12-byte
+// nonce: the initiation must leave the device intact with exactly S1 bytes before it.
+func TestAmneziaWGv3SendsShortPaddingWithoutKey(t *testing.T) {
+	source, _, _, _ := wireGuardFixture()
+	source = strings.Replace(source, "PersistentKeepalive = 25", "PersistentKeepalive = off", 1)
+	for _, padding := range []int{0, 5, 11} {
+		t.Run(fmt.Sprint("S1=", padding), func(t *testing.T) {
+			peer, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer peer.Close()
+			settings := fmt.Sprintf("S1=%d\nDisableCookies=true\n[Peer]", padding)
+			out, err := ConvertWireGuard(strings.NewReplacer(
+				"[Peer]", settings, "[2001:db8:2::1]:51820", peer.LocalAddr().String(),
+			).Replace(source))
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := parseCore(t, out)
+			proxy := cfg.Proxies["AmneziaWG"]
+			defer proxy.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			socket, err := proxy.ListenPacketContext(ctx, &C.Metadata{NetWork: C.UDP, DstIP: netip.MustParseAddr("192.0.2.53"), DstPort: 53})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer socket.Close()
+			// A write right after the device starts can be lost before it triggers a handshake: retry it.
+			buf := make([]byte, 2048)
+			var n int
+			for attempt := 1; ; attempt++ {
+				if _, err := socket.WriteTo([]byte{0}, &net.UDPAddr{IP: net.IPv4(192, 0, 2, 53), Port: 53}); err != nil {
+					t.Fatal(err)
+				}
+				peer.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+				if n, _, err = peer.ReadFrom(buf); err == nil {
+					t.Logf("initiation after write %d", attempt)
+					break
+				}
+				if attempt == 12 {
+					t.Fatalf("no handshake initiation reached the peer: %v", err)
+				}
+			}
+			if n != padding+148 {
+				t.Fatalf("initiation of %d bytes, want S1 + 148 = %d", n, padding+148)
+			}
+		})
+	}
+}
+
 func TestAmneziaWGRejectsUnsupportedOptions(t *testing.T) {
 	source, private, public, psk := wireGuardFixture()
 	const marker = "synthetic-private-input"
 	const paddings = "S1=12\nS2=12\nS3=12\nS4=12\n"
+	headerKey := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("x", 32)))
 	for _, tc := range []struct{ name, settings, message string }{
 		{"unknown option", "Jc=4\n" + marker + "=" + private, "unsupported WireGuard or AmneziaWG setting"},
 		{"duplicate", "H1=100\nh1=" + marker, "duplicate"},
@@ -138,7 +198,7 @@ func TestAmneziaWGRejectsUnsupportedOptions(t *testing.T) {
 		{"legacy-only with range", "J1=<t>\nH1=100-199", "conflict with ranged headers"},
 		{"legacy-only with v3", paddings + "Itime=60\nRandomTrailers=true", "conflict with ranged headers or version 3"},
 		{"bad header key", paddings + "HeaderProtectionKey=" + marker, "HeaderProtectionKey must be"},
-		{"v3 requires nonce padding", "S1=12\nS2=12\nS3=12\nDisableCookies=true", "S1–S4 to be at least 12"},
+		{"header key requires nonce padding", "S1=12\nS2=12\nS3=12\nHeaderProtectionKey=" + headerKey, "S1–S4 to be at least 12"},
 		{"v3 header overlap", paddings + "RandomTrailers=true\nH1=2", "must not overlap"},
 		{"v3 bad range", paddings + "RekeyTimeout=9-3", "RekeyTimeout must be an unsigned number"},
 		{"v3 bad bool", paddings + "RandomTrailers=" + marker, "RandomTrailers must be true or false"},
