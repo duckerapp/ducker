@@ -139,6 +139,13 @@ class AppsViewModel : ViewModel() {
 
         all = withContext(Dispatchers.IO) { loadApps(context) }
 
+        // An uninstalled app's mark was counted and «Снять все» could not reach it (D-677). Saved as dropped: the
+        // service ignores it already, so the tunnel needs no restart for it.
+        val installed = all.mapTo(HashSet(), AppRow::packageName)
+        val kept = selected.filterTo(HashSet()) { it in installed }
+        saved = kept
+        _state.update { it.copy(selected = kept) }
+
         // Списки из профиля: их читает служба, а файл профиля разбирает ядро.
         // Если служба не поднята, считаем, что ограничений нет, — экран всё равно
         // покажет только выбор человека.
@@ -161,7 +168,6 @@ class AppsViewModel : ViewModel() {
             it.copy(
                 loading = false,
                 mode = mode,
-                selected = selected,
                 total = all.size,
                 profileExcluded = profile.excludePackage.size,
                 profileIncluded = profile.includePackage.size,
@@ -256,7 +262,11 @@ class AppsViewModel : ViewModel() {
         if (backupGeneration != BackupRuntime.generation(context)) return false
         val store = ServiceStore(context)
         val current = _state.value
-        val mode = current.mode ?: return false
+        // «Через VPN» with no marks is the same tunnel as «Без VPN» with none (D-139): stored as that, the screen reopens
+        // on the mode that tells what happens (D-677).
+        val shown = current.mode ?: return false
+        val mode = if (shown == AccessControlMode.AcceptSelected && current.selected.isEmpty()) AccessControlMode.DenySelected
+        else shown
 
         // С прежним «Все» сравниваем как с «Без VPN» без отметок: для туннеля это одно и то же,
         // перезапускать его незачем.
@@ -315,10 +325,11 @@ class AppsViewModel : ViewModel() {
 
                     list.sortedBy { order[it.packageName] ?: Int.MAX_VALUE }
                 } else {
-                    // Сначала то, что задал конфиг, потом отмеченное человеком: иначе
-                    // после поиска непонятно, что уже решено за него.
+                    // The config's rows the person may turn first, then their own marks; the rows the config locks
+                    // last: they cannot be chosen and pushed the apps to search for down the list (D-677).
                     list.sortedWith(
-                        compareByDescending<AppRow> { it.locked || it.provider }
+                        compareBy<AppRow> { it.locked }
+                            .thenByDescending { it.provider }
                             .thenByDescending { it.packageName in current.selected }
                             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
                     )
