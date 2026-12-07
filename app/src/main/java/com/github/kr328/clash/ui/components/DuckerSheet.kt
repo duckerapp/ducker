@@ -340,6 +340,12 @@ internal fun DuckerSheet(
         }
 
         val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        val ime = WindowInsets.ime
+        val imeFrom = WindowInsets.imeAnimationSource
+        val imeTo = WindowInsets.imeAnimationTarget
+        val bars = WindowInsets.navigationBars
+        val status = WindowInsets.statusBars
         // Высота панели и её сдвиг вниз от раскрытого положения, пиксели. Пока высота не
         // измерена, панель стоит за нижним краем.
         var height by remember { mutableFloatStateOf(0f) }
@@ -368,12 +374,19 @@ internal fun DuckerSheet(
 
         // A leaving sheet follows neither a finger nor a scroll: Compose's scroll to the focused field reaches it as
         // one, and it cancelled the slide-out, leaving the closed sheet on screen with Back unable to close it.
+        /**
+         * A compact floating sheet's path runs past the bar's strip under it to leave by the screen's edge (D-669): its
+         * shown shift is [offset] times this. A finger's move is divided by it, so the sheet follows the finger 1:1.
+         */
+        fun stretch(): Float =
+            if (floating && expansion == null && height > 0f) 1f + with(density) { safeBottom(bars, ime) } / height else 1f
+
         fun drag(by: Float) {
             if (!shown) return
 
             motion?.cancel()
             exitVelocity = null
-            offset = (offset + by).coerceIn(0f, height)
+            offset = (offset + by / stretch()).coerceIn(0f, height)
         }
 
         fun dragExpansion(by: Float): Float {
@@ -461,12 +474,6 @@ internal fun DuckerSheet(
         }
         }
 
-        val density = LocalDensity.current
-        val ime = WindowInsets.ime
-        val imeFrom = WindowInsets.imeAnimationSource
-        val imeTo = WindowInsets.imeAnimationTarget
-        val bars = WindowInsets.navigationBars
-        val status = WindowInsets.statusBars
         val ride = remember { ImeRide() }
         val sizeSpring = remember { SizeSpring() }
         // Место под панель и её высота без клавиатуры, пиксели.
@@ -571,7 +578,7 @@ internal fun DuckerSheet(
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                     if (keys || source != NestedScrollSource.UserInput || available.y >= 0f) return Offset.Zero
 
-                    val used = maxOf(available.y, -offset)
+                    val used = maxOf(available.y, -offset * stretch())
                     if (used < 0f) drag(used)
 
                     return Offset(0f, used + dragExpansion(available.y - used))
@@ -683,9 +690,7 @@ internal fun DuckerSheet(
                                 // A compact sheet stands above the navigation bar, and its own height left the bar's
                                 // strip showing its top, once cut off by a clip at the bar (D-649): the whole path
                                 // stretches by the strip, so it leaves past the screen's edge.
-                                val shift = offset.coerceAtMost(height)
-                                val below = if (expansion == null && height > 0f) safeBottom(bars, ime) else 0
-                                translationY = shift + shift / height.coerceAtLeast(1f) * below
+                                translationY = offset.coerceAtMost(height) * stretch()
                             }
                             else Modifier.offset { IntOffset(0, (offset.coerceAtMost(height) + lag() - lift.value).roundToInt()) },
                         )
@@ -995,9 +1000,13 @@ private fun Modifier.imeRide(ride: ImeRide, ime: WindowInsets, from: WindowInset
         val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight.coerceAtMost(max), maxHeight = max))
         ride.last = placeable.height
         if (still) {
-            ride.natural = if (placeable.height < constraints.maxHeight) placeable.height
-            else maxOf(ride.natural, placeable.height)
-            ride.naturalGap = compactBottomGap(now, nav)
+            // The gap belongs to the height it was measured with: a tall sheet kept its keyboard-free height, and took
+            // the keyboard's 12 dp gap for it, so a closing keyboard led it 12 dp short and it jumped at the end.
+            val gap = compactBottomGap(now, nav)
+            if (placeable.height < constraints.maxHeight || placeable.height - gap >= ride.natural - ride.naturalGap) {
+                ride.natural = placeable.height
+                ride.naturalGap = gap
+            }
         }
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
