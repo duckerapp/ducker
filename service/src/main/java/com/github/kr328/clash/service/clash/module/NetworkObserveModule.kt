@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.*
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.log.Log
@@ -59,6 +61,14 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     @Volatile
     private var registeredAt = 0L
 
+    /**
+     * The best network whose tunnel restart waits for Android to validate it (Q-160). Compared with `equals`:
+     * each callback brings its own `Network` instance.
+     */
+    private var pendingRestart: Network? = null
+    private val pendingLock = Any()
+    private val handler = Handler(Looper.getMainLooper())
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Log.i("NetworkObserve onAvailable network=$network")
@@ -106,6 +116,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
             if (info.validated == validated) return
             info.validated = validated
             Log.i("NetworkObserve network $network validated: ${if (validated) "yes" else "no"}")
+            if (validated && takePendingRestart(network)) Clash.restartWireGuard()
         }
 
         override fun onUnavailable() {
@@ -170,6 +181,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         val previous = bestNetwork
 
         bestNetwork = best
+        synchronized(pendingLock) { pendingRestart = null }
 
         // Сразу после подписки Android по очереди присылает все уже подключённые сети —
         // «лучшая» за миллисекунды меняется с мобильной на Wi-Fi. Это знакомство, а не смена
@@ -196,8 +208,32 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         Clash.resetMux()
         // WireGuard keeps its peer socket on the old network. With no network a restart would only
         // retry its connect and log each failure, so it waits for the next network (F-818).
-        if (best != null) Clash.restartWireGuard()
+        if (best != null) restartTunnelsOn(best)
         Clash.closeAllConnections()
+    }
+
+    /**
+     * Protected sockets follow Android's default network, which moves to a new network only once it is validated.
+     * Restarted earlier, a WireGuard or OpenVPN session reconnected on the old network and stayed there (Q-160,
+     * F-827). Until validation the old session keeps working on the old network; a network that is not validated
+     * in [RESTART_FALLBACK_MS] gets the restart anyway.
+     */
+    private fun restartTunnelsOn(network: Network) {
+        if (networkInfos[network]?.validated == true) {
+            Clash.restartWireGuard()
+            return
+        }
+        synchronized(pendingLock) { pendingRestart = network }
+        handler.postDelayed({
+            if (takePendingRestart(network)) {
+                Log.i("NetworkObserve network $network not validated in time, restarting tunnels")
+                Clash.restartWireGuard()
+            }
+        }, RESTART_FALLBACK_MS)
+    }
+
+    private fun takePendingRestart(network: Network): Boolean = synchronized(pendingLock) {
+        (pendingRestart == network).also { if (it) pendingRestart = null }
     }
 
     fun applyUnderlyingNetwork(vpn: VpnService) {
@@ -270,6 +306,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         } finally {
             withContext(NonCancellable) {
                 unregister()
+                handler.removeCallbacksAndMessages(null)
 
                 Log.i("NetworkObserve dns = []")
                 synchronized(reconcileLock) {
@@ -283,3 +320,6 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
 
 /** Первая раздача сетей после подписки приходит за миллисекунды; секунды хватает с запасом. */
 private const val SETTLE_MS = 1000L
+
+/** Android usually validates a usable network within a second (0.66 s on the emulator, F-827). */
+private const val RESTART_FALLBACK_MS = 5000L
