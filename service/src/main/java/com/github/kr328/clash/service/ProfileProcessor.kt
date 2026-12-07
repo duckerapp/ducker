@@ -783,6 +783,11 @@ object ProfileProcessor {
                 AnnouncementStore.forget(context, uuid)
                 ConfigTemplateStore(context).delete(uuid)
 
+                // «Мобильная сеть» must not switch to, or back to, a subscription that is gone.
+                val store = ServiceStore(context)
+                if (store.mobileProfile == uuid) store.mobileProfile = null
+                if (store.mobileBackProfile == uuid) store.mobileBackProfile = null
+
                 context.sendProfileChanged(uuid)
             }
         }
@@ -813,6 +818,25 @@ object ProfileProcessor {
                     store.activeProfile = uuid
 
                     context.sendProfileChanged(uuid)
+                }
+            }
+        }
+    }
+
+    /**
+     * Puts the selection back on [loaded] after the core refused [refused], only while [refused] is still selected:
+     * a newer pick stands. Not [active] and not a manual pick: [loaded]'s broadcast would load it again and end its
+     * WireGuard and OpenVPN sessions. The loop skips [refused]'s broadcast; the screens read the selection again.
+     */
+    suspend fun restoreActive(context: Context, refused: UUID, loaded: UUID) {
+        withContext(NonCancellable) {
+            profileLock.withLock {
+                val store = ServiceStore(context)
+
+                if (store.activeProfile == refused && ImportedDao().exists(loaded)) {
+                    store.activeProfile = loaded
+
+                    context.sendProfileChanged(refused)
                 }
             }
         }

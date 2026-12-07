@@ -130,6 +130,7 @@ class ConfigurationModule(
                     val rules = UserRulesStore(service).raw(active.uuid)
                     val override = Clash.queryOverride(Clash.OverrideSlot.Session).forProfile()
                     val context = currentCoroutineContext()
+                    var applied = false
 
                     try {
                         // One revision of the directory: not between an update's two renames (D-643 2.5).
@@ -137,7 +138,7 @@ class ConfigurationModule(
                             val path = service.importedDir.resolve(active.uuid.toString())
                             Clash.withPreparedLoad(path, override, rules) { apply ->
                                 context.ensureActive()
-                                applyConfig(current, apply)
+                                applyConfig(current) { applied = true; apply() }
                             }
                         }
                     } catch (e: Exception) {
@@ -152,6 +153,13 @@ class ConfigurationModule(
                         // (`config/load.go`, `Load`). Гасить из-за этого VPN — значит молча пустить
                         // трафик мимо него (аудит 2.9, D-207). Ошибку видно на карточке подписки.
                         Log.w("Profile ${active.name} reload failed, the previous config stays: ${e.message}")
+
+                        // A refused switch leaves the core on the loaded subscription, so the selection goes back to
+                        // it unless a newer pick came; else the screens showed one subscription and the core ran
+                        // another (D-674).
+                        val previous = loaded
+                        if (previous != null && previous != current && !applied)
+                            ProfileProcessor.restoreActive(service, refused = current, loaded = previous)
 
                         service.sendProfileUpdateFailed(current, Failure.RELOAD + e.message)
 
