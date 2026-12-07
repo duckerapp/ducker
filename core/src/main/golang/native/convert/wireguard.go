@@ -111,17 +111,6 @@ func ConvertWireGuard(content string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(buildable([]map[string]any{proxy})) == 0 {
-		return "", errWireGuardProfile
-	}
-
-	// Only endpoint hostnames need the underlying resolver to bring up the tunnel.
-	dns := map[string]any{
-		"enable": true, "ipv6": true, "nameserver": nameservers, "default-nameserver": nameservers,
-	}
-	if _, err := netip.ParseAddr(server); err != nil {
-		dns["proxy-server-nameserver"] = []string{"system://"}
-	}
 	rules := make([]string, 0, 2)
 	if !has4 {
 		rules = append(rules, "IP-CIDR,0.0.0.0/0,REJECT,no-resolve")
@@ -129,22 +118,41 @@ func ConvertWireGuard(content string) (string, error) {
 	if !has6 {
 		rules = append(rules, "IP-CIDR6,::/0,REJECT,no-resolve")
 	}
+	return nativeProfile(proxy, nameservers, rules, errWireGuardProfile)
+}
+
+// nativeProfile wraps the node of a native VPN file into a standalone rule-mode profile: rules
+// before the catch-all to the node's group, and DNS through the node. failure replaces any
+// build error, which could quote the file's keys.
+func nativeProfile(proxy map[string]any, nameservers, rules []string, failure error) (string, error) {
+	if len(buildable([]map[string]any{proxy})) == 0 {
+		return "", failure
+	}
+	name, server := proxy["name"].(string), proxy["server"].(string)
+
+	// Only server hostnames need the underlying resolver to bring up the tunnel.
+	dns := map[string]any{
+		"enable": true, "ipv6": true, "nameserver": nameservers, "default-nameserver": nameservers,
+	}
+	if _, err := netip.ParseAddr(server); err != nil {
+		dns["proxy-server-nameserver"] = []string{"system://"}
+	}
 	rules = append(rules, "MATCH,"+wireGuardGroup)
 	groups := []map[string]any{{"name": wireGuardGroup, "type": "select", "proxies": []string{name}}}
 
 	root, err := proxyNode(proxy)
 	if err != nil {
-		return "", errWireGuardProfile
+		return "", failure
 	}
 	var document yaml.Node
 	if err := document.Encode(map[string]any{
 		"mode": "rule", "dns": dns, "proxies": []*yaml.Node{root}, "proxy-groups": groups, "rules": rules,
 	}); err != nil {
-		return "", errWireGuardProfile
+		return "", failure
 	}
 	out, err := encode(&document)
 	if err != nil {
-		return "", errWireGuardProfile
+		return "", failure
 	}
 	return out, nil
 }
