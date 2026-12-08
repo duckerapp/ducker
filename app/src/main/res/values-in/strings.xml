@@ -56,6 +56,8 @@
     <string name="scan_qr">Pindai QR</string>
     <string name="add_from_file">File</string>
     <string name="file_not_subscription">Tidak ada tautan atau konfigurasi dalam file ini</string>
+    <string name="add_config_no_nodes">Konfigurasi ini tidak berisi server</string>
+    <string name="add_duplicate">Langganan ini sudah ditambahkan: “%1$s”</string>
     <string name="add_file_too_large">File terlalu besar: ukuran maksimal yang bisa ditambahkan adalah 8 MB</string>
     <string name="add_login_hint">File ini memerlukan nama pengguna dan kata sandi</string>
     <string name="add_list_too_large">Daftar tautan terlalu besar: maksimal 1 MB yang bisa ditambahkan</string>

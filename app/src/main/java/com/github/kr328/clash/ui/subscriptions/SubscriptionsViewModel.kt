@@ -51,6 +51,7 @@ import com.github.kr328.clash.ui.settings.SettingsStore
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
+import com.github.kr328.clash.ui.components.isolated
 import com.github.kr328.clash.ui.rules.Bypass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -461,6 +462,15 @@ class SubscriptionsViewModel : ViewModel() {
 
                 if (!isUrl && raw.length > LIST_LIMIT) throw Told(context.getString(R.string.add_list_too_large))
 
+                // The same link again is no second subscription (audit LOW). Sent from the provider's page or the phone,
+                // it came to be turned on, so the one already there is picked.
+                val existing = if (isUrl) withProfile { queryAll() }.sameLink(raw) else null
+                if (existing != null) {
+                    if (!activate) throw Told(context.getString(R.string.add_duplicate, existing.shownName.isolated()))
+                    picks.withLock { withProfile { setActive(existing) } }
+                    return@runCatching existing.uuid
+                }
+
                 val uuid = if (isUrl) {
                     val name = defaultName(raw).ifEmpty { context.getString(R.string.subscription_default_name) }
 
@@ -524,6 +534,9 @@ class SubscriptionsViewModel : ViewModel() {
                 val native = nativeFile(text)
 
                 if (native == null && !CONFIG.containsMatchIn(text)) {
+                    if (text.isBlank()) throw Told(context.getString(R.string.file_not_subscription))
+                    // A config with no nodes is not a link list for the field (audit LOW).
+                    if (isConfigWithoutNodes(text)) throw Told(context.getString(R.string.add_config_no_nodes))
                     // Said here, not after “Добавить”: the field would promise to add all of it.
                     if (text.length > LIST_LIMIT) throw Told(context.getString(R.string.add_list_too_large))
 
@@ -1619,6 +1632,16 @@ private fun templateFailure(context: Context, error: Throwable): String {
 
 /** Конфиг mihomo, а не ссылки: без узлов или их источников конфиг подписке ни к чему. */
 private val CONFIG = Regex("""^(proxies|proxy-providers)\s*:""", RegexOption.MULTILINE)
+
+/** A top-level YAML key; a link's scheme is followed by `//`, not by a space or the line's end. */
+private val YAML_KEY = Regex("""^[A-Za-z][\w-]*[ \t]*:(?:[ \t]|$)""", RegexOption.MULTILINE)
+
+/** Whether [text] reads as a mihomo config with no nodes: [CONFIG] found none, yet it has YAML keys. */
+internal fun isConfigWithoutNodes(text: String): Boolean = !CONFIG.containsMatchIn(text) && YAML_KEY.containsMatchIn(text)
+
+/** The downloaded subscription with this [link], if any. */
+internal fun List<Profile>.sameLink(link: String): Profile? =
+    firstOrNull { it.type == Profile.Type.Url && it.imported && it.source.trim() == link }
 
 private class Picked(val text: String, val name: String)
 

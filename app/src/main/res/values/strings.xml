@@ -75,6 +75,8 @@
     <string name="scan_qr">Scan QR</string>
     <string name="add_from_file">File</string>
     <string name="file_not_subscription">No link or config in this file</string>
+    <string name="add_config_no_nodes">There are no nodes in this config</string>
+    <string name="add_duplicate">This subscription is already added: “%1$s”</string>
     <string name="add_file_too_large">The file is too large: files up to 8 MB can be added</string>
     <string name="add_login_hint">This file needs a username and password</string>
     <string name="add_list_too_large">The list of links is too large: up to 1 MB can be added</string>

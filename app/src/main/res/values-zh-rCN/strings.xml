@@ -56,6 +56,8 @@
     <string name="scan_qr">扫码</string>
     <string name="add_from_file">文件</string>
     <string name="file_not_subscription">此文件中没有链接或配置</string>
+    <string name="add_config_no_nodes">此配置中没有节点</string>
+    <string name="add_duplicate">此订阅已添加：“%1$s”</string>
     <string name="add_file_too_large">文件过大，最大支持添加 8 MB 的文件</string>
     <string name="add_login_hint">此文件需要用户名和密码</string>
     <string name="add_list_too_large">链接列表过大，最大支持添加 1 MB</string>

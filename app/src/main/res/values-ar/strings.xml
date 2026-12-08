@@ -56,6 +56,8 @@
     <string name="scan_qr">مسح QR</string>
     <string name="add_from_file">ملف</string>
     <string name="file_not_subscription">لا يحتوي هذا الملف على رابط أو إعدادات</string>
+    <string name="add_config_no_nodes">لا تحتوي هذه الإعدادات على خوادم</string>
+    <string name="add_duplicate">هذا الاشتراك مضاف بالفعل: «%1$s»</string>
     <string name="add_file_too_large">الملف كبير جدًا: الحد الأقصى لحجم الملف المضاف هو 8 MB</string>
     <string name="add_login_hint">يتطلب هذا الملف اسم مستخدم وكلمة مرور</string>
     <string name="add_list_too_large">قائمة الروابط كبيرة جدًا: الحد الأقصى للحجم هو 1 MB</string>

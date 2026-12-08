@@ -67,6 +67,8 @@
     <string name="scan_qr">Сканировать QR</string>
     <string name="add_from_file">Файл</string>
     <string name="file_not_subscription">В файле нет ни ссылки, ни конфига</string>
+    <string name="add_config_no_nodes">В этом конфиге нет ни одного узла</string>
+    <string name="add_duplicate">Эта подписка уже добавлена: «%1$s»</string>
     <string name="add_file_too_large">Файл слишком большой: добавить можно до 8 МБ</string>
     <string name="add_login_hint">Этому файлу нужны логин и пароль</string>
     <string name="add_list_too_large">Список ссылок слишком большой: добавить можно до 1 МБ</string>

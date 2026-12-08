@@ -56,6 +56,8 @@
     <string name="scan_qr">Scanner un QR</string>
     <string name="add_from_file">Fichier</string>
     <string name="file_not_subscription">Ce fichier ne contient ni lien ni configuration</string>
+    <string name="add_config_no_nodes">Cette configuration ne contient aucun serveur</string>
+    <string name="add_duplicate">Cet abonnement est déjà ajouté : « %1$s »</string>
     <string name="add_file_too_large">Le fichier est trop volumineux : la taille maximale à ajouter est de 8 Mo</string>
     <string name="add_login_hint">Ce fichier demande un identifiant et un mot de passe</string>
     <string name="add_list_too_large">La liste de liens est trop volumineuse : la taille maximale à ajouter est de 1 Mo</string>

@@ -56,6 +56,8 @@
     <string name="scan_qr">Ler QR</string>
     <string name="add_from_file">Arquivo</string>
     <string name="file_not_subscription">Este arquivo não contém um link nem uma configuração</string>
+    <string name="add_config_no_nodes">Esta configuração não contém servidores</string>
+    <string name="add_duplicate">Esta assinatura já foi adicionada: “%1$s”</string>
     <string name="add_file_too_large">O arquivo é muito grande: é possível adicionar arquivos de até 8 MB</string>
     <string name="add_login_hint">Este arquivo precisa de usuário e senha</string>
     <string name="add_list_too_large">A lista de links é muito grande: é possível adicionar até 1 MB</string>

@@ -56,6 +56,8 @@
     <string name="scan_qr">Quét QR</string>
     <string name="add_from_file">Tệp</string>
     <string name="file_not_subscription">Tệp này không có liên kết hay cấu hình</string>
+    <string name="add_config_no_nodes">Cấu hình này không có máy chủ</string>
+    <string name="add_duplicate">Gói đăng ký này đã được thêm: “%1$s”</string>
     <string name="add_file_too_large">Tệp quá lớn: chỉ có thể thêm tệp tối đa 8 MB</string>
     <string name="add_login_hint">Tệp này cần tên đăng nhập và mật khẩu</string>
     <string name="add_list_too_large">Danh sách liên kết quá lớn: chỉ có thể thêm tối đa 1 MB</string>

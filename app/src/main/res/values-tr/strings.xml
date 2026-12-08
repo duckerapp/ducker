@@ -56,6 +56,8 @@
     <string name="scan_qr">QR tara</string>
     <string name="add_from_file">Dosya</string>
     <string name="file_not_subscription">Bu dosyada bağlantı veya yapılandırma yok</string>
+    <string name="add_config_no_nodes">Bu yapılandırmada sunucu yok</string>
+    <string name="add_duplicate">Bu abonelik zaten ekli: “%1$s”</string>
     <string name="add_file_too_large">Dosya çok büyük: en fazla 8 MB boyutunda dosya eklenebilir</string>
     <string name="add_login_hint">Bu dosya için kullanıcı adı ve parola gerekli</string>
     <string name="add_list_too_large">Bağlantı listesi çok büyük: en fazla 1 MB eklenebilir</string>
