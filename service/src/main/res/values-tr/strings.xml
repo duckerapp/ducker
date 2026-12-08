@@ -42,6 +42,7 @@
     <string name="subscription_limit_other">Bu abonelik bu cihazda kullanılamıyor</string>
     <string name="vpn_config_failed">Aboneliğin yapılandırması yüklenemedi. Aboneliği güncelleyin; sorun sürerse sağlayıcınıza bildirin</string>
     <string name="config_reload_failed">VPN önceki ayarlarla çalışmaya devam ediyor. Kurallarınızı ve yapılandırma değişikliklerinizi kontrol edin</string>
+    <string name="config_rebuild_failed">VPN önceki ayarlarla çalışmaya devam ediyor: bağlantı yeniden kurulamadı. Tekrar deneyin veya VPN’e yeniden bağlanın</string>
     <string name="vpn_no_profile">Abonelik seçilmedi. ducker uygulamasını açıp bir abonelik seçin</string>
     <string name="vpn_rejected">Android VPN başlatılmasına izin vermedi. Uygulamadaki düğmeyle açın; sorun sürerse ayarlarda başka bir VPN için “Her zaman açık VPN” seçeneğinin etkin olup olmadığını kontrol edin</string>
     <string name="failure_try_again">Tekrar dene</string>

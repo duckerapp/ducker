@@ -42,6 +42,7 @@
     <string name="subscription_limit_other">این اشتراک در این دستگاه در دسترس نیست</string>
     <string name="vpn_config_failed">کانفیگ اشتراک بارگذاری نشد. اشتراک را به‌روزرسانی کنید؛ اگر کمکی نکرد، به ارائه‌دهنده خود اطلاع دهید</string>
     <string name="config_reload_failed">VPN با همان تنظیمات قبلی به کار خود ادامه می‌دهد. قوانین و ویرایش‌های کانفیگ خود را بررسی کنید</string>
+    <string name="config_rebuild_failed">VPN با همان تنظیمات قبلی به کار خود ادامه می‌دهد: اتصال دوباره ساخته نشد. دوباره تلاش کنید یا VPN را دوباره وصل کنید</string>
     <string name="vpn_no_profile">اشتراکی انتخاب نشده است. ducker را باز و یک اشتراک انتخاب کنید</string>
     <string name="vpn_rejected">Android اجازه راه‌اندازی VPN را نداد. آن را با دکمه داخل برنامه روشن کنید؛ اگر کمکی نکرد، در تنظیمات بررسی کنید که VPN دیگری به‌عنوان «VPN همیشه روشن» تنظیم نشده باشد</string>
     <string name="failure_try_again">تلاش مجدد</string>

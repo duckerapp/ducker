@@ -46,6 +46,7 @@
     <string name="subscription_limit_other">هذا الاشتراك غير متاح على هذا الجهاز</string>
     <string name="vpn_config_failed">لم يتم تحميل ملف إعدادات الاشتراك. حدّث الاشتراك؛ وإذا استمرت المشكلة، فأبلغ مزوّد الخدمة</string>
     <string name="config_reload_failed">يواصل VPN العمل بالإعدادات السابقة. تحقق من قواعدك وتعديلات ملف الإعدادات</string>
+    <string name="config_rebuild_failed">يواصل VPN العمل بالإعدادات السابقة: تعذّرت إعادة بناء الاتصال. حاول مرة أخرى أو أعد توصيل VPN</string>
     <string name="vpn_no_profile">لم يتم اختيار اشتراك. افتح ducker واختر اشتراكًا</string>
     <string name="vpn_rejected">لم يسمح Android بتشغيل VPN. شغّله بزر التطبيق؛ وإذا لم ينجح ذلك، فتحقق في الإعدادات مما إذا كان اتصال VPN آخر مضبوطًا على خيار «شبكة VPN قيد التشغيل دائمًا»</string>
     <string name="failure_try_again">حاول مجددًا</string>

@@ -91,6 +91,8 @@ class FailureTest {
     fun `service marks`() {
         assertEquals(Failure(Kind.LoadFailed, detail = "proxy 0: missing type"), Failure.of(Failure.LOAD + "proxy 0: missing type"))
         assertEquals(Failure(Kind.Reload, detail = "rules[3]: bad"), Failure.of(Failure.RELOAD + "rules[3]: bad"))
+        assertEquals(Failure(Kind.Rebuild), Failure.of(Failure.RELOAD + Failure.REBUILD))
+        assertEquals(true, Failure.of(Failure.RELOAD + Failure.REBUILD).kept)
         assertEquals(Kind.LimitDevices, Failure.of(Failure.HWID + "max_devices").kind)
         assertEquals(Kind.LimitHwid, Failure.of(Failure.HWID + "not_supported").kind)
         assertEquals(Kind.LimitOther, Failure.of(Failure.HWID + "").kind)

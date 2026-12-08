@@ -1864,7 +1864,7 @@ private fun UpdateErrorCard(
 ) {
     if (LocalAirPalette.current != null) {
         // The new config was refused while the VPN keeps the previous one (D-207): a warning, not an error.
-        val reload = failure?.kind == Failure.Kind.Reload
+        val reload = failure?.kept == true
         DuckerAlertCard(
             if (reload) AlertSeverity.Warning else AlertSeverity.Error,
             when {
@@ -1910,7 +1910,7 @@ private fun UpdateErrorCard(
                     // Подписка обновилась или поменяли настройку, а ядро новый конфиг не приняло
                     // (D-207): «не удалось обновить» тут неправда — VPN работает на прежнем.
                     text = when {
-                        failure?.kind == Failure.Kind.Reload -> stringResource(R.string.config_reload_failed_title)
+                        failure?.kept == true -> stringResource(R.string.config_reload_failed_title)
                         name != null -> stringResource(R.string.update_failed_named, name.isolated())
                         else -> stringResource(R.string.update_failed)
                     },

@@ -475,7 +475,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                 } catch (e: Exception) {
                     throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
                 }
-                check(applied) { "VPN interface update rejected by Android" }
+                check(applied) { Failure.REBUILD }
             } else {
                 apply()
             }

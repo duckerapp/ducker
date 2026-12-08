@@ -41,6 +41,7 @@
     <string name="subscription_limit_other">此订阅无法在本设备上使用</string>
     <string name="vpn_config_failed">无法加载订阅配置。请更新订阅；若仍无法解决，请联系服务商</string>
     <string name="config_reload_failed">VPN 仍在使用之前的设置运行。请检查你的规则和配置修改</string>
+    <string name="config_rebuild_failed">VPN 仍在使用之前的设置运行：无法重建连接。请重试或重新连接 VPN</string>
     <string name="vpn_no_profile">未选择订阅。请打开 ducker 选择一个订阅</string>
     <string name="vpn_rejected">Android 未允许启动 VPN。请在应用内点击按钮开启；若仍无法解决，请在系统设置中检查是否有其他 VPN 开启了“始终开启的 VPN”</string>
     <string name="failure_try_again">重试</string>

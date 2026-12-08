@@ -48,6 +48,7 @@
     <string name="subscription_limit_other">Подписка недоступна для этого устройства</string>
     <string name="vpn_config_failed">Конфиг подписки не загрузился. Обновите подписку; не поможет — сообщите провайдеру</string>
     <string name="config_reload_failed">VPN работает на прежних настройках. Проверьте свои правила и правки конфига</string>
+    <string name="config_rebuild_failed">VPN работает на прежних настройках: подключение не удалось перестроить. Попробуйте ещё раз или переподключите VPN</string>
     <string name="vpn_no_profile">Подписка не выбрана. Откройте ducker и выберите подписку</string>
     <string name="vpn_rejected">Android не дал включить VPN. Включите его кнопкой в приложении; не поможет — проверьте в настройках, не выбран ли постоянным другой VPN</string>
     <string name="failure_try_again">Попробуйте ещё раз</string>

@@ -41,6 +41,7 @@
     <string name="subscription_limit_other">Không thể dùng gói đăng ký này trên thiết bị này</string>
     <string name="vpn_config_failed">Không tải được cấu hình gói đăng ký. Hãy cập nhật gói đăng ký; nếu vẫn không được, hãy báo cho nhà cung cấp</string>
     <string name="config_reload_failed">VPN vẫn hoạt động với cài đặt trước đó. Hãy kiểm tra quy tắc và các chỉnh sửa cấu hình</string>
+    <string name="config_rebuild_failed">VPN vẫn hoạt động với cài đặt trước đó: không dựng lại được kết nối. Hãy thử lại hoặc kết nối lại VPN</string>
     <string name="vpn_no_profile">Chưa chọn gói đăng ký. Mở ducker rồi chọn một gói</string>
     <string name="vpn_rejected">Android không cho khởi động VPN. Hãy bật bằng nút trong ứng dụng; nếu vẫn không được, kiểm tra trong cài đặt xem VPN khác có được đặt làm “VPN luôn bật” hay không</string>
     <string name="failure_try_again">Thử lại</string>

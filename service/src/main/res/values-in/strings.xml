@@ -41,6 +41,7 @@
     <string name="subscription_limit_other">Langganan ini tidak tersedia di perangkat ini</string>
     <string name="vpn_config_failed">Konfigurasi langganan tidak dapat dimuat. Perbarui langganan; jika masih gagal, beri tahu penyedia</string>
     <string name="config_reload_failed">VPN tetap berjalan dengan pengaturan sebelumnya. Periksa aturan dan perubahan konfigurasi Anda</string>
+    <string name="config_rebuild_failed">VPN tetap berjalan dengan pengaturan sebelumnya: koneksi tidak dapat dibangun ulang. Coba lagi atau sambungkan ulang VPN</string>
     <string name="vpn_no_profile">Belum ada langganan yang dipilih. Buka ducker dan pilih salah satu</string>
     <string name="vpn_rejected">Android tidak mengizinkan VPN dimulai. Aktifkan dengan tombol di aplikasi; jika masih gagal, periksa di pengaturan apakah VPN lain ditetapkan sebagai “VPN selalu aktif”</string>
     <string name="failure_try_again">Coba lagi</string>

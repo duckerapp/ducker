@@ -43,6 +43,7 @@
     <string name="subscription_limit_other">Cet abonnement n’est pas disponible sur cet appareil</string>
     <string name="vpn_config_failed">La configuration de l’abonnement n’a pas été chargée. Mettez l’abonnement à jour ; si le problème persiste, prévenez votre fournisseur</string>
     <string name="config_reload_failed">Le VPN continue de fonctionner avec les paramètres précédents. Vérifiez vos règles et les modifications de la configuration</string>
+    <string name="config_rebuild_failed">Le VPN continue de fonctionner avec les paramètres précédents, car la connexion n’a pas pu être reconstruite. Réessayez ou reconnectez le VPN</string>
     <string name="vpn_no_profile">Aucun abonnement sélectionné. Ouvrez ducker et choisissez-en un</string>
     <string name="vpn_rejected">Android a empêché le démarrage du VPN. Activez-le avec le bouton de l’application ; si cela ne suffit pas, vérifiez dans les paramètres si un autre VPN est défini comme « VPN permanent »</string>
     <string name="failure_try_again">Réessayer</string>

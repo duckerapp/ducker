@@ -61,6 +61,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         /** Новый конфиг ядро не приняло, туннель работает на прежнем (D-207). */
         Reload(R.string.config_reload_failed),
 
+        /** The config loaded, but the VPN interface it needs was not built: the previous one is back (audit H2, F-850). */
+        Rebuild(R.string.config_rebuild_failed),
+
         NoProfile(R.string.vpn_no_profile),
         VpnRejected(R.string.vpn_rejected, Fix.VpnSettings),
         TunnelFailed(R.string.failure_try_again),
@@ -80,6 +83,10 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
     fun text(context: Context): String = context.getString(kind.text, code).let {
         if (backups > 0) context.getString(R.string.subscription_backups_failed, it, backups) else it
     }
+
+    /** The VPN keeps running on the previous settings (D-207): a warning, not a stop. */
+    val kept: Boolean
+        get() = kind == Kind.Reload || kind == Kind.Rebuild
 
     /** The heading of a stop, shared by the notification and the home card. */
     @get:StringRes
@@ -107,6 +114,9 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
         const val LOAD = "LOAD_FAILED: "
         const val RELOAD = "RELOAD_FAILED: "
         const val HWID = "HWID_BLOCKED: "
+
+        /** After [RELOAD]: `TunService` brought the previous interface back instead of the one the config needs. */
+        const val REBUILD = "VPN interface rebuild failed"
 
         /** `convert.ErrOpenVPNCredentials` (`native/convert/openvpn.go`): the add sheet asks for a username and password. */
         const val OPENVPN_CREDENTIALS = "this OpenVPN file needs a username and password"
@@ -173,6 +183,7 @@ data class Failure(val kind: Kind, val code: Int = 0, val detail: String = "", v
                     }
                 )
                 text.startsWith(LOAD) -> Failure(Kind.LoadFailed, detail = text.removePrefix(LOAD))
+                text == RELOAD + REBUILD -> Failure(Kind.Rebuild)
                 text.startsWith(RELOAD) -> Failure(Kind.Reload, detail = text.removePrefix(RELOAD))
                 // The core's text for an age-armored config it could not decrypt (`config/config.go`, D-442).
                 text.startsWith("decrypt config error") -> Failure(Kind.Encrypted)

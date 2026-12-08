@@ -50,6 +50,7 @@
     <string name="subscription_limit_other">This subscription isn’t available on this device</string>
     <string name="vpn_config_failed">The subscription config didn’t load. Update the subscription; if that doesn’t help, tell your provider</string>
     <string name="config_reload_failed">The VPN keeps running on the previous settings. Check your rules and config edits</string>
+    <string name="config_rebuild_failed">The VPN keeps running on the previous settings: the connection couldn’t be rebuilt. Try again or reconnect the VPN</string>
     <string name="vpn_no_profile">No subscription selected. Open ducker and choose one</string>
     <string name="vpn_rejected">Android didn’t let the VPN start. Turn it on with the button in the app; if that doesn’t help, check in settings whether another VPN is set as always-on</string>
     <string name="failure_try_again">Try again</string>
