@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.*
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.log.Log
@@ -22,7 +24,7 @@ import kotlinx.coroutines.withContext
 /**
  * Its events are the network the tunnel is on after each change, null with none: Android 8–9 is handed it
  * (TunService). Callbacks only queue what they saw; one coroutine drains each burst and decides with [decide]
- * (D-676 «Wave 2 plan», 2c).
+ * (D-676 «Wave 2 plan», 2c). From Android 12 they follow the network Android itself chose, after its own validation (2b).
  */
 class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     private val connectivity = service.getSystemService<ConnectivityManager>()!!
@@ -32,8 +34,9 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        // Android 9+: older systems reject the unknown capability with an exception.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Android 9+: older systems reject the unknown capability with an exception. Android 12+ rejects it too,
+        // in the request a best-matching callback makes; the network Android chose is a foreground one anyway.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             addCapability(NetworkCapabilities.NET_CAPABILITY_FOREGROUND)
         }
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
@@ -110,7 +113,12 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         Log.i("NetworkObserve start register")
         return try {
             registeredAt = SystemClock.elapsedRealtime()
-            connectivity.registerNetworkCallback(request, callback)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // No overload without a Handler; the callbacks only queue, so the main thread is enough.
+                connectivity.registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
+            } else {
+                connectivity.registerNetworkCallback(request, callback)
+            }
 
             true
         } catch (e: Exception) {
@@ -152,7 +160,11 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         val network = change.network
         when (change) {
             // A network Android announces again keeps what it already told about it.
-            is Change.Available -> seen[network] = seen[network]?.copy(losingUntil = 0) ?: NetSeen()
+            is Change.Available -> {
+                // Android 12+ names its new choice with onAvailable alone: the previous one gets no onLost.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) seen.keys.retainAll { it == network }
+                seen[network] = seen[network]?.copy(losingUntil = 0) ?: NetSeen()
+            }
             is Change.Losing -> seen[network]?.let { seen[network] = it.copy(losingUntil = change.until) }
             is Change.Lost -> {
                 seen.remove(network)

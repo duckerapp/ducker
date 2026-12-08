@@ -93,6 +93,18 @@ class NetworkObserveModuleTest {
     }
 
     @Test
+    fun `Android's own choice is taken at once, its first DNS list in a later burst too`() {
+        // Android 12+: only the chosen network is left, often before its validation and its link properties.
+        val chosen = pick(mapOf("w" to wifi.copy(dns = null)), "m")
+        assertEquals(Move.Switch, chosen.move)
+        assertEquals("w", chosen.current)
+        assertNull(chosen.dnsNow)
+        val firstDns = pick(mapOf("w" to wifi), "w", dnsFor = "m")
+        assertEquals(wifiDns, firstDns.dnsNow)
+        assertFalse(firstDns.coalesceDns)
+    }
+
+    @Test
     fun `a tie keeps the current network`() {
         val other = mobile.copy(dns = listOf("10.0.0.9:53"))
         assertEquals(Move.Stay, pick(mapOf("a" to other, "m" to mobile), "m").move)
