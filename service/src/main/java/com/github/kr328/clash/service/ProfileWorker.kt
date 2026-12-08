@@ -82,15 +82,6 @@ class ProfileWorker : BaseService("ProfileWorker") {
                     synchronized(jobs) { jobs.add(job) }
                 }
             }
-            Intents.ACTION_PROFILE_SCHEDULE_UPDATES -> {
-                val job = launch {
-                    BackupRuntime.serviceJob(service) { ProfileReceiver.rescheduleAll(service) }
-
-                    delay(TimeUnit.SECONDS.toMillis(30))
-                }
-
-                synchronized(jobs) { jobs.add(job) }
-            }
         }
 
         return START_NOT_STICKY

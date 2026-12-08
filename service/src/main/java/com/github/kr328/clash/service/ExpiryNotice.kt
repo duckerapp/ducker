@@ -55,10 +55,13 @@ object ExpiryNotice {
         // узнаёт об этом только при обновлении. Процесс умрёт посреди загрузки — проверим через час.
         arm(context, System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1))
 
-        runCatching { ProfileProcessor.update(context, uuid, null) }
+        // The download outlasts the receiver's goAsync(), so a job does it (D-676 amendment «goAsync»).
+        ProfileUpdateJob.refreshForExpiry(context, uuid)
+    }
 
-        // Не скачалось — предупреждаем по последнему известному сроку: один раз на порог.
-        evaluate(context, mayRefresh = false)
+    /** After [ProfileUpdateJob]'s download. Не скачалось — предупреждаем по последнему известному сроку: один раз на порог. */
+    suspend fun afterRefresh(context: Context) {
+        lock.withLock { evaluate(context, mayRefresh = false) }
     }
 
     /**

@@ -22,6 +22,8 @@ import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.ProviderInfo
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.backup.BackupRuntime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,6 +34,14 @@ import java.util.concurrent.TimeUnit
 class ProfileReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!BackupRuntime.serviceReady(context)) return
+
+        // Short work runs under goAsync(): returning at once let Android freeze or kill the cached process midway
+        // (D-676 amendment «goAsync»).
+        val work = mutableListOf<Job>()
+        fun run(block: suspend () -> Unit) {
+            work += Global.launch { BackupRuntime.serviceJob(context, block) }
+        }
+
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
@@ -47,33 +57,25 @@ class ProfileReceiver : BroadcastReceiver() {
                         if (!StatusProvider.serviceRunning) ServiceStore(context).tunnelStartedAt = 0
                 }
 
-                Global.launch {
-                    BackupRuntime.serviceJob(context) {
-                        reset()
-
-                        val service = Intent(Intents.ACTION_PROFILE_SCHEDULE_UPDATES)
-                            .setComponent(ProfileWorker::class.componentName)
-
-                        if (!context.startForegroundServiceCompat(service)) {
-                            // Планирование будильников не требует службы переднего плана.
-                            rescheduleAll(context)
-                        }
-                    }
+                // Planning alarms needs no foreground service: it used to hold one for 30 s at every boot.
+                run {
+                    reset()
+                    rescheduleAll(context)
                 }
 
                 // Перезагрузка и обновление стирают будильники, смена времени сдвигает пороги.
-                Global.launch { BackupRuntime.serviceJob(context) { ExpiryNotice.check(context) } }
-                Global.launch { BackupRuntime.serviceJob(context) { TrafficNotice.check(context) } }
-                Global.launch { BackupRuntime.serviceJob(context) { VerboseLog.checkIfOn(context) } }
+                run { ExpiryNotice.check(context) }
+                run { TrafficNotice.check(context) }
+                run { VerboseLog.checkIfOn(context) }
             }
             VerboseLog.ACTION -> {
-                Global.launch { BackupRuntime.serviceJob(context) { VerboseLog.checkIfOn(context) } }
+                run { VerboseLog.checkIfOn(context) }
             }
             // Срок мог прийти новый с обновлением подписки, активной могла стать другая (D-149).
             ExpiryNotice.ACTION, Intents.ACTION_PROFILE_CHANGED -> {
-                Global.launch { BackupRuntime.serviceJob(context) { ExpiryNotice.check(context) } }
+                run { ExpiryNotice.check(context) }
                 // Traffic comes only with an update, and an update ends in a change (stage 15).
-                if (intent.action == Intents.ACTION_PROFILE_CHANGED) Global.launch { BackupRuntime.serviceJob(context) { TrafficNotice.check(context) } }
+                if (intent.action == Intents.ACTION_PROFILE_CHANGED) run { TrafficNotice.check(context) }
             }
             Intents.ACTION_PROFILE_REQUEST_UPDATE -> {
                 if (intent.getStringExtra(BackupRuntime.EXTRA_GENERATION).orEmpty() != BackupRuntime.alarmGeneration(context)) return
@@ -86,6 +88,17 @@ class ProfileReceiver : BroadcastReceiver() {
                     val uuid = runCatching { intent.uuid }.getOrNull() ?: return
                     ProfileUpdateJob.enqueue(context, uuid)
                 }
+            }
+        }
+
+        if (work.isEmpty()) return
+        val pending = goAsync()
+        // Global is a supervisor scope: a failed check does not cancel the others, and joinAll() still returns.
+        Global.launch {
+            try {
+                work.joinAll()
+            } finally {
+                pending.finish()
             }
         }
     }
