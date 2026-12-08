@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -80,6 +81,42 @@ func TestValidationDuringLoadKeepsLoadedSettings(t *testing.T) {
 		if mode := tunnel.Mode(); mode != tunnel.Rule {
 			t.Fatalf("round %d: the loaded subscription runs in mode %s, its own is %s (a validation takes %s)",
 				round, mode, tunnel.Rule, took)
+		}
+	}
+}
+
+// A group whose only provider has no nodes blocks instead of going direct (D-679); a group's own
+// `empty-fallback` is kept. Providers are not loaded during a validation, so `p` stands for an
+// unreachable, empty or broken one.
+func TestEmptyGroupBlocks(t *testing.T) {
+	ClearOverride(OverrideSlotSession)
+	newProfile(t, "")
+	profile := writeProfile(t, "")
+	yaml := `proxy-providers:
+  p: {type: http, url: "http://127.0.0.1:1/nodes"}
+proxy-groups:
+  - {name: pick, type: select, use: [p]}
+  - {name: own, type: select, use: [p], empty-fallback: COMPATIBLE}
+rules:
+  - MATCH,pick
+`
+	if err := os.WriteFile(filepath.Join(profile, "config.yaml"), []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rawCfg, err := UnmarshalAndPatch(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := validate(rawCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer destroyProviders(cfg)
+
+	for group, want := range map[string]string{"pick": "REJECT", "own": "COMPATIBLE"} {
+		members := cfg.Proxies[group].Adapter().(outboundgroup.ProxyGroup).Proxies()
+		if len(members) != 1 || members[0].Name() != want {
+			t.Fatalf("%s: %d members, the first %s; want only %s", group, len(members), members[0].Name(), want)
 		}
 	}
 }

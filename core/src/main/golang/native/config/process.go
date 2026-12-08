@@ -23,6 +23,7 @@ var processors = []processor{
 	patchTun,
 	patchListeners,
 	patchProviders,
+	patchEmptyFallback,
 }
 
 type processor func(cfg *config.RawConfig, profileDir string) error
@@ -116,6 +117,19 @@ func patchProviders(cfg *config.RawConfig, profileDir string) error {
 		}
 		provider["path"] = profileDir + "/providers/" + path
 	})
+
+	return nil
+}
+
+// patchEmptyFallback makes a group left with no nodes block its traffic (D-679). The core's default for such a
+// group is `COMPATIBLE`, a direct exit: a proxy-provider that is unreachable, empty or broken, or a filter that
+// matches nothing, would send the group's traffic past the VPN. A group's own `empty-fallback` is kept.
+func patchEmptyFallback(cfg *config.RawConfig, _ string) error {
+	for _, group := range cfg.ProxyGroup {
+		if fallback, _ := group["empty-fallback"].(string); fallback == "" {
+			group["empty-fallback"] = "REJECT"
+		}
+	}
 
 	return nil
 }
