@@ -5,6 +5,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.encodeToStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -68,7 +72,12 @@ internal object BackupCodec {
 
     private val MAGIC = "DKB1".toByteArray(Charsets.US_ASCII)
     private val random = SecureRandom()
-    private val json = Json { encodeDefaults = true }
+    // D-655 amendment «Unknown keys»: an optional new field keeps schema 1, so an older app skips it.
+    // Unknown enum values still fail: they would change meaning, which bumps the schema.
+    private val json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 
     suspend fun write(output: OutputStream, password: CharArray, payload: BackupPayload) = withContext(Dispatchers.IO) {
         checkPassword(password)
@@ -121,7 +130,13 @@ internal object BackupCodec {
                 val capped = LimitedInput(gzip, MAX_JSON_BYTES, BackupError.PayloadTooLarge)
                 // The stream JSON decoder replaces malformed UTF-8, which could change saved YAML.
                 val text = InputStreamReader(capped, Charsets.UTF_8.newDecoder()).readText()
-                json.decodeFromString<BackupPayload>(text)
+                val root = json.parseToJsonElement(text) as? JsonObject
+                    ?: throw BackupException(BackupError.InvalidPayload)
+                // A newer schema may change a field's type, so its version is checked before the full decode.
+                val version = (root["schemaVersion"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
+                if (version == null || version < 1) throw BackupException(BackupError.InvalidPayload)
+                if (version > 1) throw BackupException(BackupError.UnsupportedVersion)
+                json.decodeFromJsonElement<BackupPayload>(root)
                     .also { it.validate() }
             }
         } catch (_: SerializationException) {

@@ -179,12 +179,23 @@ class BackupCodecTest {
     @Test
     fun `validates version UTF-8 and JSON without exposing input in errors`() = runBlocking<Unit> {
         failsWith(BackupError.UnsupportedVersion) { readJson(MINIMAL_JSON.replace(":1,", ":2,")) }
+        // A newer schema is named before a changed field type can fail the decode.
+        failsWith(BackupError.UnsupportedVersion) {
+            readJson("""{"schemaVersion":2,"createdAt":"yesterday","profiles":{"id":"x"}}""")
+        }
         for (json in listOf(
             """{"createdAt":123,"profiles":[]}""",
+            MINIMAL_JSON.replace(":1,", ":\"1\","),
+            MINIMAL_JSON.replace(":1,", ":\"next\","),
+            MINIMAL_JSON.replace(":1,", ":null,"),
+            MINIMAL_JSON.replace(":1,", ":1.5,"),
+            MINIMAL_JSON.replace(":1,", ":0,"),
+            """[$MINIMAL_JSON]""",
+            "\"private input\"",
+            "1",
             MINIMAL_JSON + "null",
             MINIMAL_JSON.dropLast(1) + ",\"profiles\":\"private input\"}",
             MINIMAL_JSON.dropLast(1) + ",\"sourceDevice\":\"unknown\"}",
-            MINIMAL_JSON.dropLast(1) + ",\"hwid\":\"private input\"}",
         )) {
             val error = failsWith(BackupError.InvalidPayload) { readJson(json) }
             assertEquals("InvalidPayload", error.message)
@@ -193,6 +204,14 @@ class BackupCodecTest {
         val malformed = MINIMAL_JSON.dropLast(1).toByteArray() + ",\"favoriteNodes\":[\"".toByteArray() +
             byteArrayOf(0xC0.toByte(), 0xAF.toByte()) + "\"]}".toByteArray()
         failsWith(BackupError.InvalidPayload) { decode(seal(gzip { it.write(malformed) })) }
+    }
+
+    @Test
+    fun `reads unknown keys from a newer app and does not keep them`() = runBlocking<Unit> {
+        val json = MINIMAL_JSON.dropLast(1) +
+            ",\"hwid\":\"private input\",\"vpn\":{\"allowIpv6\":true,\"futureList\":[{\"a\":[1]}]}}"
+        // The typed model has no place for them, so equality also shows they are not kept.
+        assertEquals(minimal.copy(vpn = BackupVpn(allowIpv6 = true)), readJson(json))
     }
 
     @Test
