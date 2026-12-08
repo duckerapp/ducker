@@ -1,7 +1,6 @@
 package com.github.kr328.clash.service.backup
 
 import android.content.SharedPreferences
-import com.github.kr328.clash.common.store.StoreProvider
 import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -58,21 +57,4 @@ data class BackupPreferenceValues(
             return BackupPreferenceValues(keys - all.keys, ints, longs, floats, strings, sets, booleans)
         }
     }
-}
-
-/** Runs the existing typed Store setters into one editor, without publishing any intermediate values. */
-internal class BackupPreferenceEditor(
-    private val preferences: SharedPreferences,
-    private val editor: SharedPreferences.Editor,
-) : StoreProvider {
-    override fun getInt(key: String, defaultValue: Int) = preferences.getInt(key, defaultValue)
-    override fun getLong(key: String, defaultValue: Long) = preferences.getLong(key, defaultValue)
-    override fun getString(key: String, defaultValue: String) = preferences.getString(key, defaultValue)!!
-    override fun getStringSet(key: String, defaultValue: Set<String>) = preferences.getStringSet(key, defaultValue)!!
-    override fun getBoolean(key: String, defaultValue: Boolean) = preferences.getBoolean(key, defaultValue)
-    override fun setInt(key: String, value: Int) { editor.putInt(key, value) }
-    override fun setLong(key: String, value: Long) { editor.putLong(key, value) }
-    override fun setString(key: String, value: String) { editor.putString(key, value) }
-    override fun setStringSet(key: String, value: Set<String>) { editor.putStringSet(key, value) }
-    override fun setBoolean(key: String, value: Boolean) { editor.putBoolean(key, value) }
 }

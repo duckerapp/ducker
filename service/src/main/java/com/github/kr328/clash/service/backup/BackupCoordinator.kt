@@ -22,6 +22,7 @@ import com.github.kr328.clash.service.remote.IBackupManager
 import com.github.kr328.clash.service.store.ConfigAppsStore
 import com.github.kr328.clash.service.store.ConfigTemplateStore
 import com.github.kr328.clash.service.store.SOURCE_FILE
+import com.github.kr328.clash.common.store.EditorStoreProvider
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.store.UserRulesStore
 import com.github.kr328.clash.service.util.ProviderInfo
@@ -165,7 +166,7 @@ internal class BackupCoordinator(private val context: Context, private val unloa
         })
         current.replace(Database.database)
         val editor = preferences.edit()
-        ServiceStore(BackupPreferenceEditor(preferences, editor)).replacePortable(payload)
+        ServiceStore(EditorStoreProvider(preferences, editor)).replacePortable(payload)
         check(editor.commit()) { "Could not write service settings" }
 
         ui("publish", record.id)

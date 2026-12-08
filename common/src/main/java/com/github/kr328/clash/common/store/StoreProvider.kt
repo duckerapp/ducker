@@ -15,4 +15,10 @@ interface StoreProvider {
 
     fun getBoolean(key: String, defaultValue: Boolean): Boolean
     fun setBoolean(key: String, value: Boolean)
+
+    /**
+     * Runs [block] on a provider whose writes land together when it returns: a reader or a death sees all of them or
+     * none (D-680). Reads inside [block] see the values from before it.
+     */
+    fun edit(block: (StoreProvider) -> Unit)
 }

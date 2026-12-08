@@ -9,7 +9,7 @@ import com.github.kr328.clash.service.model.MobileState
 import org.json.JSONArray
 import java.util.*
 
-class ServiceStore internal constructor(provider: StoreProvider) {
+class ServiceStore internal constructor(private val provider: StoreProvider) {
     constructor(context: Context) : this(PreferenceProvider.createStoreProvider(context))
 
     private val store = Store(provider)
@@ -31,10 +31,41 @@ class ServiceStore internal constructor(provider: StoreProvider) {
         values = AccessControlMode.values()
     )
 
+    /** The marks of the mode in use: what the tunnel and «Мои правила» read, and all that older versions know (D-680). */
     var accessControlPackages by store.stringSet(
         key = "access_control_packages",
         defaultValue = emptySet()
     )
+
+    private var denyPackages by store.stringSet(key = "access_control_deny_packages", defaultValue = emptySet())
+
+    private var acceptPackages by store.stringSet(key = "access_control_accept_packages", defaultValue = emptySet())
+
+    /**
+     * The marks of [mode] (D-680). The mode in use takes [accessControlPackages], the list older versions read and
+     * change, so an edit made there counts as it is and nothing needs comparing; the other mode keeps its own list.
+     * «Все» has none: the screen shows it as «Все, кроме» with nothing marked (D-139).
+     */
+    fun marks(mode: AccessControlMode, current: AccessControlMode = accessControlMode): Set<String> = when {
+        current == AccessControlMode.AcceptAll || mode == AccessControlMode.AcceptAll -> emptySet()
+        mode == current -> accessControlPackages
+        mode == AccessControlMode.DenySelected -> denyPackages
+        else -> acceptPackages
+    }
+
+    /** [mode] with each mode's marks in one write: a mode never meets the other mode's list (D-680). */
+    fun saveAppFilter(mode: AccessControlMode, deny: Set<String>, accept: Set<String>) = provider.edit {
+        ServiceStore(it).apply {
+            accessControlMode = mode
+            accessControlPackages = when (mode) {
+                AccessControlMode.DenySelected -> deny
+                AccessControlMode.AcceptSelected -> accept
+                AccessControlMode.AcceptAll -> emptySet()
+            }
+            denyPackages = deny
+            acceptPackages = accept
+        }
+    }
 
     var dnsHijacking by store.boolean(
         key = "dns_hijacking",

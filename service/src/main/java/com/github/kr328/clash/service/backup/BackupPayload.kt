@@ -1,6 +1,8 @@
 package com.github.kr328.clash.service.backup
 
 import com.github.kr328.clash.service.model.UserRule
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -106,6 +108,7 @@ data class BackupAppearance(
     val configTextSize: Float = 13f,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class BackupVpn(
     val bypassPrivateNetwork: Boolean = true,
@@ -118,6 +121,8 @@ internal data class BackupVpn(
     val sendHwid: Boolean = true,
     val appFilterMode: BackupAppFilterMode = BackupAppFilterMode.AcceptAll,
     val appFilterPackages: List<String> = emptyList(),
+    /** The other mode's marks (D-680). Left out when empty: 1.2.0 refuses a key it does not know. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val appFilterOtherPackages: List<String> = emptyList(),
 )
 
 @Serializable

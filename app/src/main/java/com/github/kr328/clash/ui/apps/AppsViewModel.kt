@@ -85,6 +85,8 @@ class AppsViewModel : ViewModel() {
     private var all: List<AppRow> = emptyList()
     private var saved: Set<String> = emptySet()
     private var savedMode: AccessControlMode? = null
+    /** Each mode's own marks (D-680); [AppsState.selected] holds the shown mode's while it is shown. */
+    private var marks: Map<AccessControlMode, Set<String>> = emptyMap()
     private var profile: ProfileNetwork = ProfileNetwork()
     /** The active subscription: the config's lists and the person's reversals of them are its own (D-471). */
     private var subscription: UUID? = null
@@ -120,17 +122,17 @@ class AppsViewModel : ViewModel() {
         val currentGeneration = BackupRuntime.generation(context)
         val store = withContext(Dispatchers.IO) { ServiceStore(context) }
 
-        val (stored, packages) = withContext(Dispatchers.IO) {
-            store.accessControlMode to store.accessControlPackages.toSet()
+        val (stored, loaded) = withContext(Dispatchers.IO) {
+            store.accessControlMode.let { mode -> mode to SHOWN_MODES.associateWith { store.marks(it, mode) } }
         }
         val uuid = withContext(Dispatchers.IO) { store.activeProfile }
 
         // Режима «Все» на экране нет (D-139): это «Без VPN» без отметок. Список, оставшийся
-        // от прежнего выбора, при «Все» не действовал — отметить его значило бы включить молча.
-        val wasAll = stored == AccessControlMode.AcceptAll
-        val mode = if (wasAll) AccessControlMode.DenySelected else stored
-        val selected = if (wasAll) emptySet() else packages
+        // от прежнего выбора, при «Все» не действовал — отметить его значило бы включить молча: `marks` gives none there.
+        val mode = if (stored == AccessControlMode.AcceptAll) AccessControlMode.DenySelected else stored
+        val selected = loaded[mode].orEmpty()
 
+        marks = loaded
         saved = selected
         savedMode = mode
 
@@ -142,9 +144,9 @@ class AppsViewModel : ViewModel() {
         // An uninstalled app's mark was counted and «Снять все» could not reach it (D-677). Saved as dropped: the
         // service ignores it already, so the tunnel needs no restart for it.
         val installed = all.mapTo(HashSet(), AppRow::packageName)
-        val kept = selected.filterTo(HashSet()) { it in installed }
-        saved = kept
-        _state.update { it.copy(selected = kept) }
+        marks = loaded.mapValues { (_, list) -> list.filterTo(HashSet()) { it in installed } }
+        saved = marks[mode].orEmpty()
+        _state.update { it.copy(selected = marks[it.mode].orEmpty()) }
 
         // Списки из профиля: их читает служба, а файл профиля разбирает ядро.
         // Если служба не поднята, считаем, что ограничений нет, — экран всё равно
@@ -185,7 +187,12 @@ class AppsViewModel : ViewModel() {
     }
 
     fun setMode(mode: AccessControlMode) {
-        _state.update { it.copy(mode = mode) }
+        val current = _state.value
+        if (current.mode == mode) return
+        // Each mode keeps its own marks (D-680): a switch no longer turns the apps sent past the tunnel into the only
+        // ones in it.
+        current.mode?.let { marks = marks + (it to current.selected) }
+        _state.update { it.copy(mode = mode, selected = marks[mode].orEmpty()) }
 
         refilter(resort = true)
     }
@@ -262,11 +269,10 @@ class AppsViewModel : ViewModel() {
         if (backupGeneration != BackupRuntime.generation(context)) return false
         val store = ServiceStore(context)
         val current = _state.value
-        // «Через VPN» with no marks is the same tunnel as «Без VPN» with none (D-139): stored as that, the screen reopens
-        // on the mode that tells what happens (D-677).
-        val shown = current.mode ?: return false
-        val mode = if (shown == AccessControlMode.AcceptSelected && current.selected.isEmpty()) AccessControlMode.DenySelected
-        else shown
+        // «Только выбранные» with nothing marked is stored as it is (D-680, amending D-677): the tunnel takes it as
+        // everything through the VPN (D-139), and stored as «Все, кроме» it would switch on that mode's own marks.
+        val mode = current.mode ?: return false
+        val all = marks + (mode to current.selected)
 
         // С прежним «Все» сравниваем как с «Без VPN» без отметок: для туннеля это одно и то же,
         // перезапускать его незачем.
@@ -274,9 +280,11 @@ class AppsViewModel : ViewModel() {
 
         // The file first: if it fails, nothing of the choice is saved.
         subscription?.let { if (current.reversed != savedReversed) ConfigAppsStore(context).write(it, current.reversed) }
-        store.accessControlMode = mode
-        store.accessControlPackages = current.selected
+        store.saveAppFilter(
+            mode, all[AccessControlMode.DenySelected].orEmpty(), all[AccessControlMode.AcceptSelected].orEmpty(),
+        )
 
+        marks = all
         saved = current.selected
         savedMode = mode
         savedReversed = current.reversed
@@ -339,6 +347,8 @@ class AppsViewModel : ViewModel() {
         _state.update { it.copy(apps = apps) }
     }
 }
+
+private val SHOWN_MODES = listOf(AccessControlMode.DenySelected, AccessControlMode.AcceptSelected)
 
 /**
  * Приложения, которым нужен интернет: и для «Приложений», и для своих правил (D-123). Список

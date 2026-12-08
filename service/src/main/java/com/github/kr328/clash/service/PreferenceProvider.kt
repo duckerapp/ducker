@@ -58,12 +58,28 @@ class PreferenceProvider : ContentProvider() {
             SET_BOOLEAN -> preferences.edit { putBoolean(key, extras.withValue().getBoolean(VALUE)) }
             SET_STRING -> preferences.edit { putString(key, extras.withValue().getString(VALUE)) }
             SET_STRING_SET -> preferences.edit { putStringSet(key, extras.withValue().getStringArrayList(VALUE)!!.toSet()) }
+            // Several values in one apply(): a reader in this process sees all of them or none (D-680).
+            SET_ALL -> extras.withValue().getBundle(VALUE)!!.let { values ->
+                preferences.edit { values.keySet().forEach { put(it, values) } }
+            }
             else -> throw IllegalArgumentException("Unknown method $method")
         }
 
         reply.putBoolean(REPLIED, true)
 
         return reply
+    }
+
+    @Suppress("DEPRECATION") // Bundle.get: the type is what RemoteStore.edit put.
+    private fun SharedPreferences.Editor.put(key: String, values: Bundle) {
+        when (val value = values.get(key)) {
+            is Int -> putInt(key, value)
+            is Long -> putLong(key, value)
+            is String -> putString(key, value)
+            is Boolean -> putBoolean(key, value)
+            is ArrayList<*> -> putStringSet(key, value.mapTo(HashSet()) { it as String })
+            else -> throw IllegalArgumentException("No value to write for $key")
+        }
     }
 
     /** A write without a value must fail rather than store what `Bundle` returns for a missing key. */
@@ -151,6 +167,20 @@ private class RemoteStore(private val resolver: ContentResolver) : StoreProvider
         call(SET_BOOLEAN, key, Bundle().apply { putBoolean(VALUE, value) })
     }
 
+    override fun edit(block: (StoreProvider) -> Unit) {
+        val values = Bundle()
+        // Reads go to the owner as usual; the writes wait for one call.
+        block(object : StoreProvider by this {
+            override fun setInt(key: String, value: Int) = values.putInt(key, value)
+            override fun setLong(key: String, value: Long) = values.putLong(key, value)
+            override fun setString(key: String, value: String) = values.putString(key, value)
+            override fun setStringSet(key: String, value: Set<String>) = values.putStringArrayList(key, ArrayList(value))
+            override fun setBoolean(key: String, value: Boolean) = values.putBoolean(key, value)
+            override fun edit(block: (StoreProvider) -> Unit) = block(this)
+        })
+        call(SET_ALL, "", Bundle().apply { putBundle(VALUE, values) })
+    }
+
     private fun call(method: String, key: String, extras: Bundle? = null): Bundle {
         // The owner process may be gone: the system kills it when the VPN is off, and the core can
         // crash it. Android starts it again for the next caller, so a dead process is worth one
@@ -188,6 +218,7 @@ private const val SET_LONG = "setLong"
 private const val SET_BOOLEAN = "setBoolean"
 private const val SET_STRING = "setString"
 private const val SET_STRING_SET = "setStringSet"
+private const val SET_ALL = "setAll"
 
 private const val VALUE = "value"
 

@@ -53,11 +53,20 @@ internal fun wifiSelections(
     return result.map { (name, selected) -> BackupSelection(name, selected) }
 }
 
-internal fun ServiceStore.portableVpn() = BackupVpn(
-    bypassPrivateNetwork, dnsHijacking, systemProxy, allowBypass, allowIpv6, tunStackMode,
-    dynamicNotification, sendHwid, BackupAppFilterMode.valueOf(accessControlMode.name),
-    accessControlPackages.sorted(),
-)
+internal fun ServiceStore.portableVpn() = accessControlMode.let { mode ->
+    BackupVpn(
+        bypassPrivateNetwork, dnsHijacking, systemProxy, allowBypass, allowIpv6, tunStackMode,
+        dynamicNotification, sendHwid, BackupAppFilterMode.valueOf(mode.name),
+        accessControlPackages.sorted(), marks(mode.other(), mode).sorted(),
+    )
+}
+
+/** The mode whose marks a backup carries beside the ones in use (D-680); «Все» has none. */
+private fun AccessControlMode.other() = when (this) {
+    AccessControlMode.DenySelected -> AccessControlMode.AcceptSelected
+    AccessControlMode.AcceptSelected -> AccessControlMode.DenySelected
+    AccessControlMode.AcceptAll -> AccessControlMode.AcceptAll
+}
 
 internal fun ServiceStore.replacePortable(payload: BackupPayload) {
     val vpn = payload.vpn
@@ -70,8 +79,7 @@ internal fun ServiceStore.replacePortable(payload: BackupPayload) {
     tunStackMode = vpn.tunStackMode
     dynamicNotification = vpn.dynamicNotification
     sendHwid = vpn.sendHwid
-    accessControlMode = AccessControlMode.valueOf(vpn.appFilterMode.name)
-    accessControlPackages = vpn.appFilterPackages.toSet()
+    replaceAppFilter(vpn)
     mobileOn = payload.mobile.enabled
     mobileProfile = payload.mobile.profile?.let(UUID::fromString)
     mobileNodes = payload.mobile.nodes
@@ -84,9 +92,20 @@ internal fun ServiceStore.replacePortable(payload: BackupPayload) {
     mobileShown = 0
 }
 
+internal fun ServiceStore.replaceAppFilter(vpn: BackupVpn) {
+    val mode = AccessControlMode.valueOf(vpn.appFilterMode.name)
+    val marks = vpn.appFilterPackages.toSet()
+    val other = vpn.appFilterOtherPackages.toSet()
+    when (mode) {
+        AccessControlMode.DenySelected -> saveAppFilter(mode, deny = marks, accept = other)
+        AccessControlMode.AcceptSelected -> saveAppFilter(mode, deny = other, accept = marks)
+        AccessControlMode.AcceptAll -> saveAppFilter(mode, emptySet(), emptySet())
+    }
+}
+
 internal val replacedServiceKeys = setOf(
     "active_profile", "bypass_private_network", "dns_hijacking", "system_proxy", "allow_bypass",
     "allow_ipv6", "tun_stack_mode", "speed_notification", "send_hwid", "access_control_mode",
-    "access_control_packages", "mobile_on", "mobile_profile", "mobile_nodes", "mobile_provider",
+    "access_control_packages", "access_control_deny_packages", "access_control_accept_packages", "mobile_on", "mobile_profile", "mobile_nodes", "mobile_provider",
     "mobile_set_up", "mobile_back_profile", "mobile_back_group", "mobile_back_node", "mobile_settled", "mobile_shown",
 )

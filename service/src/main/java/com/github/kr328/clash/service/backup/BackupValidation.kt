@@ -32,6 +32,7 @@ internal fun BackupPayload.validate() {
     validateDistinct(favoriteNodes, "favoriteNodes", ::label)
     validateDistinct(mobile.nodes, "mobile.nodes", ::label)
     validateDistinct(vpn.appFilterPackages, "vpn.appFilterPackages", ::isPackage)
+    validateDistinct(vpn.appFilterOtherPackages, "vpn.appFilterOtherPackages", ::isPackage)
 
     valid(appearance.theme in themes, "appearance.theme")
     valid(appearance.palette in palettes, "appearance.palette")
