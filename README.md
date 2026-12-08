@@ -131,11 +131,12 @@ keeps the previous working configuration.
 
 - **mihomo v1.19.34**, built from source with up-to-date Chrome and Firefox uTLS fingerprints.
 - **Community patches for the core:** an Xray-compatible mux (mux.cool with UDP and XUDP), REALITY
-  in step with Xray (ML-KEM, ML-DSA-65) with a fallback for older servers and a current Xray
-  version, so servers whose `minClientVer` admits current Xray clients let ducker in too, and a
-  provider that skips a broken node instead of failing completely. Authors and sources are listed
-  in [docs/CREDITS.md](docs/CREDITS.md). ducker's own fix on top: multiplexed sessions are checked
-  before reuse and reset after a network change.
+  in step with Xray (ML-KEM, ML-DSA-65) that reports a current Xray version, so servers whose
+  `minClientVer` admits current Xray clients let ducker in too, and a provider that skips a broken
+  node instead of failing completely. Authors and sources are listed in
+  [docs/CREDITS.md](docs/CREDITS.md). ducker's own fixes on top: REALITY falls back to the classic
+  handshake for older servers, and multiplexed sessions are checked before reuse and reset after a
+  network change.
 - **Fail-safe tunnel.** A proxy group left without servers blocks its traffic (`REJECT`) instead of
   sending it past the VPN. If the tunnel can't be rebuilt, the VPN keeps running on the previous
   settings. A new Wi-Fi network is used only after Android confirms it has internet, and stalled

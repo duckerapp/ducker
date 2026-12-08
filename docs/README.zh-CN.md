@@ -118,10 +118,10 @@ ducker 有两种样式：**Air**（浅色或深色）和 **DUCKER Glass**（测�
 
 - **mihomo v1.19.34**，从源码构建，带有最新的 Chrome 和 Firefox uTLS 指纹。
 - **社区对内核的补丁：** 与 Xray 兼容的多路复用（支持 UDP 和 XUDP 的 mux.cool）、与 Xray 同步的
-  REALITY（ML-KEM、ML-DSA-65，对旧服务器回退，并报告较新的 Xray 版本，因此 `minClientVer` 允许当前
-  Xray 客户端的服务器也会接受 ducker），以及遇到损坏的节点时跳过它而不是让整个 provider 失败。
-  作者和来源见 [CREDITS.md](CREDITS.md)。此外还有 ducker 自己的修复：多路复用会话在复用前会先检查，
-  网络切换后会重置。
+  REALITY（ML-KEM、ML-DSA-65，并报告较新的 Xray 版本，因此 `minClientVer` 允许当前 Xray 客户端的
+  服务器也会接受 ducker），以及遇到损坏的节点时跳过它而不是让整个 provider 失败。作者和来源见
+  [CREDITS.md](CREDITS.md)。此外还有 ducker 自己的修复：REALITY 对旧服务器回退到经典握手；多路复用
+  会话在复用前会先检查，网络切换后会重置。
 - **防泄漏隧道。** 没有剩余服务器的代理组会拦截其流量（`REJECT`），而不是让流量绕过 VPN。如果隧道
   无法重建，VPN 会继续使用之前的设置运行。只有在 Android 确认新的 Wi-Fi 能上网后才会切换过去；
   手机从深度休眠中唤醒后，会立即检查卡住的连接。
