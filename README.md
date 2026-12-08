@@ -79,27 +79,35 @@ ducker comes in two styles: **Air**, light or dark, and **DUCKER Glass** (beta),
 - **Flexible subscriptions.** A link, a QR code or a file. Full mihomo configs work as they are;
   plain lists of `vless://`, `vmess://`, `ss://`, `trojan://` and similar links are placed into a
   built-in profile with routing for Russia: blocked sites go through the node, Russian ones go
-  directly. Encrypted subscriptions open with the key from your provider.
+  directly. WireGuard and AmneziaWG `.conf` files and OpenVPN `.ovpn` files import too. Encrypted
+  subscriptions open with the key from your provider. Subscriptions update on a schedule (the
+  provider's, your own, or only by hand), and you can share one as a QR code.
 - **Nodes.** Groups from your config with their icons, delay check, favorites, search, sorting by
-  delay, and a node test that shows loss, minimum, average and maximum delay.
+  delay, and a node test that shows loss, minimum, average and maximum delay on a chart.
 - **Updates itself.** A new version is one tap from Home, and ducker can pre-download it over Wi-Fi.
   See [Updates](#updates).
 - **Light and dark.** A black-and-white look in both themes.
 
 **The "Features" page** — right under the subscription card on Home:
 
-- **Mobile network.** A subscription and servers of its own for when the phone leaves Wi-Fi; back
-  on Wi-Fi everything is as usual.
+- **Mobile network.** When the phone leaves Wi-Fi, ducker switches by itself to the subscription and
+  servers you chose for mobile data, and back to the main ones when Wi-Fi returns.
 - **Connections.** Which apps connect where, live: the app, the site, the rule, the node, the speed.
 - **Wi-Fi sharing.** Share your VPN connection with a laptop or another phone via a local proxy.
 
 **When you need more**
 
-- **Apps.** Choose which apps go through the VPN and which bypass it.
-- **My rules.** For a website, an app, an address, a category or a whole country, route traffic
+- **Apps.** Choose which apps go through the VPN and which bypass it. “All except” and “Only
+  selected” keep separate lists, so switching modes doesn't mix them up.
+- **My rules.** For a website, an app, an address, a keyword, a category or a whole country, route traffic
   through the VPN, bypass it, or block it — without touching YAML.
 - **Config editor.** Edit the profile on the device; the core checks it before it is applied. The
-  profile is used as is: ducker never rewrites config keys silently.
+  profile is used as is: ducker never rewrites config keys silently. A config you added as a file
+  has its own menu: rename it, export it with or without servers, replace the file, open My rules,
+  or connect it to a Configuration template.
+- **Encrypted backups.** Subscriptions, My rules, favorites, picked servers, settings and app
+  choices in one password-protected file, to move to a new phone or recover after a reset. On
+  phones.
 - **Quick access.** Home screen widgets, a Quick Settings tile, launcher shortcuts, and optional
   [control from Tasker and similar apps](#external-control).
 - **Stays up.** Autostart after a reboot or an app update, and step-by-step help with the battery
@@ -121,14 +129,21 @@ keeps the previous working configuration.
 
 **Under the hood**
 
-- **mihomo v1.19.34**, built from source with current uTLS fingerprints.
+- **mihomo v1.19.34**, built from source with up-to-date Chrome and Firefox uTLS fingerprints.
 - **Community patches for the core:** an Xray-compatible mux (mux.cool with UDP and XUDP), REALITY
-  in step with Xray (ML-KEM, ML-DSA-65) with a fallback for older servers, and a provider that
-  skips a broken node instead of failing completely. Authors and sources are listed in
-  [docs/CREDITS.md](docs/CREDITS.md).
+  in step with Xray (ML-KEM, ML-DSA-65) with a fallback for older servers and a current Xray
+  version, so servers whose `minClientVer` admits current Xray clients let ducker in too, and a
+  provider that skips a broken node instead of failing completely. Authors and sources are listed
+  in [docs/CREDITS.md](docs/CREDITS.md). ducker's own fix on top: multiplexed sessions are checked
+  before reuse and reset after a network change.
+- **Fail-safe tunnel.** A proxy group left without servers blocks its traffic (`REJECT`) instead of
+  sending it past the VPN. If the tunnel can't be rebuilt, the VPN keeps running on the previous
+  settings. A new Wi-Fi network is used only after Android confirms it has internet, and stalled
+  connections are checked as soon as the phone wakes from deep sleep.
 - **Built-in [zashboard](https://github.com/Zephyruso/zashboard)** for diagnostics. It is bundled
   with the app and served locally by the core; nothing is downloaded at run time.
-- **Measured on a budget phone.** On a Redmi Note 9S (2020, Android 12) the app cold-starts in
+- **Native, and measured on a budget phone.** The app is written in Kotlin, the core in Go. On a
+  Redmi Note 9S (2020, Android 12) the app cold-starts in
   about 0.4 s with the VPN running, and the VPN keeps working when Android unloads the interface.
 
 ## Android TV
