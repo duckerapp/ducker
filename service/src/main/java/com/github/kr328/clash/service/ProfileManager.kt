@@ -27,6 +27,7 @@ import com.github.kr328.clash.service.util.pendingDir
 import com.github.kr328.clash.service.util.sendProfileChanged
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -195,9 +196,12 @@ class ProfileManager(private val context: Context) : IProfileManager,
         username: String,
         password: String,
     ): Unit = BackupRuntime.serviceClient(context) {
-        ProfileProcessor.apply(context, uuid, callback, native, username, password)
+        // A caller that cancelled may still have its subscription published (audit M7): it keeps its update alarm.
+        withContext(NonCancellable) {
+            ProfileProcessor.apply(context, uuid, callback, native, username, password)
 
-        scheduleUpdate(uuid, false)
+            scheduleUpdate(uuid, false)
+        }
     }
 
     override suspend fun saveConfig(uuid: UUID, path: String): Unit = BackupRuntime.serviceClient(context) {

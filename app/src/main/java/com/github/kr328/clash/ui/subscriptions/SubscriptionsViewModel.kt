@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.core.model.FetchStatus
 import com.github.kr328.clash.service.remote.IFetchObserver
+import com.github.kr328.clash.service.remote.IProfileManager
 import com.github.kr328.clash.service.remote.NativeFile
 import com.github.kr328.clash.R
 import com.github.kr328.clash.service.model.Profile
@@ -56,7 +57,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -458,11 +461,11 @@ class SubscriptionsViewModel : ViewModel() {
 
                 if (!isUrl && raw.length > LIST_LIMIT) throw Told(context.getString(R.string.add_list_too_large))
 
-                val uuid = withProfile {
-                    if (isUrl) {
-                        val name = defaultName(raw).ifEmpty { context.getString(R.string.subscription_default_name) }
+                val uuid = if (isUrl) {
+                    val name = defaultName(raw).ifEmpty { context.getString(R.string.subscription_default_name) }
 
-                        create(Profile.Type.Url, name, raw, key).also { created ->
+                    draft({ create(Profile.Type.Url, name, raw, key) }) { created ->
+                        withProfile {
                             // Ядро создаёт профиль с interval = 0, то есть без автообновления,
                             // и человек об этом не узнает, пока узлы не протухнут. Ставим сами,
                             // до commit: патч правит ещё не импортированный профиль, поэтому
@@ -485,19 +488,20 @@ class SubscriptionsViewModel : ViewModel() {
                                 )
                             }
                         }
-                    } else {
-                        // As a file: a long list does not fit into the arguments of a command (F-268).
-                        val file = context.cacheDir.resolve(PASTED).apply { writeText(raw) }
-
-                        try {
-                            createFromContent(context.getString(R.string.subscription_default_name), file.absolutePath)
-                        } finally {
-                            file.delete()
-                        }
                     }
-                }.also { addUuid = it }
+                } else {
+                    // As a file: a long list does not fit into the arguments of a command (F-268).
+                    val file = context.cacheDir.resolve(PASTED).apply { writeText(raw) }
+
+                    try {
+                        draft({ createFromContent(context.getString(R.string.subscription_default_name), file.absolutePath) })
+                    } finally {
+                        file.delete()
+                    }
+                }
 
                 commitNew(uuid, activate)
+                uuid
             }
 
             if (result.isSuccess) fillUp()
@@ -582,17 +586,10 @@ class SubscriptionsViewModel : ViewModel() {
         username: String = "",
         password: String = "",
     ): Boolean {
-        val uuid = withContext(NonCancellable) { withProfile { create(Profile.Type.File, file.name) } }
-
-        try {
-            ensureActive()
-            addUuid = uuid
+        val uuid = draft({ create(Profile.Type.File, file.name) }) { uuid ->
             withContext(Dispatchers.IO) {
                 context.writePending(uuid) { it.resolve("config.yaml").writeText(file.text) }
             }
-        } catch (e: Exception) {
-            withContext(NonCancellable) { runCatching { withProfile { release(uuid) } } }
-            throw e
         }
 
         try {
@@ -600,7 +597,6 @@ class SubscriptionsViewModel : ViewModel() {
         } catch (e: Exception) {
             if (native != NativeFile.OpenVPN || e.message != Failure.OPENVPN_CREDENTIALS) throw e
 
-            addUuid = null
             picked = file
             _state.update { it.copy(input = file.name, addError = "", addLogin = true) }
 
@@ -608,6 +604,24 @@ class SubscriptionsViewModel : ViewModel() {
         }
 
         return true
+    }
+
+    /**
+     * A new draft whose UUID a cancel cannot lose: created out of the cancel's reach, then [fill]ed. A failed or cancelled
+     * fill releases it, so no never-downloaded subscription is left in the list (audit M7).
+     */
+    private suspend fun CoroutineScope.draft(create: suspend IProfileManager.() -> UUID, fill: suspend (UUID) -> Unit = {}): UUID {
+        val uuid = withContext(NonCancellable) { withProfile { create() } }
+
+        try {
+            ensureActive()
+            fill(uuid)
+        } catch (e: Exception) {
+            withContext(NonCancellable) { runCatching { withProfile { release(uuid) } } }
+            throw e
+        }
+
+        return uuid
     }
 
     /** A chosen file's text, or [Told] why it is none: «Файл» when adding and «Заменить файл» (D-664). */
@@ -640,7 +654,11 @@ class SubscriptionsViewModel : ViewModel() {
     ) {
         // Ядро сообщает ход загрузки (D-212). Доля только растёт: запасной путь через встроенный
         // шаблон начинает счёт заново, а заливке пятиться незачем.
+        val job = currentCoroutineContext().job
         val report = IFetchObserver { status ->
+            // A cancelled add's download goes on in the service: its progress must not fill the next add's button.
+            if (!job.isActive) return@IFetchObserver
+
             addProgress(status)?.let { part ->
                 _state.update { it.copy(addProgress = maxOf(it.addProgress ?: 0f, part)) }
             }
@@ -648,7 +666,11 @@ class SubscriptionsViewModel : ViewModel() {
         }
 
         runCatching { withProfile { commit(uuid, report, native, username, password) } }.onFailure { failure ->
-            withContext(NonCancellable) { runCatching { withProfile { delete(uuid) } } }
+            // Cancelled: the service may publish it all the same, and a published one stays — release drops only the
+            // draft, atomically with the publish (audit M7).
+            withContext(NonCancellable) {
+                runCatching { withProfile { if (failure is CancellationException) release(uuid) else delete(uuid) } }
+            }
             throw failure
         }
 
@@ -669,13 +691,12 @@ class SubscriptionsViewModel : ViewModel() {
         fromPhone: Boolean = false,
         toPower: Boolean = false,
     ) {
-        // Отменили (cancelAdd): окно уже закрыто, заготовка удалена там же.
+        // Cancelled (cancelAdd): the sheet has already let go, and the draft was cleaned up on the way out (draft, commitNew).
         if (!isActive) return
 
-        val uuid = addUuid
+        val uuid = result.getOrNull() as? UUID
 
         addJob = null
-        addUuid = null
 
         result.onFailure { failure ->
             _state.update {
@@ -704,7 +725,6 @@ class SubscriptionsViewModel : ViewModel() {
     }
 
     private var addJob: Job? = null
-    private var addUuid: UUID? = null
 
     /** The OpenVPN file of the add sheet's login step; its text never enters the state. */
     private var picked: Picked? = null
@@ -714,21 +734,20 @@ class SubscriptionsViewModel : ViewModel() {
 
     /**
      * Окно закрыли, пока подписка грузится: провайдер может молчать дольше минуты, и держать
-     * человека в окне без выхода нельзя. Заготовку удаляем сразу — служба докачает, увидит,
-     * что её нет, и ничего не добавит (`ProfileProcessor.apply`).
+     * человека в окне без выхода нельзя. The add cleans up after itself on the way out (draft, commitNew): an unfinished
+     * draft is released, and the service then publishes nothing (`ProfileProcessor.apply`); a subscription the service
+     * had already published stays (audit M7).
      */
     fun cancelAdd(context: Context) {
         val job = addJob ?: return
-        val uuid = addUuid
 
         addJob = null
-        addUuid = null
         job.cancel()
 
         _state.update { it.copy(busy = false, addError = "") }
 
-        if (uuid != null) viewModelScope.launch {
-            runCatching { withProfile { delete(uuid) } }
+        viewModelScope.launch {
+            job.join()
             refresh(context)
         }
     }
