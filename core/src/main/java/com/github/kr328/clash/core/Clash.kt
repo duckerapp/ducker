@@ -240,6 +240,11 @@ object Clash {
         Bridge.nativeCloseAllConnections()
     }
 
+    /** After a reload of the same config: only connections on a group, member or selector pick it no longer has. */
+    fun closeStaleConnections() {
+        Bridge.nativeCloseStaleConnections()
+    }
+
     /** These connections only, by id: «Сбросить» on «Подключения» narrowed to an app, a site or a search. */
     fun closeConnections(ids: List<String>) {
         if (ids.isNotEmpty()) Bridge.nativeCloseConnections(ids.joinToString("\n"))

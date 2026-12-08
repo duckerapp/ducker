@@ -126,6 +126,12 @@ func closeAllConnections() {
 	tunnel.CloseAllConnections()
 }
 
+//export closeStaleConnections
+func closeStaleConnections() {
+	defer panicguard.Recover("closeStaleConnections", failExport)
+	tunnel.CloseStaleConnections()
+}
+
 // ids: one per line.
 //
 //export closeConnections

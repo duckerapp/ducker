@@ -228,6 +228,13 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeCloseAllConnections(JNIEnv 
 }
 
 JNIEXPORT void JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeCloseStaleConnections(JNIEnv *env, jobject thiz) {
+    TRACE_METHOD();
+
+    closeStaleConnections();
+}
+
+JNIEXPORT void JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeCloseConnections(JNIEnv *env, jobject thiz,
                                                                      jstring ids) {
     TRACE_METHOD();

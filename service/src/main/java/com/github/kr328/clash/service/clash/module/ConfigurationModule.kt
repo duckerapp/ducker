@@ -229,8 +229,12 @@ class ConfigurationModule(
 
                     // Another subscription: what is open goes through the nodes of the previous
                     // one and would stay there. A choice applied above closes only what its own
-                    // group has on another member (D-300).
-                    if (switched && ready) Clash.closeAllConnections()
+                    // group has on another member (D-300). The same one: a choice it refused (a node
+                    // the update removed) closes nothing, so what is left on a way the config no
+                    // longer has is closed here (audit M4).
+                    if (ready) {
+                        if (switched) Clash.closeAllConnections() else Clash.closeStaleConnections()
+                    }
                 }
 
                 ready = true
