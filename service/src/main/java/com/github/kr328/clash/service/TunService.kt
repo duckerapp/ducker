@@ -495,13 +495,17 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         }
     }
 
-    /** [resetMs] — the core's reset before a connect; null for a rebuild of a running tunnel. */
+    /**
+     * [resetMs] — the core's reset before a connect; null for a rebuild of a running tunnel. [restoring] — this call
+     * brings back the previous interface after a failed rebuild, and does not fall back again.
+     */
     private fun TunModule.open(
         lockdown: Boolean = false,
         resetMs: Long? = null,
         policy: TunPolicy? = null,
         lateInstalls: List<String> = installedLate,
         applyConfig: () -> Unit = {},
+        restoring: Boolean = false,
     ): Boolean {
         if (stopping) throw CancellationException()
         val started = SystemClock.elapsedRealtime()
@@ -656,7 +660,15 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             throw TunModule.TunnelUnavailable(Failure.VPN_REJECTED)
         }
 
+        // establish() has taken the previous interface down (F-446). On a running tunnel a failure from here brings that
+        // one back once, so the VPN stays up on the loaded config instead of stopping (audit H2).
+        val fallback = replacing && !restoring
+        var held: ParcelFileDescriptor? = null
         val coreMs = try {
+            // The core closes the descriptor when its stack fails to start. This copy keeps the new interface up until
+            // the previous one is back, so Android hands over between the two rather than dropping the VPN in between:
+            // about four times less past the tunnel than without it (F-850).
+            if (fallback) held = runCatching { descriptor.dup() }.getOrNull()
             descriptor.use {
                 val device = TunModule.TunDevice(
                     // Пока человек не выбрал стек, решает `tun.stack` провайдера (D-56);
@@ -685,7 +697,16 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
+            if (!fallback || stopping) throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
+
+            Log.w("VPN rebuild failed, restoring the previous interface: ${e.message}")
+            // The core keeps the loaded config: apply() either never ran or failed. A false here is the refused rebuild
+            // the callers already handle.
+            if (!open(lockdownApplied, policy = builtPolicy, restoring = true))
+                throw TunModule.TunnelUnavailable(TunModule.START_FAILED, e)
+            return false
+        } finally {
+            held?.close()
         }
 
         if (httpAddress != null && candidateHttp == null) stopHttp()
