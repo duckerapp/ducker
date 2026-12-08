@@ -6,13 +6,28 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.2.1 — 2026-12-08
+
+Fixes on top of 1.2.0. Coming from 1.1.3? This update also brings everything from 1.2.0: encrypted backups, WireGuard, AmneziaWG and OpenVPN import, a menu for your own configs and a redesigned Apps screen (details in the [changelog](https://github.com/duckerapp/ducker/blob/main/CHANGELOG.md)).
+
+- **No direct traffic from an empty group:** if a proxy group is left without servers (the provider is unreachable or its filter matches nothing), its traffic is now blocked instead of going past the VPN. Such a group shows `REJECT` on the Proxies tab.
+- **Apps:** “All except” and “Only selected” now keep separate lists, so switching modes no longer mixes them up. My rules no longer count uninstalled apps.
+- **Backups:** a backup from a newer version of ducker now opens here too, skipping settings this version doesn’t know yet.
+- **Network switches:** the VPN waits until Android has checked that a new Wi-Fi network has internet before moving to it, and on Android 12+ follows the network Android itself chose. Android 8 and 9 reconnect less often. Stalled connections are checked as soon as the phone wakes from deep sleep.
+- **Subscriptions:** adding a link that is already in the list selects the existing subscription, and importing a file with no servers now says so clearly. Cancelling an import no longer leaves an empty entry or removes a subscription that has already been added. If an update removes the server you were on, open connections move to the new one at once.
+- **Tunnel recovery:** if the tunnel cannot be rebuilt, the VPN keeps running on the previous settings and lets you know, instead of stopping.
+- **Scheduled updates:** if Android refuses to start a subscription update (for example, while another VPN app is active), it now runs as soon as the network allows.
+- **Core:** mihomo updated to the latest Alpha.
+- **Xiaomi, Redmi, and POCO on 1.0.0:** if the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+
 ## 1.2.0 — 2026-12-08
 
 A major update: encrypted backups, WireGuard, AmneziaWG and OpenVPN import, a dedicated menu for your own configs, a redesigned Apps screen, and a large batch of stability and background-work fixes.
 
 **New**
 
-- **Password-protected backup** (Settings → VPN on phones): saves subscriptions, My rules, favorites, selected servers, settings and app choices to an encrypted `.ducker` file. If the file is damaged or the password is wrong, the data already on the device stays untouched.
+- **Password-protected backup** (Settings → Backup on phones): saves subscriptions, My rules, favorites, selected servers, settings and app choices to an encrypted `.ducker` file. If the file is damaged or the password is wrong, the data already on the device stays untouched.
 - **WireGuard, AmneziaWG and OpenVPN import:** Add → File now accepts `.conf` files (including wgcf configs and WARP configs with Reserved) and `.ovpn` files (asking for a username and password when needed and trying several servers in turn).
 - **A menu for your own configs:** shows the file size and lets you rename, export (whole or without servers), replace the file, open My rules, and connect the config to a Configuration template.
 - **Apps screen:** the switch now reads clearly as “Apps using the VPN: All except / Only selected”, uninstalled apps no longer count as “ghost” marks, and the provider's locked apps move to the end of the list.
