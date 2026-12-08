@@ -40,6 +40,11 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Subscription update: downloads and applies the proxy profile the user subscribed to, on its schedule or on request"/>
         </service>
+        <service
+            android:name=".ProfileUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:process=":background" />
 
         <provider
             android:name=".StatusProvider"

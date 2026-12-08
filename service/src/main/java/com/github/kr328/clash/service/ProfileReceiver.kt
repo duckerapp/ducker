@@ -81,12 +81,10 @@ class ProfileReceiver : BroadcastReceiver() {
 
                 if (!context.startForegroundServiceCompat(redirect)) {
                     // Будильник уже доставлен: не потерять автообновление при отказе Android.
+                    // A refusal repeats for every alarm (another VPN app took the consent), so a retry alarm alone
+                    // waited for the app to open (F-396, F-844).
                     val uuid = runCatching { intent.uuid }.getOrNull() ?: return
-                    Global.launch {
-                        BackupRuntime.serviceJob(context) {
-                            ImportedDao().queryByUUID(uuid)?.let { scheduleRetry(context, it) }
-                        }
-                    }
+                    ProfileUpdateJob.enqueue(context, uuid)
                 }
             }
         }

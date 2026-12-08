@@ -41,7 +41,7 @@ class ProfileWorker : BaseService("ProfileWorker") {
     override fun onCreate() {
         super.onCreate()
 
-        createChannels()
+        createProfileChannels()
 
         foreground()
 
@@ -74,7 +74,7 @@ class ProfileWorker : BaseService("ProfileWorker") {
                     val job = launch {
                         BackupRuntime.serviceJob(service) {
                             if (intent.getStringExtra(BackupRuntime.EXTRA_GENERATION).orEmpty() == BackupRuntime.alarmGeneration(service)) {
-                                run(it, retry)
+                                runProfileUpdate(it, retry)
                             }
                         }
                     }
@@ -96,58 +96,6 @@ class ProfileWorker : BaseService("ProfileWorker") {
         return START_NOT_STICKY
     }
 
-    /** @param retry pressed «Обновить» on a failure's card: the card itself says the update is under way. */
-    private suspend fun run(uuid: UUID, retry: Boolean = false) {
-        val imported = ImportedDao().queryByUUID(uuid) ?: return
-        var updated = false
-
-        try {
-            if (retry) {
-                updating(imported.uuid, shownName(imported))
-                ProfileProcessor.update(this, imported.uuid, null)
-            } else processing(shownName(imported)) {
-                ProfileProcessor.update(this, imported.uuid, null)
-            }
-            updated = true
-
-            completed(imported.uuid, shownName(imported))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failed(imported.uuid, shownName(imported), e.message ?: "Unknown")
-        } finally {
-            withContext(NonCancellable) {
-                // Подписка могла быть удалена или её интервал изменён, пока шла загрузка.
-                val current = ImportedDao().queryByUUID(uuid)
-                if (current != null) {
-                    if (updated) ProfileReceiver.scheduleNext(this@ProfileWorker, current)
-                    else ProfileReceiver.scheduleRetry(this@ProfileWorker, current)
-                } else {
-                    ProfileReceiver.cancelNext(this@ProfileWorker, imported)
-                }
-            }
-        }
-    }
-
-    private fun createChannels() {
-        NotificationManagerCompat.from(this).createNotificationChannelsCompat(
-            listOf(
-                NotificationChannelCompat.Builder(
-                    SERVICE_CHANNEL,
-                    NotificationManagerCompat.IMPORTANCE_LOW
-                ).setName(getString(R.string.profile_service_status)).build(),
-                NotificationChannelCompat.Builder(
-                    STATUS_CHANNEL,
-                    NotificationManagerCompat.IMPORTANCE_LOW
-                ).setName(getString(R.string.profile_process_status)).build(),
-                NotificationChannelCompat.Builder(
-                    RESULT_CHANNEL,
-                    NotificationManagerCompat.IMPORTANCE_DEFAULT
-                ).setName(getString(R.string.profile_process_result)).build()
-            )
-        )
-    }
-
     private fun foreground() {
         val notification = NotificationCompat.Builder(this, SERVICE_CHANNEL)
             .setContentTitle(getString(R.string.profile_updater))
@@ -161,119 +109,173 @@ class ProfileWorker : BaseService("ProfileWorker") {
         startForegroundCompat(R.id.nf_profile_worker, notification)
     }
 
-    private suspend inline fun processing(name: String, block: () -> Unit) {
-        val id = UndefinedIds.next()
-
-        val notification = NotificationCompat.Builder(this, STATUS_CHANNEL)
-            .setContentTitle(getString(R.string.profile_updating))
-            .setContentText(name)
-            .setColor(getColorCompat(R.color.color_clash))
-            .setSmallIcon(R.drawable.ic_logo_service)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setGroup(STATUS_CHANNEL)
-            .build()
-
-        NotificationManagerCompat.from(applicationContext)
-            .notify(id, notification)
-        try {
-            block()
-        } finally {
-            withContext(NonCancellable) {
-                NotificationManagerCompat.from(applicationContext)
-                    .cancel(id)
-            }
-        }
-    }
-
-    private fun resultBuilder(uuid: UUID): NotificationCompat.Builder {
-        val intent = PendingIntent.getActivity(
-            this,
-            uuid.hashCode(),
-            Intent().setComponent(Components.PROPERTIES_ACTIVITY).setUUID(uuid),
-            pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
-        )
-
-        return NotificationCompat.Builder(this, RESULT_CHANNEL)
-            .setColor(getColorCompat(R.color.color_clash))
-            .setSmallIcon(R.drawable.ic_logo_service)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(intent)
-            .setAutoCancel(true)
-            .setGroup(RESULT_CHANNEL)
-    }
-
-    // Итог — одна карточка на подписку: метка уведомления — её номер, и каждое следующее
-    // обновление заменяет прежнюю карточку, а не добавляет новую.
-    private fun completed(uuid: UUID, name: String) {
-        val notification = resultBuilder(uuid)
-            .setContentTitle(getString(R.string.update_successfully))
-            .setContentText(name)
-            .build()
-
-        NotificationManagerCompat.from(this)
-            .notify(uuid.toString(), RESULT_ID, notification)
-
-        sendProfileUpdateCompleted(uuid)
-    }
-
-    private fun updating(uuid: UUID, name: String) {
-        val notification = resultBuilder(uuid)
-            .setContentTitle(getString(R.string.profile_updating))
-            .setContentText(name)
-            .setProgress(0, 0, true)
-            .build()
-
-        NotificationManagerCompat.from(this)
-            .notify(uuid.toString(), RESULT_ID, notification)
-    }
-
-    private fun failed(uuid: UUID, name: String, reason: String) {
-        // В шторке — объяснение словами (D-227); экрану уходит сырой текст, он переведёт сам.
-        val content = getString(
-            R.string.format_update_failure, name, Failure.of(reason, Failure.Kind.BadConfig, outOfSpace).text(this),
-        )
-
-        // «Обновить» updates from the shade without opening the app. Its own request code: with the alarm's 0 it
-        // would be the alarm's PendingIntent, as extras do not tell two apart. Foreground queue and a new record,
-        // as for the alarm (D-434, D-435).
-        val retry = PendingIntent.getBroadcast(
-            this,
-            RETRY_REQUEST,
-            Intent(Intents.ACTION_PROFILE_REQUEST_UPDATE)
-                .setComponent(ProfileReceiver::class.componentName)
-                .setUUID(uuid)
-                .putExtra(EXTRA_RETRY, true)
-                .putExtra(BackupRuntime.EXTRA_GENERATION, BackupRuntime.alarmGeneration(this))
-                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-            pendingIntentFlags(PendingIntent.FLAG_CANCEL_CURRENT),
-        )
-
-        val notification = resultBuilder(uuid)
-            .setContentTitle(getString(R.string.update_failure))
-            .setContentText(content)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
-            .addAction(0, getString(R.string.update_retry), retry)
-            .build()
-
-        NotificationManagerCompat.from(this)
-            .notify(uuid.toString(), RESULT_ID, notification)
-
-        sendProfileUpdateFailed(uuid, reason)
-    }
-
-    companion object {
-        private const val SERVICE_CHANNEL = "profile_service_channel"
-        private const val STATUS_CHANNEL = "profile_status_channel"
-        private const val RESULT_CHANNEL = "profile_result_channel"
-        private const val RESULT_ID = 1
-        private const val RETRY_REQUEST = 1
-        private const val EXTRA_RETRY = "retry"
-    }
-
     override fun onBind(intent: Intent?): IBinder {
         return Binder()
     }
+}
+
+private const val SERVICE_CHANNEL = "profile_service_channel"
+private const val STATUS_CHANNEL = "profile_status_channel"
+private const val RESULT_CHANNEL = "profile_result_channel"
+private const val RESULT_ID = 1
+private const val RETRY_REQUEST = 1
+private const val EXTRA_RETRY = "retry"
+
+/**
+ * One subscription update with its shade notifications, for [ProfileWorker] and [ProfileUpdateJob].
+ *
+ * @param retry pressed «Обновить» on a failure's card: the card itself says the update is under way.
+ */
+internal suspend fun Context.runProfileUpdate(uuid: UUID, retry: Boolean = false) {
+    val imported = ImportedDao().queryByUUID(uuid) ?: return
+    var updated = false
+
+    try {
+        if (retry) {
+            updating(imported.uuid, shownName(imported))
+            ProfileProcessor.update(this, imported.uuid, null)
+        } else processing(shownName(imported)) {
+            ProfileProcessor.update(this, imported.uuid, null)
+        }
+        updated = true
+
+        completed(imported.uuid, shownName(imported))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failed(imported.uuid, shownName(imported), e.message ?: "Unknown")
+    } finally {
+        withContext(NonCancellable) {
+            // Подписка могла быть удалена или её интервал изменён, пока шла загрузка.
+            val current = ImportedDao().queryByUUID(uuid)
+            if (current != null) {
+                if (updated) ProfileReceiver.scheduleNext(this@runProfileUpdate, current)
+                else ProfileReceiver.scheduleRetry(this@runProfileUpdate, current)
+            } else {
+                ProfileReceiver.cancelNext(this@runProfileUpdate, imported)
+            }
+        }
+    }
+}
+
+internal fun Context.createProfileChannels() {
+    NotificationManagerCompat.from(this).createNotificationChannelsCompat(
+        listOf(
+            NotificationChannelCompat.Builder(
+                SERVICE_CHANNEL,
+                NotificationManagerCompat.IMPORTANCE_LOW
+            ).setName(getString(R.string.profile_service_status)).build(),
+            NotificationChannelCompat.Builder(
+                STATUS_CHANNEL,
+                NotificationManagerCompat.IMPORTANCE_LOW
+            ).setName(getString(R.string.profile_process_status)).build(),
+            NotificationChannelCompat.Builder(
+                RESULT_CHANNEL,
+                NotificationManagerCompat.IMPORTANCE_DEFAULT
+            ).setName(getString(R.string.profile_process_result)).build()
+        )
+    )
+}
+
+private suspend inline fun Context.processing(name: String, block: () -> Unit) {
+    val id = UndefinedIds.next()
+
+    val notification = NotificationCompat.Builder(this, STATUS_CHANNEL)
+        .setContentTitle(getString(R.string.profile_updating))
+        .setContentText(name)
+        .setColor(getColorCompat(R.color.color_clash))
+        .setSmallIcon(R.drawable.ic_logo_service)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setGroup(STATUS_CHANNEL)
+        .build()
+
+    NotificationManagerCompat.from(applicationContext)
+        .notify(id, notification)
+    try {
+        block()
+    } finally {
+        withContext(NonCancellable) {
+            NotificationManagerCompat.from(applicationContext)
+                .cancel(id)
+        }
+    }
+}
+
+private fun Context.resultBuilder(uuid: UUID): NotificationCompat.Builder {
+    val intent = PendingIntent.getActivity(
+        this,
+        uuid.hashCode(),
+        Intent().setComponent(Components.PROPERTIES_ACTIVITY).setUUID(uuid),
+        pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+    )
+
+    return NotificationCompat.Builder(this, RESULT_CHANNEL)
+        .setColor(getColorCompat(R.color.color_clash))
+        .setSmallIcon(R.drawable.ic_logo_service)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(intent)
+        .setAutoCancel(true)
+        .setGroup(RESULT_CHANNEL)
+}
+
+// Итог — одна карточка на подписку: метка уведомления — её номер, и каждое следующее
+// обновление заменяет прежнюю карточку, а не добавляет новую.
+private fun Context.completed(uuid: UUID, name: String) {
+    val notification = resultBuilder(uuid)
+        .setContentTitle(getString(R.string.update_successfully))
+        .setContentText(name)
+        .build()
+
+    NotificationManagerCompat.from(this)
+        .notify(uuid.toString(), RESULT_ID, notification)
+
+    sendProfileUpdateCompleted(uuid)
+}
+
+private fun Context.updating(uuid: UUID, name: String) {
+    val notification = resultBuilder(uuid)
+        .setContentTitle(getString(R.string.profile_updating))
+        .setContentText(name)
+        .setProgress(0, 0, true)
+        .build()
+
+    NotificationManagerCompat.from(this)
+        .notify(uuid.toString(), RESULT_ID, notification)
+}
+
+private fun Context.failed(uuid: UUID, name: String, reason: String) {
+    // В шторке — объяснение словами (D-227); экрану уходит сырой текст, он переведёт сам.
+    val content = getString(
+        R.string.format_update_failure, name, Failure.of(reason, Failure.Kind.BadConfig, outOfSpace).text(this),
+    )
+
+    // «Обновить» updates from the shade without opening the app. Its own request code: with the alarm's 0 it
+    // would be the alarm's PendingIntent, as extras do not tell two apart. Foreground queue and a new record,
+    // as for the alarm (D-434, D-435).
+    val retry = PendingIntent.getBroadcast(
+        this,
+        RETRY_REQUEST,
+        Intent(Intents.ACTION_PROFILE_REQUEST_UPDATE)
+            .setComponent(ProfileReceiver::class.componentName)
+            .setUUID(uuid)
+            .putExtra(EXTRA_RETRY, true)
+            .putExtra(BackupRuntime.EXTRA_GENERATION, BackupRuntime.alarmGeneration(this))
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        pendingIntentFlags(PendingIntent.FLAG_CANCEL_CURRENT),
+    )
+
+    val notification = resultBuilder(uuid)
+        .setContentTitle(getString(R.string.update_failure))
+        .setContentText(content)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+        .addAction(0, getString(R.string.update_retry), retry)
+        .build()
+
+    NotificationManagerCompat.from(this)
+        .notify(uuid.toString(), RESULT_ID, notification)
+
+    sendProfileUpdateFailed(uuid, reason)
 }
 
 // Как на карточке подписки (D-117): своё имя, иначе название провайдера, иначе домен.
