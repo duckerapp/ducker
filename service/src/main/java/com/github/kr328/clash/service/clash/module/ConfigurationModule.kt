@@ -119,31 +119,30 @@ class ConfigurationModule(
                     ?: throw NullPointerException(Failure.NO_PROFILE)
 
                 // Сведения провайдера лежат файлом в каталоге профиля, а не в базе (D-32).
-                val provider = ProviderInfo.read(service.importedDir.resolve(active.uuid.toString()))
+                // Read with the config under publishLock below: read before it, an update published in between
+                // loaded its config with the previous revision's flags (audit M3).
+                lateinit var provider: ProviderInfo
+                var switched = false
 
-                // Режим, выбранный кнопкой на «Прокси», — выбор для этой подписки: при
-                // обновлении он остаётся, а у другой подписки действует её `mode` (D-143).
-                // Another configuration template of the same subscription is another config as well (D-493).
-                // `ducker-global: off` forbids changing the mode, so the config's `mode` applies (D-143 amendment).
-                val switched = current != loaded || provider.template != loadedTemplate
+                fun ConfigurationOverride.forProfile(): ConfigurationOverride {
+                    // `ducker-local-proxy: off` — провайдер просит туннель без входов локального
+                    // прокси (D-218): порты и `listeners` закрываем оверрайдом, файл конфига не трогаем.
+                    // ponytail: `tunnels`, `ss-config`, `vmess-config` и `tuic-server` остаются как в
+                    // конфиге — в подписках не встречались; понадобятся — такими же полями оверрайда.
+                    val port = if (provider.localProxyOff) 0 else null
 
-                // `ducker-local-proxy: off` — провайдер просит туннель без входов локального
-                // прокси (D-218): порты и `listeners` закрываем оверрайдом, файл конфига не трогаем.
-                // ponytail: `tunnels`, `ss-config`, `vmess-config` и `tuic-server` остаются как в
-                // конфиге — в подписках не встречались; понадобятся — такими же полями оверрайда.
-                val port = if (provider.localProxyOff) 0 else null
-
-                fun ConfigurationOverride.forProfile() = copy(
-                    mixedPort = port,
-                    httpPort = port,
-                    socksPort = port,
-                    redirectPort = port,
-                    tproxyPort = port,
-                    listeners = if (provider.localProxyOff) emptyList() else null,
-                    allowLan = null,
-                    dns = dns.copy(listen = if (provider.localProxyOff) "" else null),
-                    mode = if (switched || provider.globalHidden) null else mode,
-                )
+                    return copy(
+                        mixedPort = port,
+                        httpPort = port,
+                        socksPort = port,
+                        redirectPort = port,
+                        tproxyPort = port,
+                        listeners = if (provider.localProxyOff) emptyList() else null,
+                        allowLan = null,
+                        dns = dns.copy(listen = if (provider.localProxyOff) "" else null),
+                        mode = if (switched || provider.globalHidden) null else mode,
+                    )
+                }
 
                 configLoadLock.withLock {
                     // Замер узлов при выключенном туннеле глушит порты и DNS сессионным
@@ -151,7 +150,6 @@ class ConfigurationModule(
                     // поля: в том же слоте живёт оверрайд веб-панели.
                     AgeKeys.apply()
                     val rules = UserRulesStore(service).raw(active.uuid)
-                    val override = Clash.queryOverride(Clash.OverrideSlot.Session).forProfile()
                     val context = currentCoroutineContext()
                     var applied = false
                     var superseded = false
@@ -160,6 +158,15 @@ class ConfigurationModule(
                         // One revision of the directory: not between an update's two renames (D-643 2.5).
                         ProfileProcessor.publishLock.withLock {
                             val path = service.importedDir.resolve(active.uuid.toString())
+                            provider = ProviderInfo.read(path)
+
+                            // Режим, выбранный кнопкой на «Прокси», — выбор для этой подписки: при
+                            // обновлении он остаётся, а у другой подписки действует её `mode` (D-143).
+                            // Another configuration template of the same subscription is another config as well (D-493).
+                            // `ducker-global: off` forbids changing the mode, so the config's `mode` applies (D-143 amendment).
+                            switched = current != loaded || provider.template != loadedTemplate
+
+                            val override = Clash.queryOverride(Clash.OverrideSlot.Session).forProfile()
                             Clash.withPreparedLoad(path, override, rules) { apply ->
                                 context.ensureActive()
                                 // Another subscription was picked during the parse, and its own event loads it next:
