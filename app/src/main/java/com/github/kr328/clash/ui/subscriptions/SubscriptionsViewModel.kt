@@ -1219,7 +1219,12 @@ class SubscriptionsViewModel : ViewModel() {
             val bypass = runCatching {
                 val network = withClash { queryProfileNetwork(uuid) }
                 val (mode, chosen) = withContext(Dispatchers.IO) {
-                    ServiceStore(context).let { it.accessControlMode to it.accessControlPackages.toSet() }
+                    // Uninstalled marks dropped as the service drops them, or one left alone narrowed every app here (D-680).
+                    ServiceStore(context).let { store ->
+                        store.accessControlMode to store.accessControlPackages.filterTo(HashSet()) {
+                            runCatching { context.packageManager.getApplicationInfo(it, 0) }.isSuccess
+                        }
+                    }
                 }
                 val (locked, reversed) = withContext(Dispatchers.IO) {
                     BackupRuntime.uiFileOperation(context) { ConfigAppsStore(context).let { it.locked(uuid) to it.read(uuid) } }
