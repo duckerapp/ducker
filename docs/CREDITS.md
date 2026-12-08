@@ -69,6 +69,7 @@ it is an idea or code.
 | Applying provider settings “only when adding / on every update” | FlClashX, `lib/controller.dart:302-319` | idea, for `ducker-override-user`: ducker applies it on every update |
 | Xray multiplexing (mux.cool) with UDP and XUDP; Xray-compatible REALITY (ML-KEM, ML-DSA-65) | jesus (Jolymmiles), via legiz-ru/Prizrak-Core, branch `v1-19-31`: 13 commits from `2197a3ca` to `9090c2c0`; upstream: MetaCubeX/mihomo#2980 | code in the `ducker` core branch with original authorship preserved |
 | Skipping a broken node in a provider rather than rejecting the entire provider | legiz-ru/Prizrak-Core `e265e713` (ported from Medium1992/mihomo-proxy-ros) | code |
+| REALITY reports the newest Xray release in use (26.11.10), so a server's `minClientVer` for current Xray clients lets it in | legiz-ru/Prizrak-Core `588b6623` | idea. ducker's own commit in the `ducker` core branch |
 | ML-DSA-65 signatures for REALITY in uTLS | jesus, via legiz-ru/prizrak-utls `80ad7038` | code in `duckerapp/utls`, branch `ducker`, with original authorship preserved |
 | Settings shared between the app's processes: a `SharedPreferences` file owned by the service and a content provider for the interface | RikkaApps/RikkaX, `multiprocess` 1.0.0, MIT | idea. ducker implements the same design in its own code |
 | Backup addresses and moves of a subscription: `fallback-url`, `new-url`, `new-domain`, and `#name: value` lines at the top of the file | Happ's conventions | idea; compatible, read as Happ writes them |

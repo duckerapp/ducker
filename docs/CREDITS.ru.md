@@ -66,6 +66,7 @@ Apache 2.0); **Coil** с OkHttp (Apache 2.0) — картинки; **zxing-cpp**
 | Режим применения настроек от провайдера «только при добавлении / при каждом обновлении» | FlClashX, `lib/controller.dart:302-319` | идея, для `ducker-override-user`: ducker применяет его при каждом обновлении |
 | Мультиплекс Xray (mux.cool) с UDP и XUDP; REALITY, совместимый с Xray (ML-KEM, ML-DSA-65) | jesus (Jolymmiles), через legiz-ru/Prizrak-Core, ветка `v1-19-31`: 13 коммитов от `2197a3ca` до `9090c2c0`; в апстриме — MetaCubeX/mihomo#2980 | код в ветке ядра `ducker` с сохранением авторства |
 | Пропуск битого узла в провайдере вместо отказа всего провайдера | legiz-ru/Prizrak-Core `e265e713` (порт из Medium1992/mihomo-proxy-ros) | код |
+| REALITY сообщает новейшую версию Xray из используемых (26.11.10), чтобы сервер с `minClientVer` для актуальных клиентов Xray пускал его | legiz-ru/Prizrak-Core `588b6623` | идея. Собственный коммит ducker в ветке ядра `ducker` |
 | Подпись ML-DSA-65 для REALITY в uTLS | jesus, через legiz-ru/prizrak-utls `80ad7038` | код в форке `duckerapp/utls`, ветка `ducker`, с сохранением авторства |
 | Настройки, общие для процессов приложения: файл `SharedPreferences` у службы и провайдер содержимого для интерфейса | RikkaApps/RikkaX, `multiprocess` 1.0.0, MIT | идея. В ducker используется собственная реализация того же устройства |
 | Запасные адреса и переезд подписки: `fallback-url`, `new-url`, `new-domain` и строки `#имя: значение` в начале файла | соглашения Happ | идея; совместимо, читаются так, как их пишет Happ |
