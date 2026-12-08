@@ -71,6 +71,14 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     /** Когда подписались на сети, `elapsedRealtime`: от него отсчитываем первую раздачу. */
     private var registeredAt = 0L
 
+    // Only TunService's loop calls applyUnderlyingNetwork: what Android 8–9 was last handed, valid while known.
+    private var underlying: Network? = null
+    private var underlyingKnown = false
+
+    // The callbacks' own thread: the last link-properties line and how many times it came again unlogged.
+    private var linkLine: String? = null
+    private var linkRepeats = 0
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Log.i("NetworkObserve onAvailable network=$network")
@@ -90,10 +98,16 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
             // Целиком LinkProperties — около килобайта на строку, и меняется часто: самописец
             // забивался, а с ним адреса телефона (аудит, perf 2.5). Хватает интерфейса и DNS.
-            Log.i(
-                "NetworkObserve onLinkPropertiesChanged network=$network ${linkProperties.interfaceName} " +
-                    "dns=${linkProperties.dnsServers} private DNS: ${privateDnsOf(service, linkProperties)}"
-            )
+            // The same line again (a changed address or route it leaves out) is only counted (D-676 «Wave 2 plan», 2d).
+            val line = "NetworkObserve onLinkPropertiesChanged network=$network ${linkProperties.interfaceName} " +
+                "dns=${linkProperties.dnsServers} private DNS: ${privateDnsOf(service, linkProperties)}"
+            if (line == linkLine) {
+                linkRepeats++
+            } else {
+                Log.i(if (linkRepeats > 0) "$line (previous line repeated $linkRepeats times)" else line)
+                linkLine = line
+                linkRepeats = 0
+            }
             changes.trySend(Change.Link(network, linkProperties.dnsServers.map { it.asSocketAddressText(53) }))
         }
 
@@ -247,10 +261,17 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         if (dnsFor == network) seen[network]?.dns?.let(::publishDns)
     }
 
-    fun applyUnderlyingNetwork(vpn: VpnService) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            vpn.setUnderlyingNetworks(current?.let { arrayOf(it) })
-        }
+    /**
+     * Android 8–9 only. Handed again only when the network changes (D-676 «Wave 2 plan», 2d); [rebuilt] after
+     * `establish()`, whose new configuration carries none.
+     */
+    fun applyUnderlyingNetwork(vpn: VpnService, rebuilt: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return
+        val network = current
+        if (!rebuilt && underlyingKnown && network == underlying) return
+        underlyingKnown = vpn.setUnderlyingNetworks(network?.let { arrayOf(it) })
+        underlying = network
+        Log.i("NetworkObserve underlying network -> $network")
     }
 
     // TunService calls it from its own thread after a rebuild: the lock keeps a stale list from following a new one.

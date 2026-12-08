@@ -716,7 +716,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         installedLate = lateInstalls
         store.lockdownOffline = filtered.outside && lockdown
         if (replacing) {
-            network.applyUnderlyingNetwork(self)
+            network.applyUnderlyingNetwork(self, rebuilt = true)
             network.reapplyDns()
         }
 
