@@ -5,8 +5,6 @@ import android.content.Intent
 import android.net.*
 import android.net.wifi.WifiManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.log.Log
@@ -14,18 +12,23 @@ import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.asSocketAddressText
 import com.github.kr328.clash.service.util.privateDnsOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
-import java.net.InetAddress
-import java.util.concurrent.ConcurrentHashMap
 
-/** Its events are the best network after each change, null with none: Android 8–9 is handed it (TunService). */
+/**
+ * Its events are the network the tunnel is on after each change, null with none: Android 8–9 is handed it
+ * (TunService). Callbacks only queue what they saw; one coroutine drains each burst and decides with [decide]
+ * (D-676 «Wave 2 plan», 2c).
+ */
 class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     private val connectivity = service.getSystemService<ConnectivityManager>()!!
     private val store = ServiceStore(service)
-    private val networks: Channel<Network?> = Channel(Channel.UNLIMITED)
+    // Unbounded and trySend: a callback never waits for the decision.
+    private val changes: Channel<Change> = Channel(Channel.UNLIMITED)
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -36,17 +39,22 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
     }.build()
 
-    private data class NetworkInfo(
-        @Volatile var losingMs: Long = 0,
-        @Volatile var dnsList: List<InetAddress>? = null,
-        @Volatile var validated: Boolean? = null,
-    ) {
-        fun isAvailable(): Boolean = losingMs < System.currentTimeMillis()
+    private sealed class Change(val network: Network) {
+        class Available(network: Network) : Change(network)
+        class Losing(network: Network, val until: Long) : Change(network)
+        class Lost(network: Network) : Change(network)
+        class Link(network: Network, val dns: List<String>) : Change(network)
+        class Caps(network: Network, val rank: Int, val validated: Boolean) : Change(network)
     }
 
-    private val networkInfos = ConcurrentHashMap<Network, NetworkInfo>()
+    // Read and written only by the draining coroutine.
+    private val seen = LinkedHashMap<Network, NetSeen>()
+    private var dnsFor: Network? = null
+    private var dnsDue: Long? = null
+    private var waitingFor: Network? = null
 
-    private val reconcileLock = Any()
+    private val dnsLock = Any()
+    // Written only by the draining coroutine and the module's cleanup, under [dnsLock].
     private var curDnsList = emptyList<String>()
 
     /**
@@ -55,44 +63,25 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
      * списка DNS или адреса IPv6, — а закрывать соединения на каждый чих нельзя.
      */
     @Volatile
-    private var bestNetwork: Network? = null
+    private var current: Network? = null
 
     /** Когда подписались на сети, `elapsedRealtime`: от него отсчитываем первую раздачу. */
-    @Volatile
     private var registeredAt = 0L
-
-    /**
-     * The best network whose tunnel restart waits for Android to validate it (Q-160). Compared with `equals`:
-     * each callback brings its own `Network` instance.
-     */
-    private var pendingRestart: Network? = null
-    private val pendingLock = Any()
-    private val handler = Handler(Looper.getMainLooper())
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Log.i("NetworkObserve onAvailable network=$network")
-            networkInfos[network] = NetworkInfo()
-
-            notifyNetworkChange()
+            changes.trySend(Change.Available(network))
         }
 
         override fun onLosing(network: Network, maxMsToLive: Int) {
             Log.i("NetworkObserve onLosing network=$network")
-            networkInfos[network]?.losingMs = System.currentTimeMillis() + maxMsToLive
-            notifyDnsChange()
-            notifyNetworkChange()
-
-            networks.trySend(bestNetwork)
+            changes.trySend(Change.Losing(network, SystemClock.elapsedRealtime() + maxMsToLive))
         }
 
         override fun onLost(network: Network) {
             Log.i("NetworkObserve onLost network=$network")
-            networkInfos.remove(network)
-            notifyDnsChange()
-            notifyNetworkChange()
-
-            networks.trySend(bestNetwork)
+            changes.trySend(Change.Lost(network))
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
@@ -102,21 +91,14 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
                 "NetworkObserve onLinkPropertiesChanged network=$network ${linkProperties.interfaceName} " +
                     "dns=${linkProperties.dnsServers} private DNS: ${privateDnsOf(service, linkProperties)}"
             )
-            networkInfos[network]?.dnsList = linkProperties.dnsServers
-            notifyDnsChange()
-            notifyNetworkChange()
-
-            networks.trySend(bestNetwork)
+            changes.trySend(Change.Link(network, linkProperties.dnsServers.map { it.asSocketAddressText(53) }))
         }
 
         // Android's own check of the network, which fails too when the Private DNS server does not answer (D-528).
+        // From API 26 it follows every onAvailable at once, so the transport comes from here, not from a query.
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            val info = networkInfos[network] ?: return
             val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-            if (info.validated == validated) return
-            info.validated = validated
-            Log.i("NetworkObserve network $network validated: ${if (validated) "yes" else "no"}")
-            if (validated && takePendingRestart(network)) Clash.restartWireGuard()
+            changes.trySend(Change.Caps(network, transportRank(capabilities), validated))
         }
 
         override fun onUnavailable() {
@@ -149,13 +131,11 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         return false
     }
 
-    private fun networkToInt(entry: Map.Entry<Network, NetworkInfo>): Int {
-        val capabilities = connectivity.getNetworkCapabilities(entry.key)
-        // calculate priority based on transport type, available state
+    private fun transportRank(capabilities: NetworkCapabilities): Int {
+        // calculate priority based on transport type
         // lower value means higher priority
         // wifi > ethernet > usb tethering > bluetooth tethering > cellular > satellite > other
         return when {
-            capabilities == null -> 100
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> 90
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 0
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 1
@@ -165,7 +145,29 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE) -> 5
             // TRANSPORT_LOWPAN / TRANSPORT_THREAD / TRANSPORT_WIFI_AWARE are not for general internet access, which will not set as default route.
             else -> 20
-        } + (if (entry.value.isAvailable()) 0 else 10)
+        }
+    }
+
+    private fun apply(change: Change) {
+        val network = change.network
+        when (change) {
+            // A network Android announces again keeps what it already told about it.
+            is Change.Available -> seen[network] = seen[network]?.copy(losingUntil = 0) ?: NetSeen()
+            is Change.Losing -> seen[network]?.let { seen[network] = it.copy(losingUntil = change.until) }
+            is Change.Lost -> {
+                seen.remove(network)
+                // Android takes back a lingering network it still needs once another one is gone, with no callback:
+                // the mobile network lingered after Wi-Fi came, then carried the traffic again when Wi-Fi went.
+                seen.replaceAll { _, it -> it.copy(losingUntil = 0) }
+            }
+            is Change.Link -> seen[network]?.let { seen[network] = it.copy(dns = change.dns) }
+            is Change.Caps -> seen[network]?.let {
+                if (it.validated != change.validated) {
+                    Log.i("NetworkObserve network $network validated: ${if (change.validated) "yes" else "no"}")
+                }
+                seen[network] = it.copy(rank = change.rank, validated = change.validated)
+            }
+        }
     }
 
     /**
@@ -173,90 +175,80 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
      * своего таймаута — десятки секунд, в которые приложения кажутся зависшими. Закрываем
      * их сразу, и приложения переподключаются по новой сети (D-59).
      */
-    private fun notifyNetworkChange() {
-        val best = networkInfos.asSequence().minByOrNull { networkToInt(it) }?.key
-
-        if (best == bestNetwork) return
-
-        val previous = bestNetwork
-
-        bestNetwork = best
-        synchronized(pendingLock) { pendingRestart = null }
-
+    private fun reconcile() {
+        val now = SystemClock.elapsedRealtime()
+        val previous = current
         // Сразу после подписки Android по очереди присылает все уже подключённые сети —
         // «лучшая» за миллисекунды меняется с мобильной на Wi-Fi. Это знакомство, а не смена
         // сети: сброс мультиплекса (D-105) рвал бы проверки узлов, начатые в ту же секунду (D-109).
-        if (SystemClock.elapsedRealtime() - registeredAt < SETTLE_MS) return
+        val settling = now - registeredAt < SETTLE_MS
+        val decision = decide(seen, previous, dnsFor, curDnsList, now, settling)
+        val next = decision.current
 
-        // Another network carries the tunnel from now on, also when it comes after none at all:
-        // delay checks made before this moment say nothing about it (D-299).
-        if (best != null) store.networkChangedAt = System.currentTimeMillis()
-
-        // При первом появлении сети закрывать нечего: соединений ещё нет. Но это смена сети, и шапка
-        // выгрузки её считает (F-517).
-        if (previous == null) {
-            Log.i("NetworkObserve best network null -> $best")
-            // WireGuard waited for this network, see below (F-818).
-            Clash.restartWireGuard()
-            return
+        if (decision.move != Move.Wait) waitingFor = null
+        if (decision.move.switches) dnsDue = null
+        decision.dnsNow?.let {
+            dnsFor = next
+            publishDns(it)
         }
+        if (decision.coalesceDns && dnsDue == null) dnsDue = now + DNS_COALESCE_MS
+        current = next
 
-        Log.i("NetworkObserve best network $previous -> $best, closing connections")
+        when (decision.move) {
+            Move.Stay, Move.Settle -> Unit
 
-        // Сессии мультиплекса — отдельно: это не соединения туннеля, и без сброса новые
-        // потоки уходили бы в канал через прежнюю сеть (D-105).
-        Clash.resetMux()
-        // WireGuard keeps its peer socket on the old network. With no network a restart would only
-        // retry its connect and log each failure, so it waits for the next network (F-818).
-        if (best != null) restartTunnelsOn(best)
-        Clash.closeAllConnections()
-    }
+            Move.Wait -> if (waitingFor != decision.best) {
+                waitingFor = decision.best
+                Log.i("NetworkObserve best network ${decision.best} waits for validation, staying on $previous")
+            }
 
-    /**
-     * Protected sockets follow Android's default network, which moves to a new network only once it is validated.
-     * Restarted earlier, a WireGuard or OpenVPN session reconnected on the old network and stayed there (Q-160,
-     * F-827). Until validation the old session keeps working on the old network; a network that is not validated
-     * in [RESTART_FALLBACK_MS] gets the restart anyway.
-     */
-    private fun restartTunnelsOn(network: Network) {
-        if (networkInfos[network]?.validated == true) {
-            Clash.restartWireGuard()
-            return
-        }
-        synchronized(pendingLock) { pendingRestart = network }
-        handler.postDelayed({
-            if (takePendingRestart(network)) {
-                Log.i("NetworkObserve network $network not validated in time, restarting tunnels")
+            // При первом появлении сети закрывать нечего: соединений ещё нет. Но это смена сети, и шапка
+            // выгрузки её считает (F-517).
+            Move.First -> {
+                // Another network carries the tunnel from now on, also when it comes after none at all:
+                // delay checks made before this moment say nothing about it (D-299).
+                store.networkChangedAt = System.currentTimeMillis()
+                Log.i("NetworkObserve best network null -> $next")
+                // WireGuard waited for this network, see below (F-818).
                 Clash.restartWireGuard()
             }
-        }, RESTART_FALLBACK_MS)
+
+            Move.Switch -> {
+                if (next != null) store.networkChangedAt = System.currentTimeMillis()
+                Log.i("NetworkObserve best network $previous -> $next, closing connections")
+
+                // Сессии мультиплекса — отдельно: это не соединения туннеля, и без сброса новые
+                // потоки уходили бы в канал через прежнюю сеть (D-105).
+                Clash.resetMux()
+                // WireGuard keeps its peer socket on the old network. With no network a restart would only
+                // retry its connect and log each failure, so it waits for the next network (F-818). A switch
+                // comes only once Android routes through the new network (D-673, D-676 variant А).
+                if (next != null) Clash.restartWireGuard()
+                Clash.closeAllConnections()
+            }
+        }
     }
 
-    private fun takePendingRestart(network: Network): Boolean = synchronized(pendingLock) {
-        (pendingRestart == network).also { if (it) pendingRestart = null }
+    private fun flushDns() {
+        dnsDue = null
+        val network = current ?: return
+        if (dnsFor == network) seen[network]?.dns?.let(::publishDns)
     }
 
     fun applyUnderlyingNetwork(vpn: VpnService) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            synchronized(reconcileLock) {
-                vpn.setUnderlyingNetworks(bestNetwork?.let { arrayOf(it) })
-            }
+            vpn.setUnderlyingNetworks(current?.let { arrayOf(it) })
         }
     }
 
-    fun reapplyDns() = synchronized(reconcileLock) {
+    // TunService calls it from its own thread after a rebuild: the lock keeps a stale list from following a new one.
+    fun reapplyDns() = synchronized(dnsLock) {
         Clash.notifyDnsChanged(curDnsList)
     }
 
-    private fun notifyDnsChange() = synchronized(reconcileLock) {
-        val selected = networkInfos.asSequence().minByOrNull { networkToInt(it) }
-        // A newly available network may still be waiting for its link properties. A confirmed empty list is
-        // published: the previous network's servers are not this one's (D-648).
-        val servers = if (selected == null) emptyList() else selected.value.dnsList ?: return@synchronized
-        val dnsList = servers.map { it.asSocketAddressText(53) }
-        val prevDnsList = curDnsList
-        if (prevDnsList != dnsList) {
-            Log.i("notifyDnsChange $prevDnsList -> $dnsList")
+    private fun publishDns(dnsList: List<String>) = synchronized(dnsLock) {
+        if (curDnsList != dnsList) {
+            Log.i("notifyDnsChange $curDnsList -> $dnsList")
             curDnsList = dnsList
             Clash.notifyDnsChanged(dnsList)
         }
@@ -277,6 +269,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun run() {
         val switches = receiveBroadcast(false) {
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
@@ -287,29 +280,35 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
 
         try {
             while (true) {
-                val quit = select {
-                    networks.onReceive {
-                        enqueueEvent(it)
-
-                        false
-                    }
+                // The coalesced DNS waits inside this select, so it ends with the loop when the module stops.
+                val first = select<Change?> {
+                    changes.onReceive { it }
                     switches.onReceive {
                         logSwitch(it)
 
-                        false
+                        null
                     }
-                }
-                if (quit) {
-                    return
-                }
+                    dnsDue?.let { due ->
+                        onTimeout((due - SystemClock.elapsedRealtime()).coerceAtLeast(0)) {
+                            flushDns()
+
+                            null
+                        }
+                    }
+                } ?: continue
+
+                apply(first)
+                while (true) apply(changes.tryReceive().getOrNull() ?: break)
+                reconcile()
+
+                enqueueEvent(current)
             }
         } finally {
             withContext(NonCancellable) {
                 unregister()
-                handler.removeCallbacksAndMessages(null)
 
                 Log.i("NetworkObserve dns = []")
-                synchronized(reconcileLock) {
+                synchronized(dnsLock) {
                     curDnsList = emptyList()
                     Clash.notifyDnsChanged(curDnsList)
                 }
@@ -318,8 +317,87 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     }
 }
 
+/** What the callbacks told about one network; [decide] reads nothing else. */
+internal data class NetSeen(
+    val rank: Int = UNKNOWN_RANK,
+    val validated: Boolean? = null,
+    /** `elapsedRealtime` until which Android lingers the network: it routes through another one already. */
+    val losingUntil: Long = 0,
+    val dns: List<String>? = null,
+)
+
+internal enum class Move(val switches: Boolean) {
+    Stay(false), Wait(false), Settle(true), First(true), Switch(true),
+}
+
+/**
+ * [dnsNow]: the list to publish at once. [coalesceDns]: the network the tunnel is on changed only its DNS,
+ * published after [DNS_COALESCE_MS].
+ */
+internal data class Decision<K>(
+    val current: K?,
+    val best: K?,
+    val move: Move,
+    val dnsNow: List<String>?,
+    val coalesceDns: Boolean,
+)
+
+/**
+ * Which network the tunnel is on after a burst of callbacks (D-676 «Wave 2 plan», 2c, variant А). A better network
+ * waits for Android's validation while the current one is alive and validated, with no time limit: Android keeps
+ * routing over the validated one meanwhile. It is taken at once when the current one is lost, not validated or
+ * lingering. [dnsFor] is the network whose list [published] was published last.
+ */
+internal fun <K> decide(
+    networks: Map<K, NetSeen>,
+    current: K?,
+    dnsFor: K?,
+    published: List<String>,
+    now: Long,
+    settling: Boolean,
+): Decision<K> {
+    fun NetSeen.lingering() = now < losingUntil
+    fun NetSeen.order() = rank + if (lingering()) LOSING_PENALTY else 0
+
+    val bestOrder = networks.values.minOfOrNull { it.order() }
+    // A tie keeps the current network: no switch back and forth between equals.
+    val best = when {
+        bestOrder == null -> null
+        current != null && networks[current]?.order() == bestOrder -> current
+        else -> networks.entries.first { it.value.order() == bestOrder }.key
+    }
+    val cur = current?.let { networks[it] }
+
+    val gated = when {
+        best == current -> Move.Stay
+        current == null -> Move.First
+        cur == null || cur.validated != true || cur.lingering() -> Move.Switch
+        networks[best]?.validated == true -> Move.Switch
+        else -> Move.Wait
+    }
+    // The first callbacks only introduce the networks already there: the same choice, without resets.
+    val move = if (settling && gated.switches) Move.Settle else gated
+    val next = if (move == Move.Wait) current else best
+    val dns = when {
+        next == null -> emptyList()
+        else -> networks[next]?.dns
+    }
+
+    // A network that has just become current may still be waiting for its link properties; its first list then goes
+    // out at once. A confirmed empty list is published: the previous network's servers are not this one's (D-648).
+    return when {
+        move.switches || (dns != null && dnsFor != next) -> Decision(next, best, move, dns, false)
+        else -> Decision(next, best, move, null, dns != null && dns != published)
+    }
+}
+
 /** Первая раздача сетей после подписки приходит за миллисекунды; секунды хватает с запасом. */
 private const val SETTLE_MS = 1000L
 
-/** Android usually validates a usable network within a second (0.66 s on the emulator, F-827). */
-private const val RESTART_FALLBACK_MS = 5000L
+/** DNS-only changes of the current network within this window reach the core as one (D-676 «Wave 2 plan», 2c). */
+internal const val DNS_COALESCE_MS = 1000L
+
+/** No capabilities seen yet: last, as a failed query ranked before. */
+private const val UNKNOWN_RANK = 100
+
+private const val LOSING_PENALTY = 10
