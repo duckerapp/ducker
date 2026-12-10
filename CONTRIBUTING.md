@@ -48,11 +48,12 @@ set in `signing.properties` in the repository root; the format is described in
 The checks that CI runs:
 
 ```
-./gradlew :app:testMetaDebugUnitTest
+./gradlew :app:testMetaDebugUnitTest :service:testMetaDebugUnitTest :core:testMetaDebugUnitTest :common:testMetaDebugUnitTest
 ./gradlew :app:lintMetaRelease
 ./gradlew :app:assembleMetaRelease -Pabi=arm64-v8a,armeabi-v7a
+./scripts/test-core-go.sh
 python3 -m unittest discover -s scripts/tests
-# Go race checks and their Android DNS overlay: .github/workflows/build.yaml
+# Additional sing-mux race check: .github/workflows/build.yaml
 ```
 
 ## Dependencies

@@ -43,11 +43,12 @@ cd ducker
 Проверки, которые запускает CI:
 
 ```
-./gradlew :app:testMetaDebugUnitTest
+./gradlew :app:testMetaDebugUnitTest :service:testMetaDebugUnitTest :core:testMetaDebugUnitTest :common:testMetaDebugUnitTest
 ./gradlew :app:lintMetaRelease
 ./gradlew :app:assembleMetaRelease -Pabi=arm64-v8a,armeabi-v7a
+./scripts/test-core-go.sh
 python3 -m unittest discover -s scripts/tests
-# Go race-проверки и заглушка Android DNS: .github/workflows/build.yaml
+# Дополнительная Go race-проверка sing-mux: .github/workflows/build.yaml
 ```
 
 ## Зависимости

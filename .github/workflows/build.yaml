@@ -60,11 +60,11 @@ jobs:
           sudo update-ca-certificates
           cp -f /etc/ssl/certs/ca-certificates.crt core/src/foss/golang/clash/component/ca/ca-certificates.crt
 
-      # Юнит-тесты приложения, среди них чистка журнала (D-46). AGP 9 заводит их только для
+      # Юнит-тесты всех модулей, среди них чистка журнала (D-46). AGP 9 заводит их только для
       # отладочной сборки: задачи testMetaReleaseUnitTest больше нет, и с 22.09.2026 CI
       # падал здесь, не доходя до сборки (F-139).
-      - name: Check log scrubbing
-        run: ./gradlew --no-daemon :app:testMetaDebugUnitTest
+      - name: Run JVM unit tests
+        run: ./gradlew --no-daemon :app:testMetaDebugUnitTest :service:testMetaDebugUnitTest :core:testMetaDebugUnitTest :common:testMetaDebugUnitTest
 
       # Проверка сессий мультиплекса (D-105) — на настоящем HTTP/2 и настоящем сервере
       # sing-mux, с детектором гонок: она живёт в фоновых горутинах.
@@ -84,28 +84,7 @@ jobs:
         run: ./gradlew --no-daemon :core:preparePatchedGo
 
       - name: Test the core wrapper
-        working-directory: core/src/foss/golang
-        env:
-          CGO_ENABLED: "1"
-        run: |
-          patched="$GITHUB_WORKSPACE/core/build/intermediates/patched-go"
-          python3 - "$patched" <<'PY'
-          import json, os, sys
-          from pathlib import Path
-          temporary = Path(os.environ["RUNNER_TEMP"])
-          stub = temporary / "dns_stub.go"
-          stub.write_text("package app\n\nfunc NotifyDnsChanged(string) {}\n")
-          overlay = json.loads((Path(sys.argv[1]) / "mihomo-overlay.json").read_text())
-          app_dns = Path(os.environ["GITHUB_WORKSPACE"]) / "core/src/main/golang/native/app/dns.go"
-          overlay["Replace"][str(app_dns)] = str(stub)
-          (temporary / "overlay.json").write_text(json.dumps(overlay))
-          PY
-          flags=(-count=1 -overlay "$RUNNER_TEMP/overlay.json" -modfile "$patched/foss.mod" -tags foss,with_gvisor,cmfa)
-          go test "${flags[@]}" -race \
-            cfa/native/app cfa/native/config cfa/native/convert cfa/native/delegate cfa/native/panicguard \
-            cfa/native/platform cfa/native/proxy cfa/native/tun cfa/native/tunnel cfa/native/tunrecovery
-          go test "${flags[@]}" -run 'TestFakeIPClassificationFollowsAppliedDNS|TestTunRejectsStaleFakeIPOnWire|TestTunDisablesPortalHijack' \
-            cfa/native/config cfa/native/tun
+        run: ./scripts/test-core-go.sh --no-prepare
 
       # Release lint: NewApi for Android 8 (D-482) and the release variant's own checks. No APK is built (D-154).
       - name: Lint the release variant
