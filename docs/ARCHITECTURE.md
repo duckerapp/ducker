@@ -36,7 +36,7 @@ ID is `app.ducker.android`.
 | `app.ducker.android:dashboard` | Only zashboard in a WebView (`DashboardActivity`); exits when the panel is closed. |
 
 The interface talks to the service over Binder: `S/remote/I*.kt` (`IRemoteService`,
-`IClashManager`, `IProfileManager`). The Binder code for these interfaces is written at build time
+`IClashManager`, `IProfileManager`, `IBackupManager`). The Binder code for these interfaces is written at build time
 by the generator in `:kaidl`; its runtime, which carries `suspend` commands, is
 `service/src/main/java/com/github/kr328/kaidl/`, and `kaidl/README.md` describes what travels
 between the processes. Settings are shared between the two processes by
@@ -65,7 +65,7 @@ receive ready-made state from view models and never call the service from layout
 | `:baselineprofile` | The startup and baseline profile generator (`AirProfiles.kt`, `generate.sh`). |
 | `:kaidl` | The generator of the Binder code for `S/remote/I*.kt`: a KSP processor that runs inside the build of `:service` and is not part of the APK (`kaidl/README.md`). |
 
-Outside Gradle: `site/` is the documentation site (MkDocs Material, see `site/README.md`),
+Outside Gradle: `site/` is the documentation site (Zensical, MkDocs-compatible configuration; see `site/README.md`),
 published by `.github/workflows/pages.yaml`.
 
 ## `:app` — `A`
@@ -81,12 +81,13 @@ published by `.github/workflows/pages.yaml`.
     transfer (`TvTransfer`: the QR payload, encryption, receiving and sending); `InstallLink` — a
     link with its mirrors and an encrypted subscription's age key, as the install link, the shared QR
     and the TV transfer carry it, and the provider's `name` it is read with;
-  - `settings`; `config` — the YAML editor; `rules` — My rules; `apps` — per-app access;
+  - `settings` (including encrypted handset backup/restore in `BackupScreen`/`BackupViewModel` and the
+    About/donations page in `ProjectSupport`); `config` — the YAML editor; `rules` — My rules; `apps` — per-app access;
     `logs`; `probe` — the node test; `update` — the app update sheet;
   - `features` — the Features page behind the pill on Home (on a TV, the third button under the dock) and its
     Connections page (the core's open connections, read once a second while the page is open; the closed ones
     stay dimmed, and the core keeps those that closed while the app was hidden for five minutes after the page
-    last asked); the Wi-Fi sharing card (`ShareViewModel`).
+    last asked); the Wi-Fi sharing card (`ShareViewModel`); and mobile network switching (`MobileScreen`/`MobileViewModel`).
 - **`ui/components/SensitiveLock.kt`** — the fingerprint, face or screen-lock check before the
   subscription link and the config, and `SecureWindow` (no screenshots of those screens).
 - **`ui/components/`** — `DuckerScaffold` (the tab dock), `Tv` (the TV layout, the focus frame and
@@ -115,13 +116,16 @@ published by `.github/workflows/pages.yaml`.
   `StopNotice` (why the VPN stopped when nobody asked it to; `CrashRecorder` posts it when the
   tunnel's process crashes, with a Connect button).
 - **Binder implementations:** `ClashManager` (the core) and `ProfileManager` (profiles).
-  `ProfileProcessor` downloads, validates and commits a profile. It converts WireGuard and AmneziaWG
-  file drafts to mihomo YAML before validation.
+  `ProfileProcessor` downloads, validates and commits a profile. It converts WireGuard, AmneziaWG
+  and OpenVPN file drafts to mihomo YAML before validation.
+- **Backup (`S/backup/`):** `RemoteService` binds `BackupCoordinator` behind `IBackupManager` for
+  encrypted backup export and staged, recoverable restore (`BackupCodec` implements the encrypted DKB1
+  format; `BackupRuntime` and `BackupJournal` gate concurrent profile/settings writes).
 - **`clash/ClashRuntime.kt`** with `clash/module/*Module.kt`: `Tun`, `Configuration`,
   `NetworkObserve`, `AppListCache`, `AppInstall` (an app the filter names, installed while the tunnel is up: under
   Android's lockdown the interface is rebuilt for it), `StaticNotification`, `DynamicNotification`, `Lockdown`,
   `Suspend`, `TimeZone`, `Close`, `Share` (Wi-Fi sharing: the phone's address on its hotspot or Wi-Fi, off when
-  that network changes).
+  that network changes), `Mobile` (switches to the configured mobile-network subscription/node off Wi-Fi and restores on return).
 - **`data/`** — Room: `Imported`, `Pending`, `Selection` with DAOs and `migrations/`.
 - **`store/`** — `ServiceStore`, `UserRulesStore` (`files/user-rules/<uuid>.json`), `AnnouncementStore` (the
   providers' announcements of the last ten days, `files/announcements.json`).
@@ -140,7 +144,7 @@ published by `.github/workflows/pages.yaml`.
   `config/` (user rules placed before the provider's, fetching — a subscription's addresses in
   turn, then a last resort directly and through its own node; the provider's headers also read from
   Happ-style `#name: value` lines at the top or the end of the body — overrides), `convert/` (links to
-  a config through the built-in template), `tunnel/`, `tun/`, `app/`, `proxy/` (the system proxy's own
+  a config through the built-in template, plus WireGuard, AmneziaWG and OpenVPN client files), `tunnel/`, `tun/`, `app/`, `proxy/` (the system proxy's own
   port and the Wi-Fi sharing port: one address, only that network's devices, the phone itself refused).
 - **`core/src/foss/golang/`** — the main `go.mod` with `replace` directives and three git
   submodules.
@@ -202,5 +206,6 @@ commit and fails on a shallow clone.
   checksums.
 - `scripts/publish.sh` — uploads a built release to GitHub and the GitLab mirror and records it
   in `update.json`: first for the beta channel, then, with `--stable`, for everyone.
+- `scripts/test-core-go.sh` — runs the Go core wrapper unit tests with `-race` and the Android DNS stub overlay.
 - `scripts/check-linkage.py` — checks that the jars of one library still find every class and
   method they use in a newer version of another; `kaidl/README.md` says when it is needed.

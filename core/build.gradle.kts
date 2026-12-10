@@ -119,7 +119,7 @@ val goToolchain = file("toolchain")
 // секунд работы, на первой же проверке задержки узла (F-48).
 val goOutputBase = layout.buildDirectory.dir("outputs/golang")
 
-/** Имя задачи сборки ядра: его же ждут CMake, дымовой тест и docs/CORE-UPDATE.md. */
+/** Имя задачи сборки ядра: его же ждут CMake, дымовой тест и docs/ARCHITECTURE.md. */
 fun golangTaskName(variant: String, abi: String) =
     "externalGolangBuild" + variant.replaceFirstChar { it.uppercase() } +
         abi.split("-", "_").joinToString("") { part ->
