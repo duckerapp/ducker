@@ -27,28 +27,28 @@
     }
   },
   "beta": {
-    "version": "1.2.1",
-    "code": 67,
+    "version": "1.2.2",
+    "code": 68,
     "minSdk": 26,
     "notes": {
-      "en": "Fixes on top of 1.2.0. Coming from 1.1.3? This update also brings everything from 1.2.0: encrypted backups, WireGuard, AmneziaWG and OpenVPN import, a menu for your own configs and a redesigned Apps screen (details in the changelog).\n\n• No direct traffic from an empty group: if a proxy group is left without servers (the provider is unreachable or its filter matches nothing), its traffic is now blocked instead of going past the VPN. Such a group shows REJECT on the Proxies tab.\n• Apps: “All except” and “Only selected” now keep separate lists, so switching modes no longer mixes them up. My rules no longer count uninstalled apps.\n• Backups: a backup from a newer version of ducker now opens here too, skipping settings this version doesn’t know yet.\n• Network switches: the VPN waits until Android has checked that a new Wi-Fi network has internet before moving to it, and on Android 12+ follows the network Android itself chose. Android 8 and 9 reconnect less often. Stalled connections are checked as soon as the phone wakes from deep sleep.\n• Subscriptions: adding a link that is already in the list selects the existing subscription, and importing a file with no servers now says so clearly. Cancelling an import no longer leaves an empty entry or removes a subscription that has already been added. If an update removes the server you were on, open connections move to the new one at once.\n• Tunnel recovery: if the tunnel cannot be rebuilt, the VPN keeps running on the previous settings and lets you know, instead of stopping.\n• Scheduled updates: if Android refuses to start a subscription update (for example, while another VPN app is active), it now runs as soon as the network allows.\n• Core: mihomo updated to the latest Alpha.\n• Xiaomi, Redmi, and POCO on 1.0.0: if the in-app update does not install, download the APK from Releases and open it to keep your subscriptions and settings.",
-      "ru": "Исправления поверх 1.2.0. Обновляетесь с 1.1.3? Вместе с этой версией приходит и всё из 1.2.0: зашифрованные резервные копии, импорт WireGuard, AmneziaWG и OpenVPN, меню для своих конфигов и обновлённый экран «Приложения» (подробнее в списке изменений).\n\n• Пустая группа больше не пускает напрямую: если в группе прокси не осталось серверов (провайдер недоступен или фильтр ничего не нашёл), её трафик теперь блокируется, а не уходит мимо VPN. На вкладке «Прокси» такая группа показывает REJECT.\n• Приложения: у «Все, кроме» и «Только выбранные» теперь свои списки, переключение режима их не смешивает. «Мои правила» больше не учитывают удалённые приложения.\n• Резервные копии: копия из более новой версии ducker теперь открывается и в этой, а настройки, которых эта версия ещё не знает, пропускаются.\n• Смена сети: VPN переходит на новую Wi-Fi только после того, как Android проверил в ней интернет, а на Android 12+ следует за сетью, которую выбрал сам Android. На Android 8 и 9 переподключений стало меньше. Зависшие соединения проверяются сразу после выхода телефона из глубокого сна.\n• Подписки: при добавлении ссылки, которая уже есть в списке, выбирается существующая подписка, а при импорте файла без серверов появляется понятное сообщение. Отмена импорта больше не оставляет пустую запись и не удаляет уже добавленную подписку. Если обновление убрало сервер, на котором вы были, открытые соединения сразу переходят на новый.\n• Восстановление туннеля: если туннель не удалось перестроить, VPN продолжает работать на прежних настройках и сообщает об этом, а не выключается.\n• Обновление по расписанию: если Android не дал запустить обновление подписки (например, пока работает другой VPN), оно выполнится, как только позволит сеть.\n• Ядро: mihomo обновлён до последней версии Alpha.\n• Xiaomi, Redmi и POCO на 1.0.0: если обновление из приложения не устанавливается, скачайте APK со страницы выпусков и откройте его. Подписки и настройки сохранятся."
+      "en": "Core, TLS fingerprint, and security dependency update.\n\n• Core: updated mihomo to stable v1.19.35 (including updated sing-tun); in unified-delay checks, a stalled second request now keeps the first reply's delay instead of failing the test.\n• TLS fingerprints: updated the Edge fingerprint to Edge 157 (as edge / Auto) and switched Chrome/Edge TLS extension shuffling to uniform crypto/rand.\n• Security: core built with Go 1.27.5 and updated Go dependencies (x/net, x/crypto, x/sys, x/text, gobwas/ws, brotli, klauspost/compress), clearing all binary-reachable govulncheck advisories.\n• Xiaomi, Redmi, and POCO on 1.0.0: if the in-app update does not install, download the APK from Releases and open it to keep your subscriptions and settings.",
+      "ru": "Обновление ядра, TLS-отпечатков и зависимостей безопасности.\n\n• Ядро: mihomo обновлён до стабильной версии v1.19.35 (включая свежий sing-tun); в проверке задержки unified-delay при подвисании второго запроса теперь сохраняется задержка первого ответа вместо ошибки.\n• TLS-отпечатки: отпечаток Edge обновлён до Edge 157 (как edge / Auto), а перемешивание расширений TLS для Chrome и Edge переведено на равномерный криптостойкий генератор (crypto/rand).\n• Безопасность: ядро собрано на Go 1.27.5 с обновлёнными библиотеками Go (x/net, x/crypto, x/sys, x/text, gobwas/ws, brotli, klauspost/compress) — закрыты все достижимые уязвимости по данным govulncheck.\n• Xiaomi, Redmi и POCO на 1.0.0: если обновление из приложения не устанавливается, скачайте APK со страницы выпусков и откройте его. Подписки и настройки сохранятся."
     },
     "apk": {
       "arm64-v8a": {
-        "sha256": "949ee3189a179e0f2e18b85f83777d6307dff55b3d75ff82fd13c046a6976214",
-        "size": 79999495,
+        "sha256": "6b2764951248f9c0a66622c74a7288d41559c319b29caf386aa5e72509fbefb0",
+        "size": 80037731,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.2.1/ducker-1.2.1-arm64-v8a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.1/ducker-1.2.1-arm64-v8a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.2.2/ducker-1.2.2-arm64-v8a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.2/ducker-1.2.2-arm64-v8a.apk"
         ]
       },
       "armeabi-v7a": {
-        "sha256": "d876fca0d70b0a91f33f848bc6d28d66a1e4aec371bde174bf028b8c1be83991",
-        "size": 75664779,
+        "sha256": "0ec867fb5a4080ae6c2ab4e90498587584b2f76dd4a7728ea4af55ed9e1e3424",
+        "size": 75686631,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.2.1/ducker-1.2.1-armeabi-v7a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.1/ducker-1.2.1-armeabi-v7a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.2.2/ducker-1.2.2-armeabi-v7a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.2/ducker-1.2.2-armeabi-v7a.apk"
         ]
       }
     }
