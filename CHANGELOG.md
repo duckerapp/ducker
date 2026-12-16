@@ -6,6 +6,16 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.2.2 — 2026-12-16
+
+Core, TLS fingerprint, and security dependency update.
+
+- **Core:** updated mihomo to stable v1.19.35 (including updated sing-tun); in `unified-delay` checks, a stalled second request now keeps the first reply's delay instead of failing the test.
+- **TLS fingerprints:** updated the Edge fingerprint to Edge 157 (as `edge` / Auto) and switched Chrome/Edge TLS extension shuffling to uniform `crypto/rand`.
+- **Security:** core built with Go 1.27.5 and updated Go dependencies (`x/net`, `x/crypto`, `x/sys`, `x/text`, `gobwas/ws`, `brotli`, `klauspost/compress`), clearing all binary-reachable `govulncheck` advisories.
+- **Xiaomi, Redmi, and POCO on 1.0.0:** if the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+
 ## 1.2.1 — 2026-12-08
 
 Fixes on top of 1.2.0. Coming from 1.1.3? This update also brings everything from 1.2.0: encrypted backups, WireGuard, AmneziaWG and OpenVPN import, a menu for your own configs and a redesigned Apps screen (details in the [changelog](https://github.com/duckerapp/ducker/blob/main/CHANGELOG.md)).
