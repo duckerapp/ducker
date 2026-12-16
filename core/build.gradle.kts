@@ -39,7 +39,7 @@ val singTunDnsPatch = file("sing-tun/stale-fakeip.patch")
 val mihomoDnsPatch = file("mihomo/dns-transition.patch")
 val mihomo = goModuleDir.resolve("clash")
 /** The mihomo commit the DNS transition patch was reviewed against. */
-val mihomoPin = "1c21c52d13d294a7b1346c9a6b18261417f550f2"
+val mihomoPin = "559eb2c58a19771c2b5e590c19824aecaf851fbe"
 val mihomoHead = providers.exec {
     commandLine("git", "-C", mihomo.absolutePath, "rev-parse", "HEAD")
 }.standardOutput.asText.map { it.trim() }
@@ -72,7 +72,7 @@ val preparePatchedGo by tasks.registering {
             commandLine(go, "mod", "download", "-json", "github.com/metacubex/sing-tun")
         }.standardOutput.asText.get()
         val module = JsonSlurper().parseText(moduleJson) as Map<*, *>
-        check(module["Version"] == "v0.4.29") { "Review the system listener patch for the new sing-tun pin" }
+        check(module["Version"] == "v0.4.30") { "Review the system listener patch for the new sing-tun pin" }
         check(mihomoHead.get() == mihomoPin) { "Review mihomo/dns-transition.patch for the new mihomo pin" }
 
         // Go refuses overlays within the module cache. Patch a private build copy instead.

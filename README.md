@@ -129,7 +129,7 @@ keeps the previous working configuration.
 
 **Under the hood**
 
-- **mihomo v1.19.34**, built from source with up-to-date Chrome and Firefox uTLS fingerprints.
+- **mihomo v1.19.35**, built from source with up-to-date Chrome, Edge, and Firefox uTLS fingerprints.
 - **Community patches for the core:** an Xray-compatible mux (mux.cool with UDP and XUDP), REALITY
   in step with Xray (ML-KEM, ML-DSA-65) that reports a current Xray version, so servers whose
   `minClientVer` admits current Xray clients let ducker in too, and a provider that skips a broken
