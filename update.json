@@ -1,27 +1,27 @@
 {
   "stable": {
-    "version": "1.2.2",
-    "code": 68,
+    "version": "1.2.4",
+    "code": 70,
     "minSdk": 26,
     "notes": {
-      "en": "Core, TLS fingerprint, and security dependency update.\n\n• Core: updated mihomo to stable v1.19.35 (including updated sing-tun); in unified-delay checks, a stalled second request now keeps the first reply's delay instead of failing the test.\n• TLS fingerprints: updated the Edge fingerprint to Edge 157 (as edge / Auto) and switched Chrome/Edge TLS extension shuffling to uniform crypto/rand.\n• Security: core built with Go 1.27.5 and updated Go dependencies (x/net, x/crypto, x/sys, x/text, gobwas/ws, brotli, klauspost/compress), clearing all binary-reachable govulncheck advisories.\n• Xiaomi, Redmi, and POCO on 1.0.0: if the in-app update does not install, download the APK from Releases and open it to keep your subscriptions and settings.",
-      "ru": "Обновление ядра, TLS-отпечатков и зависимостей безопасности.\n\n• Ядро: mihomo обновлён до стабильной версии v1.19.35 (включая свежий sing-tun); в проверке задержки unified-delay при подвисании второго запроса теперь сохраняется задержка первого ответа вместо ошибки.\n• TLS-отпечатки: отпечаток Edge обновлён до Edge 157 (как edge / Auto), а перемешивание расширений TLS для Chrome и Edge переведено на равномерный криптостойкий генератор (crypto/rand).\n• Безопасность: ядро собрано на Go 1.27.5 с обновлёнными библиотеками Go (x/net, x/crypto, x/sys, x/text, gobwas/ws, brotli, klauspost/compress) — закрыты все достижимые уязвимости по данным govulncheck.\n• Xiaomi, Redmi и POCO на 1.0.0: если обновление из приложения не устанавливается, скачайте APK со страницы выпусков и откройте его. Подписки и настройки сохранятся."
+      "en": "Connection stability and h2mux speed fixes on top of 1.2.3. Coming from 1.2.2? This update also brings everything from 1.2.3: mihomo v1.19.36, sing-mux v0.3.14, NaiveProxy and Sudoku v2 support, and REALITY client version 26.12.23 (details in the changelog).\n\n• Faster h2mux recovery: hardened h2mux connection lifecycle, added faster detection and quarantine of stalled or silently dropped mux sessions, and avoided blocking new dials while waiting on a dead connection.\n• Network validation recovery: when Android re-validates internet on the same network (for example, after a brief Wi-Fi hiccup or captive-portal check), ducker now probes active mux sessions right away instead of waiting for requests to time out.\n• h2mux throughput: batched client-side HTTP/2 connection flow-control updates (256 KiB threshold) to reduce control-frame overhead and speed up downloads without increasing memory use.\n• Xiaomi, Redmi, and POCO on 1.0.0: if the in-app update does not install, download the APK from Releases and open it to keep your subscriptions and settings.",
+      "ru": "Улучшения стабильности и скорости h2mux поверх 1.2.3. Обновляетесь с 1.2.2? Вместе с этой версией приходит и всё из 1.2.3: mihomo v1.19.36, sing-mux v0.3.14, поддержка NaiveProxy и Sudoku v2, а также версия клиента REALITY 26.12.23 (подробнее в списке изменений).\n\n• Быстрее восстановление h2mux: усилена работа с жизненным циклом соединений h2mux, добавлено быстрое обнаружение и изоляция зависших или тихо оборвавшихся mux-сессий без блокировки новых подключений на мёртвом соединении.\n• Восстановление после проверки сети: когда Android снова подтверждает доступ в интернет на той же сети (например, после короткого провала Wi-Fi), ducker сразу проверяет активные mux-сессии вместо ожидания таймаутов.\n• Скорость h2mux: укрупнены клиентские обновления окна потока HTTP/2 (256 KiB), что снижает накладные расходы служебных кадров и ускоряет загрузку без роста расхода памяти.\n• Xiaomi, Redmi и POCO на 1.0.0: если обновление из приложения не устанавливается, скачайте APK со страницы выпусков и откройте его. Подписки и настройки сохранятся."
     },
     "apk": {
       "arm64-v8a": {
-        "sha256": "6b2764951248f9c0a66622c74a7288d41559c319b29caf386aa5e72509fbefb0",
-        "size": 80037731,
+        "sha256": "57a26785b2259b21bf8113981df9801ad26f29e06babdedf704502f723f99286",
+        "size": 85397707,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.2.2/ducker-1.2.2-arm64-v8a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.2/ducker-1.2.2-arm64-v8a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.2.4/ducker-1.2.4-arm64-v8a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.4/ducker-1.2.4-arm64-v8a.apk"
         ]
       },
       "armeabi-v7a": {
-        "sha256": "0ec867fb5a4080ae6c2ab4e90498587584b2f76dd4a7728ea4af55ed9e1e3424",
-        "size": 75686631,
+        "sha256": "f5437124ab712684090809c4e5b448f10c194858dac76ad3a4a5e99ae48085c9",
+        "size": 80833615,
         "urls": [
-          "https://github.com/duckerapp/ducker/releases/download/v1.2.2/ducker-1.2.2-armeabi-v7a.apk",
-          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.2/ducker-1.2.2-armeabi-v7a.apk"
+          "https://github.com/duckerapp/ducker/releases/download/v1.2.4/ducker-1.2.4-armeabi-v7a.apk",
+          "https://gitlab.com/api/v4/projects/duckerx%2Fducker/packages/generic/ducker/1.2.4/ducker-1.2.4-armeabi-v7a.apk"
         ]
       }
     }
