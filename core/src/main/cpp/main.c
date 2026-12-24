@@ -269,10 +269,11 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeResetMux(JNIEnv *env, jobje
 }
 
 JNIEXPORT void JNICALL
-Java_com_github_kr328_clash_core_bridge_Bridge_nativeProbeMux(JNIEnv *env, jobject thiz) {
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeProbeMux(JNIEnv *env, jobject thiz,
+                                                              jboolean force) {
     TRACE_METHOD();
 
-    probeMux();
+    probeMux((int) force);
 }
 
 JNIEXPORT void JNICALL

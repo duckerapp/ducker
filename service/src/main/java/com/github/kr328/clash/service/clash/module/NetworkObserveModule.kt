@@ -51,8 +51,7 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     }
 
     // Read and written only by the draining coroutine.
-    private val seen = LinkedHashMap<Network, NetSeen>()
-    private var dnsFor: Network? = null
+    private val state = NetworkQueueState<Network>(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     private var dnsDue: Long? = null
     private var waitingFor: Network? = null
 
@@ -173,25 +172,12 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
     private fun apply(change: Change) {
         val network = change.network
         when (change) {
-            // A network Android announces again keeps what it already told about it.
-            is Change.Available -> {
-                // Android 12+ names its new choice with onAvailable alone: the previous one gets no onLost.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) seen.keys.retainAll { it == network }
-                seen[network] = seen[network]?.copy(losingUntil = 0) ?: NetSeen()
-            }
-            is Change.Losing -> seen[network]?.let { seen[network] = it.copy(losingUntil = change.until) }
-            is Change.Lost -> {
-                seen.remove(network)
-                // Android takes back a lingering network it still needs once another one is gone, with no callback:
-                // the mobile network lingered after Wi-Fi came, then carried the traffic again when Wi-Fi went.
-                seen.replaceAll { _, it -> it.copy(losingUntil = 0) }
-            }
-            is Change.Link -> seen[network]?.let { seen[network] = it.copy(dns = change.dns) }
-            is Change.Caps -> seen[network]?.let {
-                if (it.validated != change.validated) {
-                    Log.i("NetworkObserve network $network validated: ${if (change.validated) "yes" else "no"}")
-                }
-                seen[network] = it.copy(rank = change.rank, validated = change.validated)
+            is Change.Available -> state.onAvailable(network)
+            is Change.Losing -> state.onLosing(network, change.until)
+            is Change.Lost -> state.onLost(network)
+            is Change.Link -> state.onLink(network, change.dns)
+            is Change.Caps -> if (state.onCaps(network, change.rank, change.validated)) {
+                Log.i("NetworkObserve network $network validated: ${if (change.validated) "yes" else "no"}")
             }
         }
     }
@@ -203,20 +189,17 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
      */
     private fun reconcile() {
         val now = SystemClock.elapsedRealtime()
-        val previous = current
+        val previous = state.current
         // Сразу после подписки Android по очереди присылает все уже подключённые сети —
         // «лучшая» за миллисекунды меняется с мобильной на Wi-Fi. Это знакомство, а не смена
         // сети: сброс мультиплекса (D-105) рвал бы проверки узлов, начатые в ту же секунду (D-109).
         val settling = now - registeredAt < SETTLE_MS
-        val decision = decide(seen, previous, dnsFor, curDnsList, now, settling)
+        val decision = state.reconcile(curDnsList, now, settling)
         val next = decision.current
 
         if (decision.move != Move.Wait) waitingFor = null
         if (decision.move.switches) dnsDue = null
-        decision.dnsNow?.let {
-            dnsFor = next
-            publishDns(it)
-        }
+        decision.dnsNow?.let(::publishDns)
         if (decision.coalesceDns && dnsDue == null) dnsDue = now + DNS_COALESCE_MS
         current = next
 
@@ -253,12 +236,17 @@ class NetworkObserveModule(service: Service) : Module<Network?>(service) {
                 Clash.closeAllConnections()
             }
         }
+
+        if (decision.probeMux) {
+            Log.i("NetworkObserve current network $next validated recovered, probing mux sessions")
+            Clash.probeMux(force = true)
+        }
     }
 
     private fun flushDns() {
         dnsDue = null
-        val network = current ?: return
-        if (dnsFor == network) seen[network]?.dns?.let(::publishDns)
+        val network = state.current ?: return
+        if (state.dnsFor == network) state.seen[network]?.dns?.let(::publishDns)
     }
 
     /**
@@ -364,8 +352,68 @@ internal enum class Move(val switches: Boolean) {
 }
 
 /**
+ * Pure burst-and-reconcile state for [NetworkObserveModule], generic in [K] so JVM tests exercise
+ * the exact same transition tracking (including single-burst `validated` flaps, D-687).
+ */
+internal class NetworkQueueState<K>(private val singleBestNetwork: Boolean = false) {
+    val seen = LinkedHashMap<K, NetSeen>()
+    var current: K? = null
+        private set
+    private var currentValidated: Boolean? = null
+    private var currentSawUnvalidated = false
+    var dnsFor: K? = null
+        private set
+
+    // A network Android announces again keeps what it already told about it.
+    fun onAvailable(network: K) {
+        // Android 12+ names its new choice with onAvailable alone: the previous one gets no onLost.
+        if (singleBestNetwork) seen.keys.retainAll { it == network }
+        seen[network] = seen[network]?.copy(losingUntil = 0) ?: NetSeen()
+    }
+
+    fun onLosing(network: K, until: Long) {
+        seen[network]?.let { seen[network] = it.copy(losingUntil = until) }
+    }
+
+    fun onLost(network: K) {
+        seen.remove(network)
+        // Android takes back a lingering network it still needs once another one is gone, with no callback:
+        // the mobile network lingered after Wi-Fi came, then carried the traffic again when Wi-Fi went.
+        seen.replaceAll { _, it -> it.copy(losingUntil = 0) }
+    }
+
+    fun onLink(network: K, dns: List<String>) {
+        seen[network]?.let { seen[network] = it.copy(dns = dns) }
+    }
+
+    /** Returns `true` when [network]'s recorded validation flag changed. */
+    fun onCaps(network: K, rank: Int, validated: Boolean): Boolean {
+        val prev = seen[network] ?: return false
+        val changed = prev.validated != validated
+        if (network == current && !validated) {
+            currentSawUnvalidated = true
+        }
+        seen[network] = prev.copy(rank = rank, validated = validated)
+        return changed
+    }
+
+    fun reconcile(publishedDns: List<String>, now: Long, settling: Boolean): Decision<K> {
+        val previous = current
+        val previousValidated = if (currentSawUnvalidated) false else currentValidated
+        currentSawUnvalidated = false
+        val decision = decide(seen, previous, dnsFor, publishedDns, now, settling, previousValidated)
+        val next = decision.current
+        if (decision.dnsNow != null) dnsFor = next
+        current = next
+        currentValidated = next?.let { seen[it]?.validated }
+        return decision
+    }
+}
+
+/**
  * [dnsNow]: the list to publish at once. [coalesceDns]: the network the tunnel is on changed only its DNS,
- * published after [DNS_COALESCE_MS].
+ * published after [DNS_COALESCE_MS]. [probeMux]: the current network stayed on the same handle and recovered
+ * validation (`false -> true`), so open mux sessions should be probed immediately (D-687).
  */
 internal data class Decision<K>(
     val current: K?,
@@ -373,13 +421,15 @@ internal data class Decision<K>(
     val move: Move,
     val dnsNow: List<String>?,
     val coalesceDns: Boolean,
+    val probeMux: Boolean = false,
 )
 
 /**
  * Which network the tunnel is on after a burst of callbacks (D-676 «Wave 2 plan», 2c, variant А). A better network
  * waits for Android's validation while the current one is alive and validated, with no time limit: Android keeps
  * routing over the validated one meanwhile. It is taken at once when the current one is lost, not validated or
- * lingering. [dnsFor] is the network whose list [published] was published last.
+ * lingering. [dnsFor] is the network whose list [published] was published last. [currentValidated] is the prior
+ * validation state of [current] before the current burst (D-687).
  */
 internal fun <K> decide(
     networks: Map<K, NetSeen>,
@@ -388,6 +438,7 @@ internal fun <K> decide(
     published: List<String>,
     now: Long,
     settling: Boolean,
+    currentValidated: Boolean? = null,
 ): Decision<K> {
     fun NetSeen.lingering() = now < losingUntil
     fun NetSeen.order() = rank + if (lingering()) LOSING_PENALTY else 0
@@ -415,12 +466,15 @@ internal fun <K> decide(
         next == null -> emptyList()
         else -> networks[next]?.dns
     }
+    val nextValidated = next?.let { networks[it]?.validated }
+    val probeMux = !move.switches && next != null && next == current &&
+        currentValidated == false && nextValidated == true
 
     // A network that has just become current may still be waiting for its link properties; its first list then goes
     // out at once. A confirmed empty list is published: the previous network's servers are not this one's (D-648).
     return when {
-        move.switches || (dns != null && dnsFor != next) -> Decision(next, best, move, dns, false)
-        else -> Decision(next, best, move, null, dns != null && dns != published)
+        move.switches || (dns != null && dnsFor != next) -> Decision(next, best, move, dns, false, probeMux)
+        else -> Decision(next, best, move, null, dns != null && dns != published, probeMux)
     }
 }
 

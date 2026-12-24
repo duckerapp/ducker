@@ -150,9 +150,13 @@ func resetMux() {
 }
 
 //export probeMux
-func probeMux() {
+func probeMux(force C.int) {
 	defer panicguard.Recover("probeMux", failExport)
-	runAsync("probeMux.worker", mux.ProbeAll)
+	if force != 0 {
+		runAsync("probeMux.worker", mux.ProbeAllForce)
+	} else {
+		runAsync("probeMux.worker", mux.ProbeAll)
+	}
 }
 
 // WireGuard, AmneziaWG and OpenVPN keep their peer socket on a lingering old network (F-818, D-671).

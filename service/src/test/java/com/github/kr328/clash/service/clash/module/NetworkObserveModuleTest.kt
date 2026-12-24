@@ -109,4 +109,199 @@ class NetworkObserveModuleTest {
         val other = mobile.copy(dns = listOf("10.0.0.9:53"))
         assertEquals(Move.Stay, pick(mapOf("a" to other, "m" to mobile), "m").move)
     }
+
+    @Test
+    fun `decide probes mux only when current stays the same and transitions validated false to true`() {
+        // Same network handle: false -> true triggers forced probe.
+        val recovered = decide(
+            networks = mapOf("w" to wifi.copy(validated = true)),
+            current = "w",
+            dnsFor = "w",
+            published = wifiDns,
+            now = 10_000,
+            settling = false,
+            currentValidated = false,
+        )
+        assertEquals(Move.Stay, recovered.move)
+        assertTrue(recovered.probeMux)
+
+        // true -> true, null -> true, true -> false, false -> false: no forced probe.
+        assertFalse(
+            decide(mapOf("w" to wifi.copy(validated = true)), "w", "w", wifiDns, 10_000, false, currentValidated = true).probeMux
+        )
+        assertFalse(
+            decide(mapOf("w" to wifi.copy(validated = true)), "w", "w", wifiDns, 10_000, false, currentValidated = null).probeMux
+        )
+        assertFalse(
+            decide(mapOf("w" to wifi.copy(validated = false)), "w", "w", wifiDns, 10_000, false, currentValidated = true).probeMux
+        )
+        assertFalse(
+            decide(mapOf("w" to wifi.copy(validated = false)), "w", "w", wifiDns, 10_000, false, currentValidated = false).probeMux
+        )
+
+        // Switching to a different network resets mux instead of probing.
+        val switched = decide(
+            networks = mapOf("m" to mobile.copy(validated = false), "w" to wifi.copy(validated = true)),
+            current = "m",
+            dnsFor = "m",
+            published = mobileDns,
+            now = 10_000,
+            settling = false,
+            currentValidated = false,
+        )
+        assertEquals(Move.Switch, switched.move)
+        assertEquals("w", switched.current)
+        assertFalse(switched.probeMux)
+
+        // First network or no network never triggers probeMux.
+        assertFalse(
+            decide(mapOf("w" to wifi.copy(validated = true)), null, null, emptyList(), 10_000, false, currentValidated = false).probeMux
+        )
+        assertFalse(
+            decide(emptyMap<String, NetSeen>(), null, null, emptyList(), 10_000, false, currentValidated = false).probeMux
+        )
+    }
+
+    @Test
+    fun `queue state probes mux on multi-burst current false to true recovery and ignores true to true`() {
+        val state = NetworkQueueState<String>(singleBestNetwork = false)
+        var published = emptyList<String>()
+
+        fun step(now: Long, settling: Boolean = false): Decision<String> {
+            val d = state.reconcile(published, now, settling)
+            d.dnsNow?.let { published = it }
+            return d
+        }
+
+        // Initial Wi-Fi appears validated: Move.First, no probe.
+        state.onAvailable("w")
+        state.onCaps("w", rank = 0, validated = true)
+        state.onLink("w", wifiDns)
+        val first = step(2_000)
+        assertEquals(Move.First, first.move)
+        assertFalse(first.probeMux)
+
+        // Repeated validated=true callback (e.g. signal/bandwidth update): no probe.
+        state.onCaps("w", rank = 0, validated = true)
+        val sameTrue = step(3_000)
+        assertEquals(Move.Stay, sameTrue.move)
+        assertFalse(sameTrue.probeMux)
+
+        // Wi-Fi loses validation: no probe.
+        state.onCaps("w", rank = 0, validated = false)
+        val lostVal = step(4_000)
+        assertEquals(Move.Stay, lostVal.move)
+        assertFalse(lostVal.probeMux)
+
+        // DNS update while still unvalidated: no probe, remembers current is still unvalidated.
+        state.onLink("w", listOf("192.168.1.2:53"))
+        val dnsWhileUnval = step(5_000)
+        assertEquals(Move.Stay, dnsWhileUnval.move)
+        assertFalse(dnsWhileUnval.probeMux)
+
+        // Wi-Fi recovers validation false -> true on same handle: forced probe fires once.
+        state.onCaps("w", rank = 0, validated = true)
+        val recovered = step(6_000)
+        assertEquals(Move.Stay, recovered.move)
+        assertEquals("w", recovered.current)
+        assertTrue(recovered.probeMux)
+
+        // Next true -> true callback does not re-probe.
+        state.onCaps("w", rank = 0, validated = true)
+        assertFalse(step(7_000).probeMux)
+    }
+
+    @Test
+    fun `queue state detects single-burst validated flap only when burst ends validated`() {
+        val state = NetworkQueueState<String>(singleBestNetwork = true)
+
+        state.onAvailable("w")
+        state.onCaps("w", rank = 0, validated = true)
+        assertFalse(state.reconcile(emptyList(), now = 2_000, settling = false).probeMux)
+
+        // Within one drained burst: true -> false -> true on current triggers probeMux.
+        state.onCaps("w", rank = 0, validated = false)
+        state.onCaps("w", rank = 0, validated = true)
+        val flapRecovered = state.reconcile(emptyList(), now = 3_000, settling = false)
+        assertEquals(Move.Stay, flapRecovered.move)
+        assertTrue(flapRecovered.probeMux)
+
+        // Within one drained burst: true -> false -> true -> false ends unvalidated, so no probe.
+        state.onCaps("w", rank = 0, validated = false)
+        state.onCaps("w", rank = 0, validated = true)
+        state.onCaps("w", rank = 0, validated = false)
+        assertFalse(state.reconcile(emptyList(), now = 4_000, settling = false).probeMux)
+
+        // Next burst recovering to true still fires probeMux.
+        state.onCaps("w", rank = 0, validated = true)
+        assertTrue(state.reconcile(emptyList(), now = 5_000, settling = false).probeMux)
+    }
+
+    @Test
+    fun `queue state ignores non-current validation recovery and Android 12+ null to true discovery`() {
+        // Multi-network (API < 31): non-current mobile recovering false -> true while Wi-Fi is current.
+        val multi = NetworkQueueState<String>(singleBestNetwork = false)
+        multi.onAvailable("w")
+        multi.onCaps("w", rank = 0, validated = true)
+        multi.onAvailable("m")
+        multi.onCaps("m", rank = 4, validated = false)
+        assertFalse(multi.reconcile(emptyList(), now = 2_000, settling = false).probeMux)
+
+        multi.onCaps("m", rank = 4, validated = true)
+        val nonCurrentRecovered = multi.reconcile(emptyList(), now = 3_000, settling = false)
+        assertEquals(Move.Stay, nonCurrentRecovered.move)
+        assertEquals("w", nonCurrentRecovered.current)
+        assertFalse(nonCurrentRecovered.probeMux)
+
+        // Multi-network: better waiting Wi-Fi recovers false -> true -> switches (resetMux, not probeMux).
+        val waitSwitch = NetworkQueueState<String>(singleBestNetwork = false)
+        waitSwitch.onAvailable("m")
+        waitSwitch.onCaps("m", rank = 4, validated = true)
+        waitSwitch.reconcile(emptyList(), now = 2_000, settling = false)
+        waitSwitch.onAvailable("w")
+        waitSwitch.onCaps("w", rank = 0, validated = false)
+        assertEquals(Move.Wait, waitSwitch.reconcile(emptyList(), now = 3_000, settling = false).move)
+        waitSwitch.onCaps("w", rank = 0, validated = true)
+        val switched = waitSwitch.reconcile(emptyList(), now = 4_000, settling = false)
+        assertEquals(Move.Switch, switched.move)
+        assertEquals("w", switched.current)
+        assertFalse(switched.probeMux)
+
+        // Android 12+ (singleBestNetwork = true): onAvailable before Caps leaves validated=null;
+        // initial null -> true must NOT probe, whereas null -> false -> true MUST probe.
+        val s12 = NetworkQueueState<String>(singleBestNetwork = true)
+        s12.onAvailable("m")
+        s12.onCaps("m", rank = 4, validated = true)
+        s12.reconcile(emptyList(), now = 2_000, settling = false)
+
+        // Switch to w1 before Caps arrives (validated = null), then Caps(true): null -> true = no probe.
+        s12.onAvailable("w1")
+        assertEquals(Move.Switch, s12.reconcile(emptyList(), now = 3_000, settling = false).move)
+        s12.onCaps("w1", rank = 0, validated = true)
+        val nullToTrue = s12.reconcile(emptyList(), now = 3_100, settling = false)
+        assertEquals(Move.Stay, nullToTrue.move)
+        assertFalse(nullToTrue.probeMux)
+
+        // Switch to w2 before Caps arrives (validated = null), then Caps(false), then Caps(true): probes.
+        s12.onAvailable("w2")
+        assertEquals(Move.Switch, s12.reconcile(emptyList(), now = 4_000, settling = false).move)
+        s12.onCaps("w2", rank = 0, validated = false)
+        assertFalse(s12.reconcile(emptyList(), now = 4_100, settling = false).probeMux)
+        s12.onCaps("w2", rank = 0, validated = true)
+        assertTrue(s12.reconcile(emptyList(), now = 4_200, settling = false).probeMux)
+
+        // Losing an unvalidated current network and getting a new validated network does not probe.
+        s12.onCaps("w2", rank = 0, validated = false)
+        s12.reconcile(emptyList(), now = 5_000, settling = false)
+        s12.onLost("w2")
+        val lost = s12.reconcile(emptyList(), now = 6_000, settling = false)
+        assertEquals(Move.Switch, lost.move)
+        assertNull(lost.current)
+        assertFalse(lost.probeMux)
+        s12.onAvailable("m2")
+        s12.onCaps("m2", rank = 4, validated = true)
+        val reborn = s12.reconcile(emptyList(), now = 7_000, settling = false)
+        assertEquals(Move.First, reborn.move)
+        assertFalse(reborn.probeMux)
+    }
 }
