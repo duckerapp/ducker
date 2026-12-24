@@ -6,6 +6,16 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.2.4 — 2026-12-24
+
+Connection stability and `h2mux` speed fixes on top of 1.2.3. Coming from 1.2.2? This update also brings everything from 1.2.3: mihomo v1.19.36, sing-mux v0.3.14, NaiveProxy and Sudoku v2 support, and REALITY client version 26.12.23 (details in the [changelog](https://github.com/duckerapp/ducker/blob/main/CHANGELOG.md)).
+
+- **Faster `h2mux` recovery:** hardened `h2mux` connection lifecycle, added faster detection and quarantine of stalled or silently dropped mux sessions, and avoided blocking new dials while waiting on a dead connection.
+- **Network validation recovery:** when Android re-validates internet on the same network (for example, after a brief Wi-Fi hiccup or captive-portal check), ducker now probes active mux sessions right away instead of waiting for requests to time out.
+- **`h2mux` throughput:** batched client-side HTTP/2 connection flow-control updates (`256 KiB` threshold) to reduce control-frame overhead and speed up downloads without increasing memory use.
+- **Xiaomi, Redmi, and POCO on 1.0.0:** if the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+
 ## 1.2.3 — 2026-12-24
 
 Core and protocol update.
