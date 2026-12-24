@@ -116,7 +116,7 @@ ducker 有两种样式：**Air**（浅色或深色）和 **DUCKER Glass**（测�
 
 **技术细节**
 
-- **mihomo v1.19.35**，从源码构建，带有最新的 Chrome、Edge 和 Firefox uTLS 指纹。
+- **mihomo v1.19.36**，从源码构建，带有最新的 Chrome、Edge 和 Firefox uTLS 指纹。
 - **社区对内核的补丁：** 与 Xray 兼容的多路复用（支持 UDP 和 XUDP 的 mux.cool）、与 Xray 同步的
   REALITY（ML-KEM、ML-DSA-65，并报告较新的 Xray 版本，因此 `minClientVer` 允许当前 Xray 客户端的
   服务器也会接受 ducker），以及遇到损坏的节点时跳过它而不是让整个 provider 失败。作者和来源见

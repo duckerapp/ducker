@@ -39,7 +39,7 @@ val singTunDnsPatch = file("sing-tun/stale-fakeip.patch")
 val mihomoDnsPatch = file("mihomo/dns-transition.patch")
 val mihomo = goModuleDir.resolve("clash")
 /** The mihomo commit the DNS transition patch was reviewed against. */
-val mihomoPin = "559eb2c58a19771c2b5e590c19824aecaf851fbe"
+val mihomoPin = "b7a02b01de8a11b2c9ead27b636817ea247a4d7a"
 val mihomoHead = providers.exec {
     commandLine("git", "-C", mihomo.absolutePath, "rev-parse", "HEAD")
 }.standardOutput.asText.map { it.trim() }
