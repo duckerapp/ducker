@@ -6,6 +6,16 @@ What changed in each version of ducker. [Русская версия](docs/CHANG
 repository was closed; they are listed here for history. APK files are on the
 [Releases](https://github.com/duckerapp/ducker/releases) page.
 
+## 1.2.3 — 2026-12-24
+
+Core and protocol update.
+
+- **Core:** updated mihomo to stable v1.19.36 and sing-mux to v0.3.14 (fixing uninitialized padding in `h2mux` frames and UoT packet truncation).
+- **New protocols:** added built-in **NaiveProxy** support (`naive` outbound over HTTPS/HTTP2 and QUIC/HTTP3 with ECH and UDP-over-TCP) and **Sudoku v2** (`tsudoku`), plus Mieru v3.41.0 and Tailscale `advertise-tags`.
+- **REALITY and links:** REALITY nodes now report client version 26.12.23 for servers requiring current Xray clients; fixed legacy padded base64 `ss://` links, `host` preservation in `trojan://` WebSocket links, and dual-stack IPv4 `PROCESS-NAME` matching.
+- **Xiaomi, Redmi, and POCO on 1.0.0:** if the in-app update does not install, download the APK from
+  [Releases](https://github.com/duckerapp/ducker/releases) and open it to keep your subscriptions and settings.
+
 ## 1.2.2 — 2026-12-16
 
 Core, TLS fingerprint, and security dependency update.
